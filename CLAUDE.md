@@ -2,26 +2,25 @@
 
 Guía permanente para Claude Code. Léela completa antes de tocar nada. El estado actual está en `ESTADO_PROYECTO.md` y lo que sigue en `PROXIMOS_PASOS.md`.
 
-## 0. MUDANZA EN CURSO (rama `mudanza`) — leer primero
+## 0. REPOSITORIO NUEVO «SOLO PERSONAS» — leer primero
 
-Esta rama es el **área de trabajo para reducir el sistema a «solo personas»**; su resultado se copiará limpio (sin historial) a un repositorio nuevo privado. La rama `claude/mejoras-control-accesos` queda intacta con el sistema completo. Detalle en `Docs_Documentacion/PLAN_MUDANZA_SISTEMA_PERSONAS.md` y `Docs_Documentacion/RECORRIDO_PROCESO_ACCESO_PERSONAS.md`.
+Este repositorio (`AxelFelixPTI/ControlDeAccesosDePersonal`, privado, rama `main`) nació como copia limpia, **sin historial**, de la rama `mudanza` del repositorio anterior `AxelFelixPTI/ControlAccesos`. El sistema completo (con proveedor, despacho y almacén) sigue en ese repositorio, rama `claude/mejoras-control-accesos`; allí está el historial D-001…D-288b. Contexto de la mudanza en `Docs_Documentacion/PLAN_MUDANZA_SISTEMA_PERSONAS.md` y `Docs_Documentacion/RECORRIDO_PROCESO_ACCESO_PERSONAS.md`; decisiones vigentes en `Docs_Cerebro/DECISIONES_MUDANZA.md` (numeración reiniciada en D-001).
 
-- **Alcance nuevo:** solo personas (visitante externo, contratista, visitante interno y personal interno de la sede). **Sale todo lo de mercadería:** proveedor, despacho, almacén, exclusa, cupos, transporte, y el espejo `TRIANONSATELITAL_DESPACHOS_PRODD`.
-- **Se mantienen** los nombres `CAF_` y `TRIANONSATELITAL_CAF_PRODD`. Sin permisos más finos ni «rol atómico» por ahora: solo se quitan los roles y licencias de mercadería.
-- **Orden de la poda (siempre de arriba hacia abajo):** menú/pantallas/JS → controladores → servicios, repositorios y DTOs → DI y procesos de fondo → procedimientos → tablas y scripts → demos, pruebas y documentación. Tras cada paso: compilar y pasar las suites.
-- **Después de la poda:** línea base nueva de la BD (esquema único reducido, numeración de scripts desde cero) y numeración de decisiones reiniciada.
-- **Nuevo (fase F5, no antes de validar el recorrido con Vigilancia y la Coordinadora):** sede de pertenencia del personal, modo de control del personal interno por sede (1 solo casos especiales, 2 registro de todos, 3 apagado), visitante interno con búsqueda, registro rápido, control de equipos y herramientas, ingreso fuera de horario, origen del registro (hoy «manual»; sin integraciones con biométricos).
-- **No hacer:** `push`, cambios en Render/Neon/Resend ni borrados fuera de bases de prueba locales sin confirmación. Nunca crear ni tocar objetos en HANA.
-- **Avance (2026-12-17):** F0–F4 hechas. La BD nace de `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql` y `03_SEED_DEMO_USUARIOS.sql` (los scripts `NN_` antiguos 01–76 ya no existen; están en la otra rama). Quedan 6 roles, 15 licencias y 47 tablas. Ver `ESTADO_PROYECTO.md`.
-- Lo que sigue de este documento describe el sistema completo **previo a la poda** (numeración de scripts, módulos de proveedor/despacho, "último script 75"); se irá actualizando.
+- **Alcance:** solo personas (visitante externo, contratista, visitante interno y personal interno de la sede). **No existe** lo de mercadería: proveedor, despacho, almacén, exclusa, cupos, transporte ni el espejo `TRIANONSATELITAL_DESPACHOS_PRODD`. No reintroducirlo.
+- **Se mantienen** los nombres `CAF_` y `TRIANONSATELITAL_CAF_PRODD`. Sin «rol atómico» ni permisos más finos por ahora (quedan 6 roles y 15 licencias).
+- **BD:** nace de `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql` y `03_SEED_DEMO_USUARIOS.sql` (47 tablas) en `Docs_Modulos/HITO_00_01_*/00_BD/`; la numeración de scripts nuevos continúa desde `04_`. Rutinas `SP_*.sql` re-aplicables. Suites `PRUEBAS_FASE1_*.sql` (13 en verde; ver `ESTADO_PROYECTO.md`).
+- **Fase F5 (no antes de validar el recorrido con Vigilancia y la Coordinadora):** sede de pertenencia del personal, modo de control del personal interno por sede (1 solo casos especiales, 2 registro de todos, 3 apagado), visitante interno con búsqueda, registro rápido, control de equipos y herramientas, ingreso fuera de horario, origen del registro (hoy «manual»; sin integraciones con biométricos).
+- **No hacer sin confirmación:** `git push`, cambios en Render/Neon/Resend, borrados fuera de bases de prueba locales. Nunca crear ni tocar objetos en HANA.
+- **Documentos pendientes de depurar:** lo que sigue de este archivo se escribió para el sistema completo; donde mencione proveedor, despacho, `CierreProveedorWorker`, `DATOS_DEMO_*`, «último script 75» o D-nnn anteriores a la mudanza, manda `ESTADO_PROYECTO.md` y el código.
 
 ## 1. Qué es esto
 
-Sistema de control de ingreso y salida de visitantes externos de la sede VES (Etapa 1 = visitante externo: proveedor, contratista, visitante normal y despacho), basado en los procedimientos G-PSCA-002 y G-PSCA-003. Es una **continuación** de un trabajo largo (más de 280 decisiones registradas), **no un proyecto nuevo**.
+Sistema de control de ingreso y salida de personas en la sede VES, basado en los procedimientos G-PSCA-002 y G-PSCA-003. Continúa un trabajo largo; el historial anterior vive en el repositorio `ControlAccesos`.
 
 - **Piloto:** PostgreSQL. **Destino:** SAP HANA. Todo lo que se escriba debe poder portarse a HANA.
-- **Repositorio:** `AxelFelixPTI/ControlAccesos`, rama **`main-remoto`** (vigente). `main` está desactualizada: no usarla.
+- **Repositorio:** `AxelFelixPTI/ControlDeAccesosDePersonal`, rama `main`.
 - Perfil del usuario: trabaja en Windows con PowerShell y PostgreSQL local; aprende mientras construye; decide él el alcance y los nombres. Responder **en español, claro y paso a paso**.
+- **Trabajo en varias PC:** el contexto vive en el repositorio, no en la sesión. Al terminar una tarea, actualizar `ESTADO_PROYECTO.md`, `PROXIMOS_PASOS.md` y `Docs_Cerebro/` en el mismo commit, y recordar al usuario hacer `push` antes de cambiar de equipo.
 
 ## 2. Arquitectura
 
@@ -40,7 +39,7 @@ Proyectos en `src/` (solución `ControlAccesos.slnx`):
 | `Infrastructure.Contracts` | Interfaces `IRepo_*`, `IEnviadorCorreo`, `IConexionFactory` |
 | `Infrastructure.Persistence` | `EjecutorSp`, `ConexionPostgres`, `ParametrosSp`, `RepoHelpers` |
 | `Infrastructure.Repositories` | `Repo_*` |
-| `Infrastructure.ExternalServices` | Correo (`EnviadorSmtp`, `EnviadorSimulado`, `EnviadorResend`, `ProcesadorCorreos`), workers (`CorreoWorker`, `CierreProveedorWorker`) |
+| `Infrastructure.ExternalServices` | Correo (`EnviadorSmtp`, `EnviadorSimulado`, `EnviadorResend`, `ProcesadorCorreos`), workers (ver el código) |
 | `Composicion` | Registro de DI (`ServiciosControlAccesos.cs`) |
 | `Shared.Results` | `Result`, `ResultSp` |
 | `Consola` | Utilidad de consola |
