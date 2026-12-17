@@ -2,6 +2,8 @@
 
 **Del pedido de acceso a la reconciliación de lo que trajo y se lleva**
 
+> **Actualizado el 2026-12-17:** se agregó la sección «2 bis» con lo que ya cubre el sistema «solo personas» y lo que falta (F5); el proceso en sí no cambió.
+>
 > **Estado: BORRADOR para validar con Vigilancia y con el Coordinador de Control de Activos y SST.** Construido a partir de los procedimientos G-PSCA-002 (personal interno, V1 28.05.26) y G-PSCA-003 (externos), los formularios G-FSCA-009 (equipos) y G-FSCA-010 (guía manual) y el formato del «Recorrido del proceso» de Trianon Satelital. No es todavía el diseño del sistema: primero se acuerda el proceso y de él se derivará el sistema. Lo marcado con **(?)** es una duda a resolver con quien opera la puerta.
 
 Desde que una persona necesita ingresar (o simplemente llega a la puerta) hasta que sale y se comprueba que no se lleva nada que no trajo: quién participa en cada etapa, qué reglas aplican, qué pasa cuando el camino cambia y qué queda registrado.
@@ -39,6 +41,27 @@ El recorrido es **uno solo**; lo que cambia según el tipo de persona es qué et
 
  Camino corto del personal interno de la sede:  ────────────────► 3 ─► 4 ─► 5 ─► 6 ─► 7 ─► 8
 ```
+
+---
+
+## 2 bis. Qué cubre hoy el sistema (actualizado 2026-12-17)
+
+Estado del sistema «solo personas» frente a cada etapa. **Verificado en navegador** (base local, correo simulado): solicitud → aprobación por persona → ingreso con checklist → salida. **Verificado solo por pruebas SQL o por lectura del código:** el resto de lo marcado «Existe».
+
+| Etapa | Estado | Detalle |
+|---|---|---|
+| 1 · Programación | **Existe** para visitante externo y contratista | Formulario por pasos (datos, personas, revisión), reutilizar una solicitud con fecha nueva. **Falta (F5):** interno visitante con búsqueda en la base de trabajadores; ingreso no programado. |
+| 2 · Autorización | **Existe** | Bandeja del Coordinador: aprobar, observar o rechazar por persona; historial; aviso a Vigilancia. **Falta (F5):** autorización de ingreso fuera de horario. |
+| 3 · Llegada e identidad | **Existe** para quien tiene solicitud aprobada | Lista «Hoy» y «Aprobadas (todas las fechas)», búsqueda, ingreso individual y en grupo. **Falta (F5):** personal interno sin solicitud; registro rápido; ingreso temporal sin fotocheck. |
+| 4 · Equipos y herramientas | **Parcial** | Se marca «Trae equipos» y «Trae herramientas» al ingreso, y la salida agrega los ítems de checklist de equipos y herramientas. **Falta (F5):** control detallado de equipos y herramientas (G-FSCA-009 y G-FSCA-010). |
+| 5 · Controles de seguridad | **Existe** | Checklist de ingreso por tipo, con ítems críticos y ítems condicionados a la zona (EPP, SCTR); la identidad no cumplida solo permite denegar. Administración del checklist por tipo y subtipo. |
+| 6 · Permanencia | **Parcial** | Se registran las zonas de la solicitud. **No verifica** el acceso por zona (ver punto 5 de la sección 8). Incidencias: existe. |
+| 7 · Salida | **Existe** | Salida individual y en grupo, con checklist de salida y registro tardío con la hora real. |
+| 8 · Reconciliación | **Existe** en lo básico | Desviaciones con tratamiento (liberación, regularización, retención, otro) y consulta del Coordinador; reporte de accesos. |
+
+**Otros puntos:** cierre forzado del día **solo para contratistas** (la salida se fija a las 23:59); para visitantes externos **no está definido** (punto 10 de la sección 8). Vencimiento automático de solicitudes cada minuto. Correo de avisos (nueva, decisión, aviso a Vigilancia) con reenvío manual. Documentos de ingreso. Origen del registro: aún no existe la columna (F5).
+
+**Pendiente de limpieza de datos:** el catálogo de zonas todavía ofrece zonas de mercadería (esclusa vehicular, almacenes, corte Cu); se actualizará cuando Vigilancia y la Coordinadora confirmen las zonas válidas (punto 5).
 
 ---
 
@@ -281,6 +304,8 @@ Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «m
 ---
 
 ## 8. Puntos a resolver con Vigilancia
+
+**Son 10 puntos; 2 ya están resueltos y quedan 8 abiertos (3 al 10), más el dato pendiente del punto 1.**
 
 1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). Falta que Vigilancia indique cuál usaría VES al inicio.
 2. ~~Asistencia facial~~ **Resuelto:** no hay integración; solo queda el punto de extensión previsto.

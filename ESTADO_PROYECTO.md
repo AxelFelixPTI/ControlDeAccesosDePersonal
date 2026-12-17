@@ -29,7 +29,7 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 - `render.yaml` y el despliegue: no se tocaron. Ojo: `render.yaml` apunta a la rama `main-remoto-desarrollo-estable`, que no existe en este repositorio; decidir la rama antes de desplegar. `restaurar_bd.sh` se revisó (sin restos de mercadería) pero no se ejecutó (no hay Linux aquí).
 - ~~Ayuda técnica~~ **regenerada (2026-12-17):** `tecnica.js` con 19 pantallas y 267 rutinas, sin mercadería (Python 3.15).
 - ~~Numeración y documentos~~ **hecho (2026-12-17):** `CLAUDE.md` depurado, `WORKING_CONTEXT.md` nuevo (el anterior pasó a `HISTORIAL_SISTEMA_COMPLETO.md`), `INDICE_CODIGO.md` generado, `PENDIENTES_VALIDACION.md` marcado como histórico. Revisar en una limpieza del seed los ítems de checklist heredados de mercadería sin tipo (`ING_PLACA`, `SAL_PROVEEDOR_DOCUMENTOS`, `SAL_DESPACHO_GUIA`, `SAL_AYUDANTE_VERIFICADO`).
-- Validar `RECORRIDO_PROCESO_ACCESO_PERSONAS.md` con Vigilancia y la Coordinadora; recién después, F5 (sede de pertenencia, modos de control por sede, visitante interno con búsqueda, registro rápido, equipos y herramientas, ingreso fuera de horario, origen del registro).
+- Validar `RECORRIDO_PROCESO_ACCESO_PERSONAS.md` (actualizado 2026-12-17 con la sección «2 bis»: qué cubre hoy el sistema; PDF regenerado) con Vigilancia y la Coordinadora; recién después, F5 (sede de pertenencia, modos de control por sede, visitante interno con búsqueda, registro rápido, equipos y herramientas, ingreso fuera de horario, origen del registro).
 - Copia limpia (sin historial) al repositorio nuevo privado: excluir `.git`, `bin/`, `obj/`, `ESCANEO*/` y todo `appsettings.Local.json`. Nada se publica sin confirmación.
 
 ## 5. Hallazgos del recorrido en navegador (2026-12-17)
