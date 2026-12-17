@@ -20,7 +20,7 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 
 - `dotnet build`: 0 errores, 0 advertencias.
 - `restaurar_bd.ps1 -Crear` en PostgreSQL 18: sin errores; 13 suites en verde: HITO0 61/61, HITO1 143/143, CORREO_ALIAS 18/18, HITO2_CORREO_REENVIO 48/48, PERMISOS 45/45, ROLES 30/30, PERSONAS 409/409 (nueva), HITO2_LECTURA 215/215, HITO2_VENCIDA 94/94, HITO3 ESCRITURA 140/140 y LECTURA 100/100, HITO4 ESCRITURA 151/151 y LECTURA 115/115.
-- Navegador: lista de vigilancia, verificación e ingreso en grupo, y salida en grupo (probado tras F3 y antes del barrido de restos en la web). La creación y aprobación se hicieron por SQL; el flujo del solicitante y del coordinador en pantalla se probó al cerrar F2.
+- Navegador (2026-12-17, base local `accesos_personas_dev`, correo Simulado): recorrido completo con usuarios demo: solicitante crea SOL-00042 (visitante externo, 1 persona) → coordinadora aprueba (decisión por persona) → vigilante ve «Aprobadas (todas las fechas)», valida ingreso con checklist, registra ingreso y salida. Sin errores en el log. Para poder probar la portería se movió la fecha de la visita a hoy con un `UPDATE` en la base local. No recorrido: contratista, observar/rechazar, grupos, desviaciones, incidencias, reporte.
 - **No probado:** PostgreSQL 14–16 con la línea base (generada con pg_dump 18); cierre del día del contratista con datos reales; correo real; despliegue en Render/Neon.
 
 ## 4. Pendiente
@@ -31,3 +31,9 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 - ~~Numeración y documentos~~ **hecho (2026-12-17):** `CLAUDE.md` depurado, `WORKING_CONTEXT.md` nuevo (el anterior pasó a `HISTORIAL_SISTEMA_COMPLETO.md`), `INDICE_CODIGO.md` generado, `PENDIENTES_VALIDACION.md` marcado como histórico. Revisar en una limpieza del seed los ítems de checklist heredados de mercadería sin tipo (`ING_PLACA`, `SAL_PROVEEDOR_DOCUMENTOS`, `SAL_DESPACHO_GUIA`, `SAL_AYUDANTE_VERIFICADO`).
 - Validar `RECORRIDO_PROCESO_ACCESO_PERSONAS.md` con Vigilancia y la Coordinadora; recién después, F5 (sede de pertenencia, modos de control por sede, visitante interno con búsqueda, registro rápido, equipos y herramientas, ingreso fuera de horario, origen del registro).
 - Copia limpia (sin historial) al repositorio nuevo privado: excluir `.git`, `bin/`, `obj/`, `ESCANEO*/` y todo `appsettings.Local.json`. Nada se publica sin confirmación.
+
+## 5. Hallazgos del recorrido en navegador (2026-12-17)
+
+- El catálogo de zonas del formulario aún ofrece zonas de mercadería («Esclusa vehicular», almacenes, «Corte Cu (planta)»). Revisar con la Coordinadora cuáles son zonas válidas para personas y limpiar el seed.
+- El nombre del usuario demo se muestra distinto según la pantalla («Sergio Solicitante» en la cabecera, «Solicitante Uno, Sergio» en el detalle): solo datos demo.
+- Ítems de checklist heredados sin tipo (ver §4) no aparecen en portería: el checklist de ingreso y salida muestra solo los de personas.
