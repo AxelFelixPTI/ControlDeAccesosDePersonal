@@ -1,0 +1,10 @@
+@{ ViewData["Titulo"] = "Sin acceso"; }
+@section Head {
+    @* Vuelve solo al inicio (la sección que le corresponde a su rol) para que nadie se quede mirando esta pantalla. *@
+    <meta http-equiv="refresh" content="4;url=@Url.Action("Index", "Inicio")" />
+}
+<section class="card">
+    <div class="noaut">Su usuario no tiene permiso para esta pantalla. Si lo necesita, solicítelo al administrador.</div>
+    <p class="field-h">Lo llevaremos al inicio en unos segundos.</p>
+    <div class="row-end"><a class="btn btn-primary" asp-controller="Inicio" asp-action="Index">Volver al inicio ahora</a></div>
+</section>

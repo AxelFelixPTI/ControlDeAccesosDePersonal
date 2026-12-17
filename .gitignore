@@ -1,0 +1,22 @@
+# Compilación
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Secretos y configuración local (nunca al repositorio)
+appsettings.Local.json
+appsettings.*.Local.json
+.env
+.env.*
+*.pfx
+*.key
+
+# Archivos subidos / temporales
+App_Data/
+*.log
+logs/
+
+# Carpetas de trabajo
+ESCANEO*/

@@ -1,0 +1,17 @@
+# DECISIONES_MUDANZA.md · numeración reiniciada
+
+Decisiones de la mudanza a «solo personas» (rama `mudanza`). La numeración empieza de nuevo en D-001. Las decisiones D-001…D-288b del sistema completo siguen en `Docs_Modulos/*/DECISIONES_*.md` y en la rama `claude/mejoras-control-accesos`; no se reutilizan aquí.
+
+| N.º | Fecha | Decisión |
+| --- | --- | --- |
+| D-001 | 2026-12 | Alcance: solo personas (visitante externo, contratista, visitante interno, personal interno de la sede). Sale todo lo de mercadería: proveedor, despacho, almacén, exclusa, cupos, transporte y el espejo `TRIANONSATELITAL_DESPACHOS_PRODD`. |
+| D-002 | 2026-12 | El resultado se copia limpio (sin historial) a un repositorio nuevo privado. La rama `claude/mejoras-control-accesos` queda intacta con el sistema completo. Nada se publica sin confirmación. |
+| D-003 | 2026-12 | Se mantienen los nombres `CAF_` y el esquema `TRIANONSATELITAL_CAF_PRODD`. |
+| D-004 | 2026-12 | Sin «rol atómico» ni permisos más finos: solo se quitan los roles y licencias de mercadería (quedan 6 roles y 15 licencias). |
+| D-005 | 2026-12 | Sin integración con sistemas biométricos o de terceros; solo una columna futura «origen del registro» (hoy «manual»). |
+| D-006 | 2026-12 | Personal interno: 3 modos de control por sede (1 solo casos especiales, 2 registro de todos, 3 apagado). Se implementa en F5, después de validar el recorrido con Vigilancia y la Coordinadora. |
+| D-007 | 2026-12 | Método de poda: de arriba hacia abajo (menú/JS, controladores, servicios/repositorios/DTO, procedimientos, tablas, demos y documentación), compilando y pasando las suites en cada paso. |
+| D-008 | 2026-12 | Poda de BD: script idempotente probado sobre una copia, y luego línea base nueva (3 scripts: esquema, semilla, usuarios demo) generada con `pg_dump`. Los scripts `NN_` 01–76 desaparecen; la numeración arranca de cero. |
+| D-009 | 2026-12 | Las rutinas de portería en grupo pasan a `ERP_CAF_PORTERIA_VERIFICAR_GRUPO` y `ERP_CAF_PORTERIA_SALIDA_GRUPO`; se elimina la salida anticipada (era de proveedor). |
+| D-010 | 2026-12 | El cierre del día del contratista (`ERP_CAF_CONTRATISTA_CIERRE_DIA`) lo dispara `ERP_CAF_SOLICITUD_VENCER` (cada minuto); antes lo hacía el cierre de proveedor. |
+| D-011 | 2026-12 | Suites SQL: se retiran las de mercadería, se deriva `PRUEBAS_FASE1_PERSONAS.sql` de la antigua ESCRITURA y el resto se adapta a las firmas nuevas. Pendiente: rehacer la de checklist de administración. |

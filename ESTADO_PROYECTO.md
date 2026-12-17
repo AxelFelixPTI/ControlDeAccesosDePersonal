@@ -1,0 +1,33 @@
+# ESTADO_PROYECTO.md · Control de Accesos · Grupo Trianon (sede VES) · rama `mudanza`
+
+Fecha: 2026-12-17. Esta rama reduce el sistema a **«solo personas»**. El sistema completo (con proveedor, despacho y almacén) sigue intacto en la rama `claude/mejoras-control-accesos`; su historial de decisiones D-001…D-288b vive allí.
+
+## 1. Alcance vigente
+
+Visitante externo, contratista (por franja de días), visitante interno y personal interno de la sede. **Fuera:** proveedor, despacho, almacén, exclusa, cupos, transporte y el espejo `TRIANONSATELITAL_DESPACHOS_PRODD`. Se mantienen los nombres `CAF_` y el esquema `TRIANONSATELITAL_CAF_PRODD`. Sin «rol atómico»: solo se quitaron los roles y licencias de mercadería (quedan 6 roles y 15 licencias).
+
+## 2. Hecho en la mudanza
+
+| Fase | Resultado |
+| --- | --- |
+| F0 | Documentos: plan de mudanza y recorrido del proceso (`Docs_Documentacion/`). |
+| F2 | Web y .NET: menú, pantallas, JS, controladores, servicios, repositorios y DTO de mercadería fuera. |
+| F3 | Rutinas compartidas recortadas, 104 rutinas borradas, script de poda probado, Repo/DTO/controladores alineados. Inventario en `Docs_Documentacion/F3_INVENTARIO_PODA_BD.md`. |
+| F4 | Línea base nueva: `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql`, `03_SEED_DEMO_USUARIOS.sql` (47 tablas). |
+| Docs | `Docs_BD/` regenerado desde la base limpia. |
+
+## 3. Verificado (honestidad)
+
+- `dotnet build`: 0 errores, 0 advertencias.
+- `restaurar_bd.ps1 -Crear` en PostgreSQL 18: sin errores; 13 suites en verde: HITO0 61/61, HITO1 143/143, CORREO_ALIAS 18/18, HITO2_CORREO_REENVIO 48/48, PERMISOS 45/45, ROLES 30/30, PERSONAS 409/409 (nueva), HITO2_LECTURA 215/215, HITO2_VENCIDA 94/94, HITO3 ESCRITURA 140/140 y LECTURA 100/100, HITO4 ESCRITURA 151/151 y LECTURA 115/115.
+- Navegador: lista de vigilancia, verificación e ingreso en grupo, y salida en grupo (probado tras F3 y antes del barrido de restos en la web). La creación y aprobación se hicieron por SQL; el flujo del solicitante y del coordinador en pantalla se probó al cerrar F2.
+- **No probado:** PostgreSQL 14–16 con la línea base (generada con pg_dump 18); cierre del día del contratista con datos reales; correo real; despliegue en Render/Neon.
+
+## 4. Pendiente
+
+- Adaptar `Docs_Documentacion/PRUEBAS_CHECKLIST_ADMIN_POR_ADAPTAR.sql` (usa el tipo PROVEEDOR y el subtipo TRANSPORTISTA; hay que rehacerla con un tipo y subtipo creados en la propia prueba). Fuera del restaurador hasta entonces.
+- `render.yaml` y el despliegue: no se tocaron (no se admite tocar Render sin confirmación).
+- `wwwroot/js/ayuda/tecnica.js` (generado) sigue con rutinas de mercadería; regenerar con `herramientas/generar_ayuda_tecnica.py` (requiere Python).
+- Reiniciar la numeración de decisiones (D-001) y actualizar `DECISIONES_ARRANQUE.md`, `INDICE_CODIGO.md` y `LEEME_ENTREGA.md`.
+- Validar `RECORRIDO_PROCESO_ACCESO_PERSONAS.md` con Vigilancia y la Coordinadora; recién después, F5 (sede de pertenencia, modos de control por sede, visitante interno con búsqueda, registro rápido, equipos y herramientas, ingreso fuera de horario, origen del registro).
+- Copia limpia (sin historial) al repositorio nuevo privado: excluir `.git`, `bin/`, `obj/`, `ESCANEO*/` y todo `appsettings.Local.json`. Nada se publica sin confirmación.

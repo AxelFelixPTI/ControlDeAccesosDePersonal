@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Control de Accesos · Dossier técnico y de auditoría</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2733; }
+  h1 { font-size: 20pt; color: #0e5a4e; margin: 0 0 6pt; }
+  h2 { font-size: 14pt; color: #0e5a4e; border-bottom: 2px solid #0e5a4e; padding-bottom: 3pt; margin: 22pt 0 8pt; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #1d2733; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  ul, ol { margin: 4pt 0 8pt 18pt; padding: 0; }
+  li { margin: 2pt 0; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: auto; }
+  th { background: #0e5a4e; color: #fff; text-align: left; padding: 4pt 6pt; }
+  td { border: 1px solid #c9d2d8; padding: 3pt 6pt; vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f4f7f8; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #eef2f4; padding: 0 2pt; }
+  .portada { height: 245mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .portada .sub { font-size: 13pt; color: #44525f; margin-bottom: 26pt; }
+  .portada table td { border: none; background: none; padding: 2pt 0; font-size: 11pt; }
+  .caja { border-left: 4px solid #0e5a4e; background: #eef6f4; padding: 6pt 10pt; margin: 8pt 0; }
+  .aviso { border-left: 4px solid #b26a00; background: #fff6e5; padding: 6pt 10pt; margin: 8pt 0; }
+  .ok { color: #0a7a3d; font-weight: 600; }
+  .no { color: #b3261e; font-weight: 600; }
+  .nueva { page-break-before: always; }
+  .pie { font-size: 8.5pt; color: #6a7782; margin-top: 18pt; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div style="font-size:11pt;color:#6a7782;letter-spacing:2px;">GRUPO TRIANON · SEDE VES</div>
+  <h1 style="font-size:30pt;margin-top:8pt;">Sistema de Control de Accesos</h1>
+  <div class="sub">Dossier técnico y de auditoría · Etapa 1: visitante externo</div>
+  <table>
+    <tr><td><b>Público</b></td><td>Tecnologías de la Información y Auditoría</td></tr>
+    <tr><td><b>Fecha de corte</b></td><td>10 de diciembre de 2026</td></tr>
+    <tr><td><b>Repositorio</b></td><td>AxelFelixPTI/ControlAccesos (rama de trabajo <code>claude/mejoras-control-accesos</code>)</td></tr>
+    <tr><td><b>Procedimientos de origen</b></td><td>G-PSCA-002 y G-PSCA-003</td></tr>
+    <tr><td><b>Estado</b></td><td>Piloto funcional sobre PostgreSQL. Destino: SAP HANA. Aún no desplegado en producción.</td></tr>
+  </table>
+  <div class="aviso" style="margin-top:24pt;">
+    Este documento distingue lo <b>verificado</b> (con su evidencia) de lo <b>no verificado</b>. Las limitaciones se listan sin atenuar en la sección 10.
+    No contiene contraseñas, claves de API, cadenas de conexión ni datos de personas reales.
+  </div>
+</div>
+
+<h2 style="margin-top:0;">1. Resumen ejecutivo</h2>
+<p>El sistema registra y controla el ingreso y la salida de <b>visitantes externos</b> a la sede VES, para cuatro tipos de acceso: <b>proveedor</b>, <b>contratista</b>, <b>visitante normal</b> y <b>despacho</b>. Digitaliza los procedimientos G-PSCA-002 y G-PSCA-003: la solicitud previa, su aprobación, el control en portería, la atención de Almacén, las desviaciones, las incidencias y los reportes.</p>
+<div class="caja">
+<b>Cifras del sistema (a la fecha de corte)</b>
+<ul>
+<li>2 schemas: <code>CAF_GOVERNANCE</code> (14 tablas, 67 rutinas) y <code>TRIANONSATELITAL_CAF_PRODD</code> (43 tablas, 303 rutinas): <b>57 tablas y 370 rutinas almacenadas</b>.</li>
+<li>22 controladores, 28 vistas y 28 módulos JavaScript; unas 23 500 líneas de C#.</li>
+<li>20 licencias, 28 permisos y 50 asignaciones licencia-permiso.</li>
+<li>203 decisiones de diseño numeradas (D-nnn) registradas y trazables, y 85 commits desde el 12 de octubre de 2026.</li>
+<li>15 suites de pruebas SQL con más de 2 000 verificaciones; todas en verde en una base nueva, salvo una prueba conocida (sección 8).</li>
+</ul>
+</div>
+<p><b>Principios de diseño que sostienen la auditabilidad:</b> (1) ninguna capa de la aplicación escribe SQL: todo acceso a datos pasa por procedimientos almacenados; (2) las reglas de negocio viven en la base de datos, no se duplican en la capa de servicio; (3) borrado lógico, nunca físico; (4) columnas de auditoría estándar en cada tabla; (5) autorización por licencias y permisos, no por reglas escritas en el código.</p>
+
+<h2>2. Objetivo y alcance</h2>
+<h3>2.1 Qué resuelve</h3>
+<ul>
+<li>Saber <b>quién entra, a qué, con quién, a qué hora y quién lo autorizó</b>, con trazabilidad de punta a punta.</li>
+<li>Reemplazar el control manual por un flujo con aprobación previa, verificación en portería y registro de desviaciones.</li>
+<li>Coordinar con Almacén la atención de proveedores y despachos (cupos, atención por empresa, cierre).</li>
+<li>Producir incidencias y reportes (con exportación CSV e impresión).</li>
+</ul>
+<h3>2.2 Alcance de la Etapa 1</h3>
+<table>
+<tr><th>Incluido</th><th>Fuera de alcance (planificado)</th></tr>
+<tr><td>Visitante externo: proveedor, contratista, visitante normal y despacho. Solicitud, aprobación, portería, Almacén, desviaciones, incidencias, reportes, correo y archivos adjuntos.</td>
+<td>Personal interno. Integración con el sistema de despachos (pendiente P-194). Migración efectiva a SAP HANA. Entregas C, D y E (corrección de personas, móvil, hilo de correo).</td></tr>
+</table>
+
+<div style="break-inside:avoid;"><h2>3. Arquitectura</h2>
+<p>Aplicación web <b>ASP.NET Core MVC (.NET 10)</b> con vistas Razor y JavaScript sin framework, <b>sin ORM</b>. Flujo de una operación:</p>
+<p style="text-align:center;"><code>Controlador → Srv_* → Repo_* → EjecutorSp → ConexionPostgres → procedimiento ERP_CAF_*</code></p></div>
+<table>
+<tr><th>Capa</th><th>Responsabilidad</th></tr>
+<tr><td>Web.ControlAccesos</td><td>Controladores, vistas, menú, seguridad (<code>ExigirPermiso</code>, claims de sesión, cambio obligatorio de contraseña), recursos estáticos.</td></tr>
+<tr><td>Application (Contracts, DTOs, Services)</td><td>Casos de uso, objetos de transferencia, plantillas de correo. No duplica reglas del SP.</td></tr>
+<tr><td>Infrastructure (Contracts, Persistence, Repositories)</td><td>Repositorios; <code>EjecutorSp</code> enlaza los parámetros por posición; <code>ConexionPostgres</code> es el único componente que conoce el proveedor de base de datos.</td></tr>
+<tr><td>Infrastructure.ExternalServices</td><td>Correo (SMTP, Simulado, Resend), almacenamiento de archivos (BD o Google Drive), tareas en segundo plano (envío de correos, cierre de proveedor).</td></tr>
+<tr><td>Composicion / Shared.Results</td><td>Registro de dependencias; resultado estándar de operaciones.</td></tr>
+</table>
+<h3>3.1 Contrato de los procedimientos almacenados</h3>
+<ul>
+<li>Parámetros con prefijo <code>HV_</code>; respuesta con <code>HV_Codigo_Resp</code> ∈ {100 éxito, 101 aviso, 400 validación, 404 no encontrado, 409 conflicto, 500 error} y <code>HV_Mensaje</code>.</li>
+<li>Sin sobrecargas ni parámetros por defecto, sin triggers y <code>UPPER(x) LIKE</code> en vez de <code>ILIKE</code>, para que el código sea portable a SAP HANA. Las equivalencias están en <code>Docs_BD/EQUIVALENCIAS_POSTGRESQL_HANA.md</code>.</li>
+<li>Cada rutina fija su <code>search_path</code>; <code>_DETALLE</code> repite el <code>SELECT</code> de <code>_LISTAR</code>.</li>
+</ul>
+
+<h2>4. Modelo de datos</h2>
+<p>La fuente de verdad es el export por schema en <code>Docs_BD/</code>, que se regenera y no se edita a mano. Prefijo <code>CAF_</code> en las tablas de negocio.</p>
+<table>
+<tr><th>Schema</th><th>Contenido</th></tr>
+<tr><td><code>CAF_GOVERNANCE</code> (14 tablas)</td><td>Seguridad y gobierno: <code>Usuario</code>, <code>Personal</code>, <code>Catalogo_Licencia</code>, <code>Catalogo_Permiso</code>, <code>Catalogo_Rol</code>, <code>Licencia_Permiso</code>, <code>Rol_Licencia</code>, <code>Usuario_Licencia</code>, <code>Usuario_Rol</code>, y catálogos de sede, área, cargo, empresa del grupo y tipo de documento.</td></tr>
+<tr><td><code>TRIANONSATELITAL_CAF_PRODD</code> (43 tablas)</td><td>Negocio. Solicitud y sus tablas hijas (<code>CAF_Solicitud</code>, <code>_Persona</code>, <code>_Empresa</code>, <code>_Dia</code>, <code>_Transportista</code>, <code>_Adjunto</code>, <code>_Decision</code>, <code>_Version</code>, <code>_Atencion</code>, <code>_Ingreso_Vehicular</code>…); portería (<code>CAF_Registro_Acceso</code>, <code>CAF_Registro_Checklist</code>, <code>CAF_Desviacion</code>, <code>CAF_Exclusa</code>, <code>CAF_Respaldo</code>); incidencias; documentos de ingreso; correo (<code>CAF_Correo_Pendiente</code>, <code>_Adjunto</code>, <code>_Alias</code>); parámetros; evento de auditoría (<code>CAF_Evento</code>); y catálogos de tipo de acceso, subtipo, motivo, zona e ítems de checklist.</td></tr>
+</table>
+<h3>4.1 Estados principales</h3>
+<table>
+<tr><th>Entidad</th><th>Estados</th></tr>
+<tr><td>Solicitud</td><td>PENDIENTE, OBSERVADA, APROBADA, CANCELADA (restricción <code>CK_CAF_Solicitud_Estado</code> en base de datos).</td></tr>
+<tr><td>Persona dentro de la solicitud</td><td>ESPERADA, DENTRO, SALIO, DENEGADA, NO_SE_PRESENTO.</td></tr>
+</table>
+<h3>4.2 Parámetros de negocio</h3>
+<p>Se guardan en <code>CAF_Parametro</code> (clave, valor) y se validan por clave en <code>ERP_CAF_PARAMETRO_GUARDAR</code>. Hay 19 claves en la base de pruebas, entre ellas: atenciones simultáneas por empresa y por almacenero, hora de corte de proveedores, horas de anticipación para aprobar, capacidad de la exclusa, placa obligatoria, documento de ingreso obligatorio, y <code>CORREO_ENVIO_AUTOMATICO</code> (apagado por defecto).</p>
+
+<h2>5. Seguridad y control de acceso</h2>
+<h3>5.1 Autenticación</h3>
+<table>
+<tr><th>Control</th><th>Implementación verificada en el código</th></tr>
+<tr><td>Almacenamiento de contraseñas</td><td>PBKDF2-SHA256 con 210 000 iteraciones y sal aleatoria (<code>HasherPbkdf2</code>). Las rutinas de listado y detalle <b>nunca devuelven el hash ni el token</b>.</td></tr>
+<tr><td>Bloqueo por intentos fallidos</td><td>5 intentos fallidos bloquean la cuenta 15 minutos (<code>Srv_Auth</code>); el contador y el bloqueo se guardan en <code>Usuario</code> (<code>Intentos_Fallidos</code>, <code>Bloqueado_Hasta</code>).</td></tr>
+<tr><td>Cambio obligatorio de contraseña</td><td>Middleware <code>ExigirCambioPasswordMiddleware</code> y bandera <code>Password_Requiere_Cambio</code>.</td></tr>
+<tr><td>Restablecimiento</td><td>Token guardado solo como hash con fecha de expiración.</td></tr>
+<tr><td>Sesión</td><td>Cookie de autenticación <code>HttpOnly</code>, <code>SameSite=Lax</code>, expiración deslizante de 8 horas.</td></tr>
+</table>
+<h3>5.2 Autorización</h3>
+<ul>
+<li>Modelo <b>permiso → licencia → usuario</b>: 28 permisos agrupados en 20 licencias, asignadas por sede. No hay accesos escritos en el código; un permiso o licencia nuevo se registra por script.</li>
+<li>Cada acción de controlador exige permisos con el atributo <code>ExigirPermiso</code>. Las acciones que el usuario no puede usar se <b>ocultan</b> en la interfaz (la ocultación no sustituye la validación del servidor).</li>
+<li>Reglas de cuentas (D-26/D-29): nadie se desactiva a sí mismo y nunca queda el sistema sin un administrador activo.</li>
+<li>Roles compuestos (D-280) para asignar varias licencias de una vez.</li>
+</ul>
+<h3>5.3 Protección de la aplicación</h3>
+<ul>
+<li>Protección CSRF: token antifalsificación en las operaciones de escritura (<code>ValidateAntiForgeryToken</code>, encabezado <code>RequestVerificationToken</code>).</li>
+<li>Encabezados globales: <code>X-Frame-Options: DENY</code> y <code>Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'</code>. Solo las rutas de vista previa de archivos usan <code>SAMEORIGIN</code>, para el visor de PDF.</li>
+<li>Archivos adjuntos: lista de extensiones permitida, tope por archivo (10 MB para documentos de ingreso) y tope de 20 MB por correo. Un archivo ejecutable es rechazado.</li>
+<li>Sin ORM y sin SQL fuera de procedimientos almacenados: la superficie de inyección SQL se limita a las rutinas.</li>
+</ul>
+<h3>5.4 Manejo de secretos</h3>
+<p>Ninguna contraseña, clave de API ni cadena de conexión se guarda en el repositorio. Viven en variables de entorno, secretos de usuario o el panel del servicio de alojamiento. Esto está establecido como regla permanente del proyecto.</p>
+
+<h2>6. Trazabilidad y auditoría de operaciones</h2>
+<table>
+<tr><th>Mecanismo</th><th>Qué registra</th></tr>
+<tr><td>Columnas estándar en cada tabla</td><td><code>UsuarioID_Create</code>, <code>UsuarioID_Update</code>, <code>CreateDate</code>, <code>UpdateDate</code>, <code>Eliminado</code>.</td></tr>
+<tr><td>Borrado lógico</td><td>Ninguna fila se elimina físicamente; <code>Eliminado = 'Y'</code>. Los datos siguen disponibles para una revisión posterior.</td></tr>
+<tr><td>Bitácora de eventos (<code>CAF_Evento</code>)</td><td>Entidad, identificador, solicitud, acción, detalle, usuario y fecha. Tiene un único escritor (D-23).</td></tr>
+<tr><td>Historial de decisiones</td><td><code>CAF_Solicitud_Decision</code> guarda quién aprobó, observó o rechazó, cuándo y con qué mensaje.</td></tr>
+<tr><td>Versiones de la solicitud</td><td><code>CAF_Solicitud_Version</code> guarda una «foto» de lo que se aprobó (RN-08); la versión de la solicitud sube cada vez que se reenvía a aprobación.</td></tr>
+<tr><td>Registro de portería</td><td><code>CAF_Registro_Acceso</code> y <code>CAF_Registro_Checklist</code>: quién registró el ingreso o la salida de cada persona, con el checklist del acceso.</td></tr>
+<tr><td>Desviaciones e incidencias</td><td>Desviaciones (liberación, denegatoria, retención) con conformidad del coordinador; incidencias registradas, confirmadas o desestimadas.</td></tr>
+<tr><td>Archivos</td><td>Hash SHA-256, nombre, tipo y usuario de cada documento; trazabilidad de su ubicación (base de datos o Drive).</td></tr>
+<tr><td>Correo</td><td>Cola persistente con intentos, estado y último error por correo; copia a destinatarios y reenvío manual registrado.</td></tr>
+</table>
+<div class="aviso"><b>Pendiente para auditoría:</b> la bitácora <code>CAF_Evento</code> no tiene aún una pantalla de consulta propia ni una política de retención definida (sección 10).</div>
+
+<h2>7. Flujos de negocio y responsabilidades</h2>
+<h3>7.1 Flujo general</h3>
+<ol>
+<li><b>Solicitud.</b> El solicitante crea la solicitud (visita, contratista, proveedor o despacho) con personas, empresa, fechas y adjuntos.</li>
+<li><b>Revisión.</b> El coordinador aprueba, observa (devuelve con motivo) o rechaza. La solicitud observada se corrige y se reenvía.</li>
+<li><b>Coordinación con Almacén.</b> En proveedores y despachos, el almacenero confirma disponibilidad, atiende por empresa dentro de los cupos y registra la entrega.</li>
+<li><b>Portería.</b> Vigilancia verifica los datos y el checklist, registra el ingreso (por persona o en grupo), las desviaciones y la salida. La exclusa tiene capacidad configurable.</li>
+<li><b>Cierre.</b> Cierre de la atención, cierre automático de proveedores y generación de incidencias y reportes. (La marcación automática de «No se presentó» está pendiente, P-133.)</li>
+</ol>
+<h3>7.2 Licencias por rol</h3>
+<table>
+<tr><th>Licencia</th><th>Función</th></tr>
+<tr><td>ROL_CAF_SOLICITANTE / _PROVEEDOR / _DESPACHO</td><td>Crea y gestiona solicitudes de visita, de entrega de proveedores o de despacho.</td></tr>
+<tr><td>ROL_CAF_COORDINADOR / COORD_PROVEEDOR / COORD_DESPACHO / COORD_ALMACEN</td><td>Aprueba u observa solicitudes; decide desviaciones; decide el ingreso vehicular entre almaceneros.</td></tr>
+<tr><td>ROL_CAF_VIGILANCIA / _PROVEEDOR / _DESPACHO</td><td>Ingreso, salida, desviaciones e incidencias en portería; revisión de documentos y guía de remisión.</td></tr>
+<tr><td>ROL_CAF_ALMACEN / _DESPACHO</td><td>Confirma disponibilidad, atiende y entrega.</td></tr>
+<tr><td>ROL_CAF_CUPOS, _HIST_ALMACEN, _PROVEEDOR_CERRAR_SIN_ATENCION</td><td>Cupos de atención; historial de quién atendió; cierre sin atención.</td></tr>
+<tr><td>ROL_CAF_PROVEEDOR_DASHBOARD, _DESPACHO_DASHBOARD, _DOC_INGRESO_CONSULTA</td><td>Consulta de solo lectura (calendarios y documentos de ingreso).</td></tr>
+<tr><td>ROL_CAF_ADMIN, _CONFIGURACION</td><td>Administra usuarios, licencias y catálogos; configuración sin administrar usuarios.</td></tr>
+</table>
+<h3>7.3 Reglas relevantes de negocio</h3>
+<ul>
+<li>El servicio no duplica las reglas del procedimiento almacenado (D-40): la regla vive en SQL y es verificable por las suites.</li>
+<li>Nombres de personas, empresa y contacto se almacenan en mayúsculas para evitar duplicados.</li>
+<li>Los despachos pueden declararse sin orden de fabricación por empresa (parámetro <code>DESPACHO_SIN_OF:&lt;empresa&gt;</code>).</li>
+<li>Una persona no entra sin una solicitud aprobada, y una solicitud observada no puede decidirse sin mensaje (verificado por pruebas).</li>
+</ul>
+
+<h2>8. Integraciones</h2>
+<table>
+<tr><th>Integración</th><th>Descripción</th><th>Estado de verificación</th></tr>
+<tr><td>Correo</td><td>Tres modos: SMTP, Simulado y Resend (API HTTPS). Cola con reintentos y envío automático apagado por defecto (D-271); el reenvío manual permite adjuntar los documentos de la solicitud y archivos extra, con tope de 20 MB.</td><td><span class="ok">Resend real probado</span> (2026-12-05): reenvío con 6 adjuntos recibido correctamente, enviado solo a la dirección de pruebas configurada.</td></tr>
+<tr><td>Almacenamiento de archivos</td><td>Modo base de datos o Google Drive. Se guarda primero en la base y luego se sube a Drive; si Drive falla queda una copia provisional y un aviso. Subcarpeta por solicitud o por día.</td><td><span class="ok">Drive real probado</span> (subida, traslado, subcarpetas, vista previa de PDF e imagen).</td></tr>
+<tr><td>Render + Neon + Resend (despliegue de prueba)</td><td>Docker, <code>render.yaml</code> y guía de despliegue.</td><td><span class="no">No desplegado ni verificado</span> contra los servicios reales.</td></tr>
+<tr><td>Sistema de despachos / SAP HANA</td><td>Análisis hecho (<code>Docs_Cerebro/INTEGRACION_DESPACHOS_ANALISIS.md</code>); sin implementar.</td><td>Pendiente, requiere aprobación.</td></tr>
+</table>
+
+<h2>9. Evidencia de pruebas</h2>
+<p>Las pruebas son suites SQL que terminan en <code>ROLLBACK</code> y no dejan datos. Corrida del 5 de diciembre de 2026 sobre una <b>base nueva</b> reconstruida con <code>restaurar_bd.ps1</code> (57 tablas y 370 rutinas):</p>
+<table>
+<tr><th>Suite</th><th>Resultado</th><th>Suite</th><th>Resultado</th></tr>
+<tr><td>CHECKLIST_ADMIN</td><td class="ok">50 / 50</td><td>PERMISOS</td><td class="ok">48 / 48</td></tr>
+<tr><td>HITO0 (base y catálogos)</td><td class="ok">65 / 65</td><td>ROLES</td><td class="ok">28 / 28</td></tr>
+<tr><td>HITO1</td><td class="ok">143 / 143</td><td>HITO3 escritura</td><td class="ok">140 / 140</td></tr>
+<tr><td>CORREO_ALIAS</td><td class="ok">18 / 18</td><td>HITO3 lectura</td><td class="ok">100 / 100</td></tr>
+<tr><td>CORREO_REENVIO</td><td class="ok">48 / 48</td><td>HITO4 escritura</td><td class="ok">151 / 151</td></tr>
+<tr><td>HITO2 DESPACHO</td><td class="ok">130 / 130</td><td>HITO4 lectura</td><td class="ok">115 / 115</td></tr>
+<tr><td>HITO2 ESCRITURA</td><td class="ok">1060 / 1060</td><td>HITO2 VENCIDA</td><td class="ok">94 / 94</td></tr>
+<tr><td>HITO2 LECTURA</td><td class="no">216 / 217</td><td colspan="2">La prueba 185 (orden de estados DENTRO / POR_INGRESAR en Vigilancia) falla; es anterior a los cambios recientes y está registrada.</td></tr>
+</table>
+<h3>9.1 Otras verificaciones realizadas</h3>
+<ul>
+<li>La solución compila (<code>dotnet build</code> sobre <code>src/ControlAccesos.slnx</code>).</li>
+<li>Recorrido en navegador real (con Google Drive real y Resend real) de: subida de adjuntos, aviso provisional de Drive, traslado de archivos, subcarpetas por solicitud, visor de documentos, documentos de ingreso (subida a Drive, imagen y PDF) y reenvío manual con adjuntos.</li>
+</ul>
+<h3>9.2 Lo que las pruebas no cubren</h3>
+<ul>
+<li>No existe un proyecto de pruebas automatizadas de .NET ni pruebas de extremo a extremo de la interfaz: la capa web se verificó con jsdom y recorridos manuales.</li>
+<li>Las suites están escritas en PL/pgSQL (PostgreSQL). <b>Para SAP HANA habría que reescribirlas.</b></li>
+<li>No se han hecho pruebas de carga ni pruebas de penetración.</li>
+</ul>
+
+<h2>10. Limitaciones y riesgos abiertos</h2>
+<table>
+<tr><th>Riesgo / limitación</th><th>Detalle</th><th>Acción sugerida</th></tr>
+<tr><td>Datos de demostración con contraseñas públicas</td><td>El script de usuarios demo crea cuentas con contraseñas de prueba públicas.</td><td>No cargar en producción; eliminar o cambiar antes de operar con datos reales.</td></tr>
+<tr><td>Despliegue no verificado</td><td>Render, Neon y Resend nunca se probaron de extremo a extremo. El plan gratuito de Render duerme la web y con ella el envío de correos y el cierre de proveedor.</td><td>Prueba de despliegue previa a cualquier uso real.</td></tr>
+<tr><td>Cookie de sesión</td><td><code>SecurePolicy = SameAsRequest</code>: con terminación TLS en un proxy, hay que confirmar que la cookie salga marcada como segura.</td><td>Verificar tras el despliegue; valorar forzar <code>Always</code>.</td></tr>
+<tr><td>Sin límite de tasa</td><td>Solo existe el bloqueo por cuenta (5 intentos); no hay limitación general de peticiones por origen.</td><td>Valorar limitación en el proxy o en la aplicación.</td></tr>
+<tr><td>Copias de seguridad y recuperación</td><td>No hay política definida en este repositorio; depende de la infraestructura donde se aloje.</td><td>Definir RPO/RTO y responsable.</td></tr>
+<tr><td>Registro de la aplicación y bitácora</td><td>Sin pantalla de consulta de <code>CAF_Evento</code> ni política de retención de bitácora y correos.</td><td>Definir retención y una consulta para auditoría.</td></tr>
+<tr><td>Datos personales</td><td>El sistema guarda documento de identidad, nombres y empresa de visitantes externos.</td><td>Validar con Legal el cumplimiento de la normativa de protección de datos y definir el plazo de conservación.</td></tr>
+<tr><td>Google Drive</td><td>Con la aplicación de Google en modo Prueba, el token de actualización caduca a los 7 días (P-193).</td><td>Decidir la vía definitiva (Workspace interno o aplicación publicada).</td></tr>
+<tr><td>Archivos huérfanos</td><td>Archivos extra de un reenvío no confirmado quedan sin correo; hay 21 archivos sueltos en la raíz de la carpeta de adjuntos del Drive de pruebas.</td><td>Política de limpieza.</td></tr>
+<tr><td>Migración a SAP HANA</td><td>No iniciada: ~100 tablas y 370 rutinas por trasladar, fábrica de conexión HANA y reescritura de pruebas.</td><td>Plan por fases con aprobación.</td></tr>
+</table>
+
+<h2>11. Operación y mantenimiento</h2>
+<ul>
+<li><b>Reconstrucción de la base:</b> <code>restaurar_bd.ps1</code> (Windows) o <code>scripts/restaurar_bd.sh</code> (Linux) descubren solos los scripts <code>NN_*.sql</code> (tablas y datos, una sola vez por base; hoy hasta el 54) y los procedimientos (re-aplicables con <code>-SoloRutinas</code>). Rechazan una base ya usada.</li>
+<li><b>Despliegue:</b> <code>Dockerfile</code>, <code>render.yaml</code> y <code>GUIA_DESPLIEGUE_RENDER_NEON_RESEND.md</code>.</li>
+<li><b>Documentación viva:</b> <code>ESTADO_PROYECTO.md</code>, <code>PROXIMOS_PASOS.md</code>, <code>Docs_Cerebro/WORKING_CONTEXT.md</code>, <code>DECISIONES_ARRANQUE.md</code> (decisiones D-nnn), <code>PENDIENTES_VALIDACION.md</code> y <code>INDICE_CODIGO.md</code>.</li>
+<li><b>Control de cambios:</b> historial en git (85 commits); cada entrega actualiza decisiones, pendientes y contexto en el mismo commit, con el detalle de qué se probó y qué no.</li>
+</ul>
+
+<h2>12. Hoja de ruta</h2>
+<ol>
+<li>Refinamiento de lo existente y cierre de los riesgos abiertos de la sección 10.</li>
+<li>Prueba de despliegue en el entorno objetivo.</li>
+<li>Integración con el sistema de despachos (P-194): referencias con llaves de cruce empresa + código, importación con filtros, vistas de solo lectura en HANA. <b>Pausada: requiere aprobación.</b></li>
+<li>Migración a SAP HANA y alineación de catálogos con el schema de gobierno corporativo.</li>
+<li>Entregas pendientes: corrección de personas, versión móvil, hilo de correo.</li>
+</ol>
+
+<h2 class="nueva">Anexo A. Licencias y permisos</h2>
+<p>Total: 20 licencias, 28 permisos, 50 asignaciones. Detalle completo en el export <code>Docs_BD/CAF_GOVERNANCE_*</code> y en los scripts de semilla (<code>05</code>, <code>09</code>, <code>39</code>, <code>40</code>, <code>45</code>, <code>47</code>, <code>49</code>, <code>50</code>).</p>
+
+<h2>Anexo B. Parámetros de negocio vigentes</h2>
+<table>
+<tr><th>Clave</th><th>Clave</th></tr>
+<tr><td><code>ATENCIONES_SIMULTANEAS_ALMACENERO</code></td><td><code>PLACA_OBLIGATORIA</code></td></tr>
+<tr><td><code>ATENCIONES_SIMULTANEAS_EMPRESA</code></td><td><code>PROVEEDOR_HORA_CORTE</code></td></tr>
+<tr><td><code>CORREO_ENVIO_AUTOMATICO</code></td><td><code>PROVEEDOR_PERMITE_SIN_INGRESO_VEHICULAR</code></td></tr>
+<tr><td><code>DASHBOARD_ENTREGAS_MODO</code></td><td><code>SOLICITUD_HORA_CORTE_VENCIMIENTO</code></td></tr>
+<tr><td><code>DESPACHO_PERMITE_SIN_INGRESO_VEHICULAR</code></td><td><code>SOLICITUD_HORAS_ANTICIPACION_APROBAR</code></td></tr>
+<tr><td><code>DESPACHO_SERVICIO_APP_NOMBRE</code></td><td><code>DOCUMENTO_INGRESO_MAX_MB</code></td></tr>
+<tr><td><code>DESPACHO_SIN_OF:&lt;empresa&gt;</code> (4 empresas)</td><td><code>DOCUMENTO_INGRESO_OBLIGATORIO</code></td></tr>
+<tr><td><code>EXCLUSA_CAPACIDAD</code></td><td><code>INCIDENCIA_POST_SALIDA</code></td></tr>
+</table>
+
+<h2>Anexo C. Glosario</h2>
+<table>
+<tr><th>Término</th><th>Significado</th></tr>
+<tr><td>SP / rutina</td><td>Procedimiento almacenado de base de datos (<code>ERP_CAF_*</code>).</td></tr>
+<tr><td>Licencia / permiso</td><td>Un permiso autoriza una acción; una licencia agrupa permisos y se asigna al usuario por sede.</td></tr>
+<tr><td>Desviación</td><td>Situación en portería fuera de lo esperado (liberación, denegatoria, retención de un elemento).</td></tr>
+<tr><td>Exclusa</td><td>Zona de espera controlada en el acceso, con capacidad configurable.</td></tr>
+<tr><td>OF / OV / OC</td><td>Orden de fabricación / de venta / de compra.</td></tr>
+<tr><td>Borrado lógico</td><td>Marcar <code>Eliminado = 'Y'</code> en lugar de borrar la fila.</td></tr>
+</table>
+
+<p class="pie">Dossier generado el 10 de diciembre de 2026 a partir del repositorio y de una base de pruebas reconstruida desde cero. Ante cualquier discrepancia, manda el código del repositorio.</p>
+</body>
+</html>

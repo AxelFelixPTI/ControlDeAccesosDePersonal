@@ -1,0 +1,157 @@
+@using Web.ControlAccesos.Seguridad
+@{
+    ViewData["Titulo"] = "Catálogos";
+    // D-258: con solo la licencia de configuración se ven zonas, checklist, motivos, tratamientos, incidencias y 5 parámetros
+    var esAdmin = User.TienePermiso("LIC_CAF_ADMIN_CATALOGOS");
+    ViewData["Migas"] = esAdmin ? "Administración · Sede VES" : "Configuración";
+}
+<div class="stack" id="caf-catalogos" data-url-listar="@Url.Action("Listar", "Catalogos")" data-url-sedes="@Url.Action("Sedes", "Catalogos")" data-url-guardar="@Url.Action("Guardar", "Catalogos")"
+     data-url-pa-listar="@Url.Action("Listar", "Parametros")" data-url-pa-guardar="@Url.Action("Guardar", "Parametros")" data-url-pa-impacto="@Url.Action("Impacto", "Parametros")"
+     data-url-ar-resumen="@Url.Action("Resumen", "Archivos")" data-url-ar-trasladar="@Url.Action("Trasladar", "Archivos")"
+     data-url-ck-listar="@Url.Action("Listar", "ChecklistPorteria")" data-url-ck-guardar="@Url.Action("Guardar", "ChecklistPorteria")"
+     data-url-tp-listar="@Url.Action("Listar", "TiposIngreso")" data-url-tp-guardar="@Url.Action("Guardar", "TiposIngreso")"
+     data-url-sub-listar="@Url.Action("Subtipos", "TiposIngreso")" data-url-sub-guardar="@Url.Action("SubtipoGuardar", "TiposIngreso")"
+     data-url-sub-estado="@Url.Action("SubtipoEstado", "TiposIngreso")" data-url-sub-pred="@Url.Action("SubtipoPredeterminado", "TiposIngreso")">
+    @Html.AntiForgeryToken()
+
+    <section class="card">
+        <div class="card-hd">
+            <div>
+                <h3>Zonas de <span id="zona-sede-nombre">la sede</span></h3>
+                <p class="small muted">Lo que marque aquí decide los avisos de la solicitud y los ítems del checklist en portería. Cada sede tiene sus propias zonas.</p>
+            </div>
+            <div class="fila">
+                <label class="small muted" for="zona-sede" id="zona-sede-et" hidden>Sede
+                    <select id="zona-sede"></select>
+                </label>
+                <button type="button" class="btn" data-nuevo="zona">+ Nueva zona</button>
+            </div>
+        </div>
+        <div class="tw">
+            <table class="tabla tabla-2c">
+                <thead><tr><th class="stk">Zona</th><th>Tipo</th><th>Exige SCTR</th><th>Exige EPP</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="cat-zona"><tr><td colspan="6" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    @if (esAdmin)
+    {
+    <section class="card" id="caf-tipos">
+        <div class="card-hd">
+            <div>
+                <h3>Tipos de ingreso</h3>
+                <p class="small muted">Los tipos que se ofrecen al crear una solicitud. Un tipo nuevo usa el flujo estándar de visitante; luego se le ajusta el checklist más abajo.</p>
+            </div>
+            <button type="button" class="btn" id="tp-nuevo">+ Nuevo tipo</button>
+        </div>
+        <div class="tw">
+            <table class="tabla">
+                <thead><tr><th class="stk">Tipo</th><th>Aprobación</th><th>Disponible</th><th>Orden</th><th>Subtipos de persona</th><th>Configurado</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="tp-filas"><tr><td colspan="8" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    }
+
+    <section class="card" id="caf-checklist">
+        <div class="card-hd">
+            <div>
+                <h3>Checklist de portería</h3>
+                <p class="small muted">Lo que el vigilante verifica al registrar un ingreso o una salida. Elija a qué tipos de ingreso se ofrece cada ítem y cuándo aplica.</p>
+            </div>
+            <button type="button" class="btn" id="ck-nuevo">+ Nuevo ítem</button>
+        </div>
+        <div class="tw">
+            <table class="tabla">
+                <thead><tr><th class="stk">Ítem</th><th>Etapa</th><th>Aplica</th><th>Crítico</th><th>Orden</th><th>Se ofrece a</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="ck-filas"><tr><td colspan="8" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    @if (esAdmin)
+    {
+    <section class="card" id="caf-archivos">
+        <div class="card-hd">
+            <div>
+                <h3>Archivos y Google Drive</h3>
+                <p class="small muted" id="ar-estado">Cargando...</p>
+            </div>
+            <div class="fila">
+                <button type="button" class="btn" id="ar-trasladar" hidden>Trasladar a Drive</button>
+            </div>
+        </div>
+        <div class="tw">
+            <table class="tabla">
+                <thead><tr><th class="stk">Archivos</th><th>En la base de datos</th><th>En Google Drive</th></tr></thead>
+                <tbody id="ar-filas"><tr><td colspan="3" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+        <p class="small muted" id="ar-resultado"></p>
+    </section>
+
+    }
+    <section class="card" id="caf-parametros">
+        <div class="card-hd">
+            <div>
+                <h3>Parámetros</h3>
+                <p class="small muted">Valores del sistema que se ajustan aquí, sin tocar la base de datos: por ejemplo, el envío automático de correos o las horas de vencimiento de las solicitudes.</p>
+            </div>
+        </div>
+        <div class="tw">
+            <table class="tabla">
+                <thead><tr><th class="stk">Parámetro</th><th>Valor</th><th></th></tr></thead>
+                <tbody id="pa-filas"><tr><td colspan="3" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    @if (esAdmin)
+    {
+    <div class="grid g2 cat3">
+        <section class="card">
+            <h3>Áreas</h3>
+            <p class="small muted">Se elige al registrar al personal y a los usuarios (Personal y Usuarios y roles).</p>
+            <ul class="clist" id="cat-area"></ul>
+            <button type="button" class="btn" data-nuevo="area">+ Agregar</button>
+        </section>
+        <section class="card">
+            <h3>Cargos</h3>
+            <p class="small muted">Se elige al registrar al personal y a los usuarios. Es opcional en la ficha.</p>
+            <ul class="clist" id="cat-cargo"></ul>
+            <button type="button" class="btn" data-nuevo="cargo">+ Agregar</button>
+        </section>
+    </div>
+
+    }
+
+    <div class="grid g3 cat3">
+        <section class="card">
+            <h3>Motivos de visita</h3>
+            <p class="small muted">Lista del paso 1 de la solicitud. «Otro» siempre existe.</p>
+            <ul class="clist" id="cat-motivo"></ul>
+            <button type="button" class="btn" data-nuevo="motivo">+ Agregar</button>
+        </section>
+        <section class="card">
+            <h3>Tratamientos de desviación</h3>
+            <p class="small muted">Decisiones que Vigilancia registra según lo indicado por el Coordinador. «Otro» siempre existe.</p>
+            <ul class="clist" id="cat-tratamiento"></ul>
+            <button type="button" class="btn" data-nuevo="tratamiento">+ Agregar</button>
+        </section>
+        <section class="card">
+            <h3>Tipos de incidencia</h3>
+            <p class="small muted">Faltas que puede cometer una persona que ingresó. «Otro» siempre existe.</p>
+            <ul class="clist" id="cat-incidencia"></ul>
+            <button type="button" class="btn" data-nuevo="incidencia">+ Agregar</button>
+        </section>
+    </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="~/js/caf.js" asp-append-version="true"></script>
+<script src="~/js/catalogos/catalogos.js" asp-append-version="true"></script>
+<script src="~/js/catalogos/tipos.js" asp-append-version="true"></script>
+<script src="~/js/catalogos/checklist.js" asp-append-version="true"></script>
+<script src="~/js/catalogos/parametros.js" asp-append-version="true"></script>
+<script src="~/js/catalogos/archivos.js" asp-append-version="true"></script>

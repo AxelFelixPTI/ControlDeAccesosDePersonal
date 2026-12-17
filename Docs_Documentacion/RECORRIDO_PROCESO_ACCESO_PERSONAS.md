@@ -1,0 +1,303 @@
+# Recorrido de una persona que ingresa a Trianon
+
+**Del pedido de acceso a la reconciliación de lo que trajo y se lleva**
+
+> **Estado: BORRADOR para validar con Vigilancia y con el Coordinador de Control de Activos y SST.** Construido a partir de los procedimientos G-PSCA-002 (personal interno, V1 28.05.26) y G-PSCA-003 (externos), los formularios G-FSCA-009 (equipos) y G-FSCA-010 (guía manual) y el formato del «Recorrido del proceso» de Trianon Satelital. No es todavía el diseño del sistema: primero se acuerda el proceso y de él se derivará el sistema. Lo marcado con **(?)** es una duda a resolver con quien opera la puerta.
+
+Desde que una persona necesita ingresar (o simplemente llega a la puerta) hasta que sale y se comprueba que no se lleva nada que no trajo: quién participa en cada etapa, qué reglas aplican, qué pasa cuando el camino cambia y qué queda registrado.
+
+| Etapas | Participantes | Desvíos | Decisiones |
+|---|---|---|---|
+| 8 | 7 | 9 | 9 |
+
+---
+
+## 1. A quién aplica: los cuatro caminos
+
+El recorrido es **uno solo**; lo que cambia según el tipo de persona es qué etapas se activan.
+
+| Tipo de persona | Ejemplos | ¿Solicitud y autorización? | Etapas que recorre |
+|---|---|---|---|
+| **Personal interno** (de la sede) | Trabajadores de VES | **No.** Solo se verifica ingreso y salida. | 3, 4, 5, 6, 7, 8 |
+| **Personal interno de ambas sedes** | Quien trabaja en VES y Magdalena | **No.** Funciona como personal interno de la sede. | 3, 4, 5, 6, 7, 8 |
+| **Personal interno visitante** | Trabajador de Magdalena que visita VES; practicante | **Sí** en VES: se programa y el Coordinador valida. | 1 a 8 |
+| **Visitante externo** | Visita, cliente, familiar | **Sí.** | 1 a 8 |
+| **Contratista** | Quien hace un trabajo o servicio | **Sí**, con responsable del área usuaria. | 1 a 8 |
+
+**Regla de pertenencia:** una persona interna debe tener registrado a qué sede pertenece. Si pertenece a la sede donde ingresa, es personal interno (sin solicitud). Si pertenece a otra, es *interno visitante*. Si pertenece a ambas, no necesita solicitud en ninguna.
+
+**Fuera de este sistema:** la asistencia laboral por reconocimiento facial (en VES, un lector biométrico de huella) es de otro sistema. **Este sistema no se integra con él** (decisión tomada): no hay acceso al software de Magdalena y en VES se prevé un sistema biométrico propio. Solo queda previsto un punto de extensión para una integración futura (ver sección 7).
+
+---
+
+## 2. Mapa del recorrido
+
+```
+ 1 PROGRAMACIÓN ─► 2 AUTORIZACIÓN ─► 3 LLEGADA E ─► 4 EQUIPOS Y ─► 5 CONTROLES ─► 6 PERMANENCIA ─► 7 SALIDA ─► 8 RECONCILIACIÓN
+   (se pide)         (se decide)      IDENTIDAD      HERRAMIENTAS    DE SEGURIDAD    EN ZONA          (se registra)  Y CIERRE
+                                      (Vigilancia)   (se declaran)   (arco, EPP…)    (con acceso)                    (se compara)
+
+ Camino corto del personal interno de la sede:  ────────────────► 3 ─► 4 ─► 5 ─► 6 ─► 7 ─► 8
+```
+
+---
+
+## 3. Las 8 etapas
+
+### Etapa 1 · Programación del ingreso
+**Participan:** Solicitante (o Administración) · **Pantalla:** Nueva solicitud
+
+**Qué pasa**
+- Se informa con anticipación el ingreso de la persona.
+- **Datos mínimos** (del procedimiento): nombre completo, DNI o carné de extranjería, fecha y hora estimada, motivo, zona a visitar, responsable de atención y, si corresponde, los equipos, herramientas o materiales que traerá.
+- **Personal interno visitante:** los datos se **autocompletan buscando en la base de datos** de trabajadores, porque ya están registrados.
+- **Externos y contratistas:** se llena el formulario y la persona se reutiliza si ya visitó antes.
+
+**Reglas clave**
+- Interno visitante: se verifica que pertenezca a la sede de origen que corresponde (visita de Magdalena a VES).
+- No se pide solicitud al personal interno de la sede ni al de ambas sedes.
+
+**Queda registrado:** la solicitud con sus personas, fecha, motivo, zonas, responsable y equipos anunciados.
+
+**DESVÍO · Ingreso no programado** (Vigilancia)
+La persona llega sin haber sido programada. Vigilancia la mantiene **en espera** hasta recibir la autorización.
+
+---
+
+### Etapa 2 · Autorización
+**Participan:** Coordinador de Control de Activos y SST · **Pantalla:** Solicitudes (bandeja)
+
+**Qué pasa**
+- El Coordinador **valida la necesidad de ingreso** y comunica la autorización a Vigilancia.
+- Decide por persona: **aprueba, observa o rechaza** (con mensaje).
+- En el sistema actual esto ya funciona por persona; se mantiene.
+
+**Reglas clave**
+- Aplica a externos, contratistas e **internos visitantes en VES**.
+- Si el interno visitante va a **Magdalena**, el procedimiento no pide validación: pasa directo a la puerta.
+
+**Queda registrado:** la decisión, quién y cuándo; una fotografía de la solicitud tal como se aprobó.
+
+**DESVÍO · Ingreso fuera de horario** (Jefe inmediato → Vigilancia)
+Antes o después del horario laboral, o en día no laborable. El trabajador pide autorización a su **jefe inmediato o responsable de área**, indicando motivo, fecha, hora estimada y área. El jefe autoriza y avisa a Vigilancia y, si corresponde, al Coordinador. Sin autorización, Vigilancia lo mantiene en espera.
+
+---
+
+### Etapa 3 · Llegada e identificación
+**Participan:** Vigilancia, la persona · **Pantalla:** Control de accesos
+
+**Qué pasa**
+- La persona se presenta con su **fotocheck vigente** (interno) o su documento de identidad (externo).
+- Vigilancia verifica la identidad y que la persona esté autorizada o programada.
+- En VES, habilita el acceso a la esclusa de control de personal.
+
+**Reglas clave**
+- No ingresa quien haya cesado, tenga el acceso deshabilitado o no pueda identificarse.
+- Todo ingreso y salida por los accesos autorizados únicamente.
+
+**Queda registrado:** el registro de ingreso con la hora, el vigilante y el resultado.
+
+**DESVÍO · Olvido, pérdida o deterioro del fotocheck** (RR.HH. y jefe inmediato)
+El trabajador lo comunica de inmediato a RR.HH. y a su jefe, que autorizan un **ingreso temporal** con DNI u otro documento oficial aprobado.
+
+**DESVÍO · Persona no autorizada o con vínculo cesado** (Vigilancia)
+No ingresa; se comunica al Coordinador.
+
+---
+
+### Etapa 4 · Declaración de equipos, herramientas y materiales
+**Participan:** la persona, Vigilancia · **Formularios:** G-FSCA-009 y G-FSCA-010
+
+**Qué pasa**
+- Todo lo que la persona trae (laptop o equipo electrónico personal, herramienta, material, otro elemento) se **declara y registra antes de entrar**.
+- **Equipos** (laptops, equipos electrónicos): G-FSCA-009, *Control de ingreso y salida de equipos* (nombre, marca y modelo, serie, responsable, empresa, firma de ingreso y de salida).
+- **Herramientas, materiales u otros:** guía de remisión del externo, o la **Guía manual de ingreso y salida G-FSCA-010** (fecha, empresa, motivo, movimiento, lista numerada con cantidad y serie, solicitante con DNI y cargo).
+
+**Reglas clave**
+- Sin guía, autorización o registro, no se retira ningún activo.
+- Si el movimiento involucra activos de la empresa, aplica además G-PSCA-001.
+
+**Queda registrado:** cada ítem declarado con su descripción, serie y cantidad, ligado a la persona.
+
+---
+
+### Etapa 5 · Controles de seguridad
+**Participan:** Vigilancia, la persona
+
+**Qué pasa**
+- Revisión de mochila, bolso o paquetes **cuando corresponda**.
+- Paso por el **arco detector de metales** (VES).
+- Verificación de **EPP** si va a planta o almacén.
+- Mochilas y bolsos **no** entran a planta ni almacén: se guardan en **locker**.
+
+**Reglas clave**
+- La empresa puede verificar bolsos y elementos, respetando la dignidad de las personas.
+- No se permite fotografiar ni filmar en planta, almacén u otras zonas restringidas sin autorización expresa.
+
+**Queda registrado:** el checklist de ingreso con lo que cumplió y lo que no.
+
+**DESVÍO · Negativa a la revisión o al arco detector** (Vigilancia → Coordinador)
+Se **restringe el ingreso** hasta que el responsable evalúe la situación. Queda como desviación.
+
+---
+
+### Etapa 6 · Permanencia en zona autorizada
+**Participan:** la persona, responsable de atención, áreas con zona restringida
+
+**Qué pasa**
+- Una vez autorizada, la persona va **directamente a su puesto o a la zona autorizada**.
+- El acceso a **zonas restringidas** se da por tarjeta, solo al personal que corresponde por perfil de puesto y necesidad operativa.
+- El interno visitante y el externo permanecen **bajo responsabilidad o coordinación del área** que reciben.
+
+**Reglas clave**
+- Cada zona tiene responsables que la autorizan (esclusa de personal, esclusa vehicular, oficinas, almacén general, producto terminado, almacén de mantenimiento, corte Cu, salida de emergencia).
+- El interno visitante coordina con RR.HH. su asistencia si está fuera de su sede habitual.
+
+**Queda registrado:** las zonas autorizadas de la solicitud.
+
+**DESVÍO · Incidente o condición insegura** (Coordinador y jefe inmediato)
+Todo incidente o situación irregular se comunica de inmediato al Coordinador de Control de Activos y SST y al jefe inmediato. Queda como **incidencia**.
+
+---
+
+### Etapa 7 · Salida
+**Participan:** la persona, Vigilancia
+
+**Qué pasa**
+- La persona va al punto de salida autorizado.
+- Vigilancia verifica que no retire herramientas, materiales, equipos ni activos sin guía, autorización o registro.
+- Se registra la **hora de salida**.
+- Si sale en horario laboral por un motivo distinto al fin de jornada, se verifica la **autorización del jefe inmediato**.
+
+**Reglas clave**
+- En duda, Vigilancia consulta al jefe inmediato o al Coordinador.
+- En Magdalena el personal marca con fotocheck para abrir la puerta de salida **(?)**.
+
+**Queda registrado:** el registro de salida con la hora y el vigilante.
+
+**DESVÍO · Salida en horario sin autorización** (Vigilancia → jefe inmediato)
+No sale hasta verificar la autorización.
+
+**DESVÍO · No registró la salida** (Sistema)
+Si al terminar el día no hay salida, el sistema marca el cierre forzado y queda para revisión **(?)**.
+
+---
+
+### Etapa 8 · Reconciliación y cierre
+**Participan:** Vigilancia, Coordinador de Control de Activos y SST, RR.HH.
+
+**Qué pasa**
+- La persona presenta lo que declaró al ingreso; Vigilancia lo **compara con el registro de ingreso** (equipos y guía manual).
+- Si todo coincide, sale sin más trámite.
+- Si hay **diferencias, activos no declarados o falta de sustento**, Vigilancia **detiene preventivamente** la salida del elemento y comunica al Coordinador y a RR.HH.
+- El Coordinador **define el tratamiento** y deja evidencia.
+
+**Reglas clave**
+- Tratamientos posibles: **liberación**, **regularización** o **retención** del elemento.
+
+**Queda registrado:** la diferencia detectada, el tratamiento elegido y su evidencia.
+
+**DESVÍO · Diferencia entre lo declarado y lo que se lleva** (Coordinador)
+Ver las decisiones del proceso.
+
+---
+
+## 4. Decisiones del proceso
+
+Qué pasa en cada caso.
+
+| Situación | Qué ocurre |
+|---|---|
+| **Persona interna de la sede** | No pide solicitud. Vigilancia verifica fotocheck y registra ingreso y salida. |
+| **Interno de ambas sedes** | Igual que el anterior: no necesita solicitud en ninguna sede. |
+| **Interno de otra sede** | Es *interno visitante*: se programa, el Coordinador valida en VES y recorre las 8 etapas. |
+| **Externo o contratista** | Solicitud, autorización por persona y las 8 etapas. |
+| **Llega sin programar** | Queda en espera hasta que llegue la autorización. |
+| **Ingreso fuera de horario** | Requiere autorización previa del jefe inmediato, avisada a Vigilancia. |
+| **Sin fotocheck** | RR.HH. y jefe autorizan ingreso temporal con DNI. |
+| **Se niega a revisión o arco** | Se restringe el ingreso hasta que se evalúe. |
+| **Salida con diferencia de equipos** | Se detiene el elemento; el Coordinador decide: liberar, regularizar o retener. |
+
+---
+
+## 5. Qué queda registrado y dónde
+
+| Dato | Para qué sirve |
+|---|---|
+| **Solicitud y autorización** | Saber quién pidió, quién autorizó y cuándo. |
+| **Registro de ingreso y salida** | Saber quién entró, a qué hora, quién lo recibió y si salió. |
+| **Checklist de seguridad** | Qué se verificó (identidad, EPP, arco, pertenencias) y qué no cumplió. |
+| **Equipos y herramientas declarados** | Poder comparar al salir lo que entró con lo que se lleva. |
+| **Desviaciones** | Qué se dejó pasar o no pese a un incumplimiento, y por qué. |
+| **Incidencias** | Hechos graves, con su decisión. |
+| **Autorización fuera de horario** | Evidencia de que el ingreso estaba permitido. |
+| **Reporte** | Consulta y exportación por rango de fechas. |
+
+**Quién interviene:** Solicitante o Administración · Coordinador de Control de Activos y SST · Jefe inmediato o responsable de área · Vigilancia · la persona · Responsable de atención · RR.HH.
+
+---
+
+## 6. Diferencias entre sedes
+
+El procedimiento describe controles **distintos por sede**. Esto es lo que debe poder configurarse:
+
+| Control | VES | Magdalena |
+|---|---|---|
+| Esclusa de control de personal y arco detector | Sí | No aplica |
+| Verificación de identidad | Fotocheck; Vigilancia habilita la esclusa | Fotocheck, o DNI en recepción |
+| Registro del ingreso (formato G-FSCA-006) | Sí | **(?)** No lo cita |
+| Declaración de equipos (G-FSCA-009 y G-FSCA-010) | Sí | **(?)** No lo cita |
+| Revisión de pertenencias, locker y EPP | Sí | No aplica |
+| Ingreso fuera de horario con autorización | Sí | No aplica |
+| Interno visitante: validación del Coordinador | Sí | No: pasa directo a la puerta |
+| Salida | Punto de salida autorizado | Marca fotocheck para abrir la puerta |
+
+**Alcance acordado:** solo VES por ahora. Incorporar Magdalena después debería ser cuestión de **configuración** (qué controles aplican por sede), no de reprogramar.
+
+---
+
+## 7. Controles configurables por sede
+
+Cada sede decide **cuánto control del personal interno quiere**. Es una configuración del administrador, por sede, con tres modos:
+
+| Modo | Qué se registra del personal interno | Cuándo conviene |
+|---|---|---|
+| **1 · Solo casos especiales** (valor inicial) | Al **interno visitante**, a quien ingresa **fuera de horario**, a quien **declara equipos o herramientas**, y las excepciones (sin fotocheck, desviaciones, incidencias). | Cuando la sede ya controla la asistencia por otro medio. Es el modo más liviano. |
+| **2 · Registro de todos** | Lo del modo 1, **más** cada ingreso y cada salida diaria de todo el personal, con una pantalla de registro rápido. | Cuando se quiere que este sistema sea el registro de la puerta. |
+| **3 · Apagado** | Nada del personal interno; la sede controla solo a externos. | Sedes que no controlan personal propio. |
+
+**Quién decide qué (dos mecanismos distintos):**
+- **Configuración por sede (panel administrador):** *qué se hace* en esa sede. Por ejemplo, VES en modo 2 y Magdalena en modo 1.
+- **Licencias:** *quién puede* registrar o consultar. Por ejemplo, solo Vigilancia registra ingresos del personal interno.
+
+**Reglas que aplican en cualquier modo**
+- Un trabajador que **declara equipos o herramientas** siempre queda registrado, aunque su sede esté en modo 1: de lo contrario no se podría comparar al salir.
+- Cambiar el modo **no borra ni altera** lo ya registrado; solo cambia lo que se registra de ahí en adelante.
+- Los controles de la sección 6 (arco, esclusa, EPP, formatos) se configuran **por sede** del mismo modo, para que sumar Magdalena u otra sede sea configuración y no programación.
+
+**Integración futura (solo previsto, no se programa ahora)**
+Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «manual», hecho por Vigilancia). Si algún día se integra un lector biométrico u otro sistema, sus registros entrarían con otro origen, sin cambiar la estructura. **No se construye ninguna conexión ahora.**
+
+---
+
+## 8. Puntos a resolver con Vigilancia
+
+1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). Falta que Vigilancia indique cuál usaría VES al inicio.
+2. ~~Asistencia facial~~ **Resuelto:** no hay integración; solo queda el punto de extensión previsto.
+3. **Códigos de formularios.** El procedimiento cita G-FSCA-008 (equipos) y G-FSCA-009 (guía manual), pero los formularios vigentes son **G-FSCA-009 (equipos, V1 01.07.26)** y **G-FSCA-010 (guía manual, V2 07.08.26)**. Confirmar con quien mantiene el procedimiento cuál es el correcto.
+4. **Ficha de visita (G-FSCA-011)** que usaba el sistema actual para externos: ¿sigue vigente?
+5. **Zonas restringidas.** La tabla de responsables por zona, ¿es de consulta (referencial) o el sistema debe **verificar** el acceso por zona?
+6. **Fuera de horario.** ¿Quién registra la autorización: la carga el jefe en el sistema, o llega por correo y Vigilancia la anota?
+7. **Salida dentro del horario laboral** (permiso de salida): ¿se gestiona en este sistema o por otro medio?
+8. **Practicantes y personal temporal:** ¿figuran en la base de trabajadores? Si no, ¿entran como interno visitante o como externo?
+9. **Equipos de la empresa** (no personales): lo regula G-PSCA-001 (activos), que no está en este alcance. ¿Dónde se corta la frontera?
+10. **Cierre forzado:** si alguien no registra salida, ¿qué hace Vigilancia hoy?
+
+---
+
+## 9. Fuentes y límites de este borrador
+
+- **Leído:** el texto de G-PSCA-002 (políticas, procedimiento 5.1 a 5.5, tabla de responsables por zona) y el texto de los formularios G-FSCA-009 y G-FSCA-010.
+- **No leído:** los **cuatro flujogramas** del procedimiento (VES ingreso, VES salida, Magdalena ingreso, Magdalena salida) son imágenes y no pude verlos. Conviene contrastarlos con este mapa.
+- **No incluido:** G-PSCA-001 (activos), G-FSCA-006 y G-FSCA-008, que el procedimiento cita pero no tengo.
+- El orden de las etapas y los desvíos son una propuesta mía a partir del procedimiento; lo que dicen Vigilancia y el Coordinador manda.
