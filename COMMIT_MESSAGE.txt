@@ -1,9 +1,7 @@
-D-289: reenvio manual de correo con documentos opcionales y archivos extra
+Cierre de poda: suite de checklist para solo personas y documentos depurados
 
-- Ventana de reenvio: casilla destacada de destinatarios, casilla "Incluir los documentos de la solicitud" y archivos adicionales (max. 5 x 5 MB)
-- Script 54: CAF_Correo_Pendiente.Con_Adjuntos y tabla CAF_Correo_Adjunto (archivos extra atados a un token hasta crear el correo)
-- SP: CORREO_REENVIAR cambia de firma; nuevos CORREO_ADJUNTO_AGREGAR/LISTAR; PENDIENTES_LISTAR devuelve Con_Adjuntos
-- ProcesadorCorreos adjunta los documentos y los archivos extra del reenvio; AdjuntarReenvio en el controlador
-- PRUEBAS_FASE1_HITO2_CORREO_REENVIO 48/48; docs D-289, LEEME
+- PRUEBAS_FASE1_CHECKLIST_ADMIN.sql rehecha sin proveedor ni despacho (crea PRB_TIPO con 2 subtipos); 48/48; entra al restaurador (14 suites en verde sobre base nueva)
+- CLAUDE.md depurado; WORKING_CONTEXT nuevo, el anterior pasa a HISTORIAL_SISTEMA_COMPLETO.md; INDICE_CODIGO.md generado; PENDIENTES_VALIDACION marcado como historico
+- ESTADO_PROYECTO y PROXIMOS_PASOS al dia; pendientes: ayuda tecnica (falta Python), rama de render.yaml
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

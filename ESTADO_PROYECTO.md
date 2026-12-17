@@ -1,6 +1,6 @@
-# ESTADO_PROYECTO.md · Control de Accesos · Grupo Trianon (sede VES) · rama `mudanza`
+# ESTADO_PROYECTO.md · Control de Accesos · Grupo Trianon (sede VES) · rama `Develop` (base `main`)
 
-Fecha: 2026-12-17. Esta rama reduce el sistema a **«solo personas»**. El sistema completo (con proveedor, despacho y almacén) sigue intacto en la rama `claude/mejoras-control-accesos`; su historial de decisiones D-001…D-288b vive allí.
+Fecha: 2026-12-17. El sistema se reduce el sistema a **«solo personas»**. El sistema completo (con proveedor, despacho y almacén) sigue intacto en el repositorio `ControlAccesos`, rama `claude/mejoras-control-accesos`; su historial de decisiones D-001…D-288b vive allí.
 
 ## 1. Alcance vigente
 
@@ -25,9 +25,9 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 
 ## 4. Pendiente
 
-- Adaptar `Docs_Documentacion/PRUEBAS_CHECKLIST_ADMIN_POR_ADAPTAR.sql` (usa el tipo PROVEEDOR y el subtipo TRANSPORTISTA; hay que rehacerla con un tipo y subtipo creados en la propia prueba). Fuera del restaurador hasta entonces.
-- `render.yaml` y el despliegue: no se tocaron (no se admite tocar Render sin confirmación).
-- `wwwroot/js/ayuda/tecnica.js` (generado) sigue con rutinas de mercadería; regenerar con `herramientas/generar_ayuda_tecnica.py` (requiere Python).
-- Reiniciar la numeración de decisiones (D-001) y actualizar `DECISIONES_ARRANQUE.md`, `INDICE_CODIGO.md` y `LEEME_ENTREGA.md`.
+- ~~Suite de checklist de administración~~ **hecha (2026-12-17):** `PRUEBAS_FASE1_CHECKLIST_ADMIN.sql` (48/48), con tipo y subtipos creados en la propia prueba; ya entra al restaurador (14 suites, todas en verde sobre una base nueva).
+- `render.yaml` y el despliegue: no se tocaron. Ojo: `render.yaml` apunta a la rama `main-remoto-desarrollo-estable`, que no existe en este repositorio; decidir la rama antes de desplegar. `restaurar_bd.sh` se revisó (sin restos de mercadería) pero no se ejecutó (no hay Linux aquí).
+- `wwwroot/js/ayuda/tecnica.js` (generado) sigue con rutinas de mercadería; regenerar con `Docs_Cerebro/herramientas/generar_ayuda_tecnica.py` (**falta instalar Python en esta PC**).
+- ~~Numeración y documentos~~ **hecho (2026-12-17):** `CLAUDE.md` depurado, `WORKING_CONTEXT.md` nuevo (el anterior pasó a `HISTORIAL_SISTEMA_COMPLETO.md`), `INDICE_CODIGO.md` generado, `PENDIENTES_VALIDACION.md` marcado como histórico. Revisar en una limpieza del seed los ítems de checklist heredados de mercadería sin tipo (`ING_PLACA`, `SAL_PROVEEDOR_DOCUMENTOS`, `SAL_DESPACHO_GUIA`, `SAL_AYUDANTE_VERIFICADO`).
 - Validar `RECORRIDO_PROCESO_ACCESO_PERSONAS.md` con Vigilancia y la Coordinadora; recién después, F5 (sede de pertenencia, modos de control por sede, visitante interno con búsqueda, registro rápido, equipos y herramientas, ingreso fuera de horario, origen del registro).
 - Copia limpia (sin historial) al repositorio nuevo privado: excluir `.git`, `bin/`, `obj/`, `ESCANEO*/` y todo `appsettings.Local.json`. Nada se publica sin confirmación.

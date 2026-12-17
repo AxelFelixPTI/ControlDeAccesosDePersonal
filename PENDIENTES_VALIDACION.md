@@ -1,3 +1,5 @@
+> **Histórico del sistema completo.** Las preguntas P-nnn sobre proveedor, despacho y almacén ya no aplican; ver `ESTADO_PROYECTO.md`.
+
 # Pendientes de validación · Control de Accesos
 
 Actualizado: 2026-10-28 · ordenado por relevancia para el MVP

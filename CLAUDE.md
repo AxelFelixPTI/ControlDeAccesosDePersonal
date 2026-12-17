@@ -11,7 +11,7 @@ Este repositorio (`AxelFelixPTI/ControlDeAccesosDePersonal`, privado, rama `main
 - **BD:** nace de `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql` y `03_SEED_DEMO_USUARIOS.sql` (47 tablas) en `Docs_Modulos/HITO_00_01_*/00_BD/`; la numeración de scripts nuevos continúa desde `04_`. Rutinas `SP_*.sql` re-aplicables. Suites `PRUEBAS_FASE1_*.sql` (13 en verde; ver `ESTADO_PROYECTO.md`).
 - **Fase F5 (no antes de validar el recorrido con Vigilancia y la Coordinadora):** sede de pertenencia del personal, modo de control del personal interno por sede (1 solo casos especiales, 2 registro de todos, 3 apagado), visitante interno con búsqueda, registro rápido, control de equipos y herramientas, ingreso fuera de horario, origen del registro (hoy «manual»; sin integraciones con biométricos).
 - **No hacer sin confirmación:** `git push`, cambios en Render/Neon/Resend, borrados fuera de bases de prueba locales. Nunca crear ni tocar objetos en HANA.
-- **Documentos pendientes de depurar:** lo que sigue de este archivo se escribió para el sistema completo; donde mencione proveedor, despacho, `CierreProveedorWorker`, `DATOS_DEMO_*`, «último script 75» o D-nnn anteriores a la mudanza, manda `ESTADO_PROYECTO.md` y el código.
+- **Documentos:** este archivo ya está depurado para «solo personas» (2026-12-17). Los históricos (`DECISIONES_ARRANQUE.md`, `PENDIENTES_VALIDACION.md`, `Docs_Cerebro/HISTORIAL_SISTEMA_COMPLETO.md`, `Docs_Auditoria/`, `LEEME_ENTREGA_HISTORIAL/`) describen el sistema completo anterior: no mandan; manda `ESTADO_PROYECTO.md` y el código.
 
 ## 1. Qué es esto
 
@@ -47,8 +47,8 @@ Proyectos en `src/` (solución `ControlAccesos.slnx`):
 Base de datos y documentación:
 
 - `Docs_BD/` — export por schema (**fuente de verdad, se regenera, nunca se edita a mano**) + `EQUIVALENCIAS_POSTGRESQL_HANA.md` + `_tools/`.
-- `Docs_Modulos/HITO_0x_*/00_BD/` — scripts `NN_*.sql` (DDL/ALTER/seed, **una vez por base**), `SP_*.sql` (rutinas, re-aplicables), `PRUEBAS_FASE1_*.sql`, `DATOS_DEMO_*.sql` / `LIMPIAR_DEMO_*.sql` (manuales, solo PostgreSQL).
-- `Docs_Cerebro/WORKING_CONTEXT.md` — contexto vivo. `DECISIONES_ARRANQUE.md` — decisiones D-nnn, pendientes P-nnn, tareas T-nn. `PENDIENTES_VALIDACION.md`. `INDICE_CODIGO.md`. `LEEME_ENTREGA.md`.
+- `Docs_Modulos/HITO_0x_*/00_BD/` — scripts `NN_*.sql` (DDL/ALTER/seed, **una vez por base**), `SP_*.sql` (rutinas, re-aplicables), `PRUEBAS_FASE1_*.sql`, `LIMPIAR_DATOS_PRUEBA.sql` (manual, solo PostgreSQL local).
+- `Docs_Cerebro/WORKING_CONTEXT.md` — contexto vivo. `Docs_Cerebro/DECISIONES_MUDANZA.md` — decisiones vigentes (D-001 en adelante). `Docs_Cerebro/INDICE_CODIGO.md` — índice de rutinas por archivo. `DECISIONES_ARRANQUE.md` y `PENDIENTES_VALIDACION.md` son históricos del sistema completo. `LEEME_ENTREGA.md`.
 - `restaurar_bd.ps1` / `scripts/restaurar_bd.sh` — reconstruyen la BD descubriendo solos los `NN_*.sql` y los SP.
 - `Dockerfile`, `render.yaml`, `GUIA_DESPLIEGUE_RENDER_NEON_RESEND.md` — despliegue.
 
@@ -71,8 +71,8 @@ Base de datos y documentación:
 - `_DETALLE` repite el SELECT de `_LISTAR` (D-27); `search_path` por rutina (D-28).
 - **Compatibilidad HANA:** sin sobrecargas ni parámetros por defecto; al cambiar una firma, `DROP` de la firma anterior antes del `CREATE`; usar `UPPER(x) LIKE`; sin triggers nuevos (existen 3 de integridad como excepción documentada, D-290); sin construcciones exclusivas de PostgreSQL sin dejar nota en `EQUIVALENCIAS_POSTGRESQL_HANA.md`.
 - El ejecutor .NET **enlaza los parámetros por POSICIÓN**: cambiar el orden o la cantidad de parámetros de un SP exige cambiar Repo/DTO a la vez.
-- Scripts `NN_*.sql` (ALTER/seed): **idempotentes**, numeración consecutiva (último: 75; el 38 y el 44 existen en otra carpeta/entrega, revisar antes de numerar), una sola ejecución por base. Rutinas: re-aplicables con `restaurar_bd.ps1 -SoloRutinas`.
-- Parámetros de negocio en `CAF_Parametro` (Clave VARCHAR(60), Valor VARCHAR(200)); patrón por empresa `CUPO_EMPRESA:<codigo>`, `DESPACHO_SIN_OF:<CODIGO_EMPRESA>`; validación por clave en `ERP_CAF_PARAMETRO_GUARDAR`.
+- Scripts `NN_*.sql` (ALTER/seed): **idempotentes**, numeración consecutiva (último: 03; el siguiente es `04_`), una sola ejecución por base. Rutinas: re-aplicables con `restaurar_bd.ps1 -SoloRutinas`.
+- Parámetros de negocio en `CAF_Parametro` (Clave VARCHAR(60), Valor VARCHAR(200)); validación por clave en `ERP_CAF_PARAMETRO_GUARDAR`.
 
 **.NET**
 - El servicio **no duplica reglas del SP** (D-40): la regla vive en SQL.
@@ -86,7 +86,7 @@ Base de datos y documentación:
 - Iconos automáticos (`caf.js` autoIconos), acciones no disponibles se **ocultan**.
 
 **Pruebas**
-- Suites `PRUEBAS_FASE1_*.sql` (HITO0, HITO1, HITO2_LECTURA/ESCRITURA/DESPACHO, HITO3, HITO4, ROLES, PERMISOS, ALIAS, REENVÍO, CHECKLIST_ADMIN, DESPACHOS_ESPEJO, DESPACHOS_BUSQUEDA…). Deben quedar **todas en verde** tras cada cambio de SQL. Referencias recientes: HITO1 143, DESPACHO 130, ESCRITURA 1037, LECTURA 217 (la prueba 185 ya no depende del orden de ids).
+- Suites `PRUEBAS_FASE1_*.sql` (14: HITO0, HITO1, PERSONAS, HITO2_LECTURA/VENCIDA/CORREO_REENVIO, CORREO_ALIAS, PERMISOS, ROLES, CHECKLIST_ADMIN, HITO3 y HITO4 ESCRITURA/LECTURA). Deben quedar **todas en verde** tras cada cambio de SQL. Referencias: HITO0 61, HITO1 143, PERSONAS 409, HITO2_LECTURA 215, CHECKLIST_ADMIN 48.
 - Base nueva de pruebas: `restaurar_bd.sh` con `DATABASE_URL='postgresql:///<db>'` (Linux) o `restaurar_bd.ps1 -Database <db> -Crear` (Windows).
 - Web: jsdom + `node --check`. Ver “Honestidad” abajo.
 
@@ -98,7 +98,7 @@ Base de datos y documentación:
 4. Antes de actuar en una tarea nueva: resumir lo entendido y **proponer el plan**, esperar confirmación si el alcance es ambiguo o caro de rehacer.
 5. Cada entrega al usuario: ZIP con **solo** archivos nuevos o modificados (completos, con estructura del repo) + `restaurar_bd.ps1`, `LEEME_ENTREGA.md`, `DECISIONES_ARRANQUE.md`, `Docs_Cerebro/WORKING_CONTEXT.md` actualizados, `PENDIENTES_VALIDACION.md` si cambia (un punto resuelto pasa a «Resueltos», no se borra) y `COMMIT_MESSAGE.txt`. Trabajando directo sobre el repo local, mantener igual la actualización de esos documentos en el mismo commit.
 6. Mensaje de commit: una línea de resumen + viñetas, terminando con las líneas de atribución que indique el entorno de la sesión (`Co-Authored-By: …` y `Claude-Session: …`).
-7. Si cambia un SP: actualizar `INDICE_CODIGO.md`/ficha técnica cuando corresponda y mover pruebas.
+7. Si cambia un SP: actualizar `Docs_Cerebro/INDICE_CODIGO.md`/ficha técnica cuando corresponda y mover pruebas.
 8. **Honestidad:** decir siempre qué se probó y qué no (SQL en PostgreSQL, compilación, navegador). A la fecha del handoff **el C# reciente nunca se compiló en las sesiones de chat** y la web solo se verificó con jsdom: la primera tarea con Claude Code debería compilar y recorrer en navegador.
 9. Responder en español.
 
@@ -107,7 +107,7 @@ Base de datos y documentación:
 - **Nunca** pedir, escribir, registrar ni commitear contraseñas, tokens, claves de API (`Correo__ResendApiKey`), cadenas de conexión de Neon ni contenido de `appsettings.Local.json`. Van en variables de entorno / user-secrets / panel de Render. No imprimir sus valores en logs ni en documentos.
 - Pedir confirmación explícita antes de: `git push` (en especial a `main-remoto`, que autodespliega en Render), `git reset --hard`/force-push, borrar ramas; cualquier operación contra una base que no sea una de pruebas local; **DROP/TRUNCATE/DELETE masivos**, recrear una base usada, ejecutar `LIMPIAR_DEMO_*` o `DESCARTAR_CORREOS_PENDIENTES.sql` sobre datos reales; cambiar el modo de correo a uno que envíe correos reales; activar `CORREO_ENVIO_AUTOMATICO`; tocar Neon/Render/Resend (despliegue, variables, dominios); instalar o actualizar paquetes NuGet.
 - Los scripts `NN_*.sql` se ejecutan una sola vez por base: `restaurar_bd` rechaza una base ya usada; no forzarlo.
-- Los `DATOS_DEMO_*` son solo PostgreSQL local; no combinar `DATOS_DEMO_PROVEEDOR` con `DATOS_DEMO_ESCENARIOS` (exclusa única).
+- Los 8 usuarios de `03_SEED_DEMO_USUARIOS.sql` son solo para pruebas locales: cambiarlos o eliminarlos antes de datos reales. `LIMPIAR_DATOS_PRUEBA.sql` solo sobre bases locales.
 - Con `Correo:Modo=Resend` y dominio sin verificar, Resend solo entrega a la cuenta dueña; usar `Correo:RedirigirA` para pruebas (todo el correo sale a esa dirección). Gmail no puede ser remitente en Resend.
 - Seguridad de cuentas (D-26/D-29): `_LISTAR`/`_DETALLE` nunca devuelven hash ni token; nadie se desactiva a sí mismo; nunca queda el sistema sin un administrador activo.
 - Un permiso/licencia nueva se registra por script y se asigna a roles; no hardcodear accesos.
@@ -115,6 +115,6 @@ Base de datos y documentación:
 ## 7. Qué leer al retomar (orden)
 
 1. `ESTADO_PROYECTO.md` y `PROXIMOS_PASOS.md`.
-2. `Docs_Cerebro/WORKING_CONTEXT.md`, `DECISIONES_ARRANQUE.md`, `PENDIENTES_VALIDACION.md`, `INDICE_CODIGO.md`.
+2. `Docs_Cerebro/WORKING_CONTEXT.md`, `Docs_Cerebro/DECISIONES_MUDANZA.md`, `Docs_Cerebro/INDICE_CODIGO.md` (`DECISIONES_ARRANQUE.md` y `PENDIENTES_VALIDACION.md` solo como historia).
 3. `Docs_BD/EQUIVALENCIAS_POSTGRESQL_HANA.md` antes de escribir un SP.
 4. Patrón de SP: `SP_GOVERNANCE_CATALOGO_SEDE_ALL.sql`, `SP_CAF_PERSONA_EXTERNA_ALL.sql`, `PRUEBAS_FASE1_HITO1.sql`.
