@@ -305,14 +305,14 @@ Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «m
 
 ## 8. Puntos a resolver con Vigilancia
 
-**Son 10 puntos. Resueltos: 1 (falta el modo que usará VES), 2 y del 3 al 10. Pendiente de detalle: modo de VES (punto 1), ayudas visibles por zona (5) y papel de Coordinación en fuera de horario (6).**
+**Son 10 puntos y los 10 tienen respuesta (D-012 a D-022). Lo que sigue es construir (F5).**
 
-1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). Falta que Vigilancia indique cuál usaría VES al inicio.
+1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). **VES arranca en el modo 1** (D-020); el administrador puede cambiarlo por sede.
 2. ~~Asistencia facial~~ **Resuelto:** no hay integración; solo queda el punto de extensión previsto.
 3. ~~Códigos de formularios~~ **Resuelto (2026-12-17):** error tipográfico del procedimiento; los formularios vigentes son **G-FSCA-009 (equipos, V1 01.07.26)** y **G-FSCA-010 (guía manual, V2 07.08.26)**.
 4. ~~Ficha de visita (G-FSCA-011)~~ **Resuelto:** sigue vigente. Se mantiene como ítem especial del checklist del visitante externo; si se quiere subir el archivo, se escanea y se adjunta en «Documentos de ingreso».
-5. ~~Zonas restringidas~~ **Resuelto en lo principal:** la tabla de responsables por zona es **referencial**; el sistema no verifica el acceso por zona (lo supervisa Vigilancia en persona). Queda por definir qué ayudas visibles se agregan (ver propuesta en la hoja de reunión).
-6. ~~Fuera de horario~~ **Resuelto:** habrá una **licencia aparte** para ciertos usuarios (jefes de área). El jefe registra la solicitud como solicitante; al ser él quien la hace, se asume aprobada por él y sigue el flujo normal hacia Coordinación. Falta precisar si Coordinación debe decidir igual o solo recibe aviso.
+5. ~~Zonas restringidas~~ **Resuelto en lo principal:** la tabla de responsables por zona es **referencial**; el sistema no verifica el acceso por zona (lo supervisa Vigilancia en persona). Ayudas en F5 sin rastreo (D-021): zonas destacadas en la tarjeta de Vigilancia, pantalla de consulta de responsables por zona, ítem de checklist «se informó las zonas autorizadas» e incidencia si se la ve fuera de su zona.
+6. ~~Fuera de horario~~ **Resuelto:** habrá una **licencia aparte** para ciertos usuarios (jefes de área). El jefe registra la solicitud como solicitante; al ser él quien la hace, se asume aprobada por él y sigue el flujo normal hacia Coordinación. **Coordinación decide igual** (D-022): la aprobación del jefe no reemplaza la decisión de Coordinación.
 7. ~~Salida dentro del horario laboral (permiso de salida)~~ **Resuelto:** queda **fuera del alcance** por ahora (no es un flujo crítico).
 8. ~~Practicantes y personal temporal~~ **Resuelto:** los practicantes figuran en la base de trabajadores y tienen sede asignada: entran como **interno visitante**. El personal temporal se ajusta, según su naturaleza, a alguno de los tipos de ingreso existentes.
 9. ~~Equipos de la empresa (no personales)~~ **Resuelto (2026-12-17):** no se corta con una regla propia; según lo que sea, se adecúa a uno de los formatos descritos (guía manual G-FSCA-010, formato de equipos G-FSCA-009 o guía de remisión) para poder sacarlo. **No se construye nada del control de activos (G-PSCA-001)** por ahora.

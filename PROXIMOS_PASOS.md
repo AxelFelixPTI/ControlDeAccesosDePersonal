@@ -1,8 +1,10 @@
 # PROXIMOS_PASOS.md · rama `Develop`
 
-Fecha: 2026-12-17. Complementa `ESTADO_PROYECTO.md` y `CLAUDE.md`.
+Fecha: 2026-12-17. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro/WORKING_CONTEXT.md` (alcance de F5 y receta para retomar en otra PC).
 
-1. **Cerrar la poda (casi hecho):** suite de checklist, documentos e índice listos (2026-12-17). Ayuda técnica regenerada. Falta decidir la rama de `render.yaml`.
-2. **Cerrar con Vigilancia y la Coordinadora** (`Docs_Documentacion/RECORRIDO_PROCESO_ACCESO_PERSONAS.md`, sección 8): ya hay respuesta a los puntos 2 al 10 (D-012 a D-019); faltan el modo de VES, las ayudas por zona y el papel de Coordinación en fuera de horario.
-3. **F5** (solo tras 2): sede de pertenencia, 3 modos de control por sede, visitante interno con búsqueda, registro rápido, control de equipos y herramientas, ingreso fuera de horario, origen del registro.
-4. **Copia limpia** al repositorio nuevo privado (sin historial). Requiere confirmación explícita; no se hace `push` desde aquí.
+1. **Publicar lo hecho** (lo hace el usuario o lo confirma): `git push -u origin Develop`. Hoy `Develop` solo existe en local.
+2. **Planificar y construir F5** (la validación del recorrido ya está hecha: decisiones D-012 a D-022). Proponer el plan al usuario antes de tocar código; sugerido por pasos, cada uno con su suite en verde:
+   sede de pertenencia y modo de control por sede (VES en modo 1) → visitante interno con búsqueda → registro rápido → ingreso fuera de horario (licencia de jefes; Coordinación decide igual) → control de equipos y herramientas → ayudas por zona sin rastreo → cierre forzado para todos los tipos → origen del registro.
+3. **Pendientes técnicos menores:** decidir la rama de `render.yaml`; probar en navegador lo que no se recorrió (contratista, observar y rechazar, grupos, desviaciones, incidencias, reportes); probar PostgreSQL 14 a 16 y el correo real.
+4. **Datos de catálogo:** el usuario actualizará zonas y demás catálogos cuando todo funcione; no limpiarlos antes.
+5. Nada se publica ni se despliega sin confirmación explícita (`git push`, Render, Neon, Resend).
