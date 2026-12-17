@@ -59,7 +59,7 @@ Estado del sistema «solo personas» frente a cada etapa. **Verificado en navega
 | 7 · Salida | **Existe** | Salida individual y en grupo, con checklist de salida y registro tardío con la hora real. |
 | 8 · Reconciliación | **Existe** en lo básico | Desviaciones con tratamiento (liberación, regularización, retención, otro) y consulta del Coordinador; reporte de accesos. |
 
-**Otros puntos:** cierre forzado del día **solo para contratistas** (la salida se fija a las 23:59); para visitantes externos **no está definido** (punto 10 de la sección 8). Vencimiento automático de solicitudes cada minuto. Correo de avisos (nueva, decisión, aviso a Vigilancia) con reenvío manual. Documentos de ingreso. Origen del registro: aún no existe la columna (F5).
+**Otros puntos:** cierre forzado del día **solo para contratistas** (la salida se fija a las 23:59); para visitantes externos se extenderá en F5 (D-019, punto 10 de la sección 8). Vencimiento automático de solicitudes cada minuto. Correo de avisos (nueva, decisión, aviso a Vigilancia) con reenvío manual. Documentos de ingreso. Origen del registro: aún no existe la columna (F5).
 
 **Pendiente de limpieza de datos:** el catálogo de zonas todavía ofrece zonas de mercadería (esclusa vehicular, almacenes, corte Cu); se actualizará cuando Vigilancia y la Coordinadora confirmen las zonas válidas (punto 5).
 
@@ -305,7 +305,7 @@ Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «m
 
 ## 8. Puntos a resolver con Vigilancia
 
-**Son 10 puntos. Resueltos: 1 (falta el modo que usará VES), 2 y del 3 al 8. Abiertos: 9 (frontera con equipos de la empresa) y 10 (cierre forzado).**
+**Son 10 puntos. Resueltos: 1 (falta el modo que usará VES), 2 y del 3 al 10. Pendiente de detalle: modo de VES (punto 1), ayudas visibles por zona (5) y papel de Coordinación en fuera de horario (6).**
 
 1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). Falta que Vigilancia indique cuál usaría VES al inicio.
 2. ~~Asistencia facial~~ **Resuelto:** no hay integración; solo queda el punto de extensión previsto.
@@ -315,8 +315,8 @@ Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «m
 6. ~~Fuera de horario~~ **Resuelto:** habrá una **licencia aparte** para ciertos usuarios (jefes de área). El jefe registra la solicitud como solicitante; al ser él quien la hace, se asume aprobada por él y sigue el flujo normal hacia Coordinación. Falta precisar si Coordinación debe decidir igual o solo recibe aviso.
 7. ~~Salida dentro del horario laboral (permiso de salida)~~ **Resuelto:** queda **fuera del alcance** por ahora (no es un flujo crítico).
 8. ~~Practicantes y personal temporal~~ **Resuelto:** los practicantes figuran en la base de trabajadores y tienen sede asignada: entran como **interno visitante**. El personal temporal se ajusta, según su naturaleza, a alguno de los tipos de ingreso existentes.
-9. **Equipos de la empresa** (no personales): lo regula G-PSCA-001 (activos), que no está en este alcance. ¿Dónde se corta la frontera?
-10. **Cierre forzado:** si alguien no registra salida, ¿qué hace Vigilancia hoy?
+9. ~~Equipos de la empresa (no personales)~~ **Resuelto (2026-12-17):** no se corta con una regla propia; según lo que sea, se adecúa a uno de los formatos descritos (guía manual G-FSCA-010, formato de equipos G-FSCA-009 o guía de remisión) para poder sacarlo. **No se construye nada del control de activos (G-PSCA-001)** por ahora.
+10. ~~Cierre forzado~~ **Resuelto (2026-12-17):** si a Vigilancia se le pasa cerrar una salida, se aplica el **cierre forzado igual que hoy con el contratista** (salida a las 23:59 del día del ingreso). La razón: la persona puede volver a ingresar otro día y no debe quedar «atascada» sin salida. Hoy existe solo para contratistas; en F5 se extiende a visitante externo, interno visitante y personal interno (modo 2).
 
 ---
 

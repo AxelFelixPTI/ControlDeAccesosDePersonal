@@ -21,3 +21,5 @@ Decisiones de la mudanza a «solo personas» (rama `mudanza`). La numeración em
 | D-015 | 2026-12-17 | Ingreso fuera de horario: licencia aparte para jefes de área; el jefe registra la solicitud (se asume aprobada por él) y sigue el flujo hacia Coordinación. Se implementa en F5. Pendiente precisar el papel de Coordinación. |
 | D-016 | 2026-12-17 | El permiso de salida dentro del horario laboral queda fuera del alcance por ahora. |
 | D-017 | 2026-12-17 | Practicantes: figuran en la base de trabajadores con sede asignada; entran como interno visitante. Personal temporal: según su naturaleza, uno de los tipos de ingreso existentes. |
+| D-018 | 2026-12-17 | Equipos de la empresa (no personales): sin regla propia; según lo que sea, se adecúan a la guía manual, el formato de equipos o una guía de remisión. No se construye control de activos (G-PSCA-001). |
+| D-019 | 2026-12-17 | Cierre forzado: si Vigilancia no registra una salida, se cierra automáticamente a las 23:59 del día del ingreso, como hoy con el contratista, para no bloquear el próximo ingreso. Se extiende en F5 a visitante externo, interno visitante y personal interno (modo 2). |
