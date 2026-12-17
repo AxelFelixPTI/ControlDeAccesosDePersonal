@@ -305,16 +305,16 @@ Cada registro de ingreso o salida guardará **de dónde viene** (hoy siempre «m
 
 ## 8. Puntos a resolver con Vigilancia
 
-**Son 10 puntos; 2 ya están resueltos y quedan 8 abiertos (3 al 10), más el dato pendiente del punto 1.**
+**Son 10 puntos. Resueltos: 1 (falta el modo que usará VES), 2 y del 3 al 8. Abiertos: 9 (frontera con equipos de la empresa) y 10 (cierre forzado).**
 
 1. ~~Alcance del personal interno de la sede~~ **Resuelto:** tres modos por sede (sección 7). Falta que Vigilancia indique cuál usaría VES al inicio.
 2. ~~Asistencia facial~~ **Resuelto:** no hay integración; solo queda el punto de extensión previsto.
-3. **Códigos de formularios.** El procedimiento cita G-FSCA-008 (equipos) y G-FSCA-009 (guía manual), pero los formularios vigentes son **G-FSCA-009 (equipos, V1 01.07.26)** y **G-FSCA-010 (guía manual, V2 07.08.26)**. Confirmar con quien mantiene el procedimiento cuál es el correcto.
-4. **Ficha de visita (G-FSCA-011)** que usaba el sistema actual para externos: ¿sigue vigente?
-5. **Zonas restringidas.** La tabla de responsables por zona, ¿es de consulta (referencial) o el sistema debe **verificar** el acceso por zona?
-6. **Fuera de horario.** ¿Quién registra la autorización: la carga el jefe en el sistema, o llega por correo y Vigilancia la anota?
-7. **Salida dentro del horario laboral** (permiso de salida): ¿se gestiona en este sistema o por otro medio?
-8. **Practicantes y personal temporal:** ¿figuran en la base de trabajadores? Si no, ¿entran como interno visitante o como externo?
+3. ~~Códigos de formularios~~ **Resuelto (2026-12-17):** error tipográfico del procedimiento; los formularios vigentes son **G-FSCA-009 (equipos, V1 01.07.26)** y **G-FSCA-010 (guía manual, V2 07.08.26)**.
+4. ~~Ficha de visita (G-FSCA-011)~~ **Resuelto:** sigue vigente. Se mantiene como ítem especial del checklist del visitante externo; si se quiere subir el archivo, se escanea y se adjunta en «Documentos de ingreso».
+5. ~~Zonas restringidas~~ **Resuelto en lo principal:** la tabla de responsables por zona es **referencial**; el sistema no verifica el acceso por zona (lo supervisa Vigilancia en persona). Queda por definir qué ayudas visibles se agregan (ver propuesta en la hoja de reunión).
+6. ~~Fuera de horario~~ **Resuelto:** habrá una **licencia aparte** para ciertos usuarios (jefes de área). El jefe registra la solicitud como solicitante; al ser él quien la hace, se asume aprobada por él y sigue el flujo normal hacia Coordinación. Falta precisar si Coordinación debe decidir igual o solo recibe aviso.
+7. ~~Salida dentro del horario laboral (permiso de salida)~~ **Resuelto:** queda **fuera del alcance** por ahora (no es un flujo crítico).
+8. ~~Practicantes y personal temporal~~ **Resuelto:** los practicantes figuran en la base de trabajadores y tienen sede asignada: entran como **interno visitante**. El personal temporal se ajusta, según su naturaleza, a alguno de los tipos de ingreso existentes.
 9. **Equipos de la empresa** (no personales): lo regula G-PSCA-001 (activos), que no está en este alcance. ¿Dónde se corta la frontera?
 10. **Cierre forzado:** si alguien no registra salida, ¿qué hace Vigilancia hoy?
 

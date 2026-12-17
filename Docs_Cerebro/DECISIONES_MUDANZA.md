@@ -15,3 +15,9 @@ Decisiones de la mudanza a «solo personas» (rama `mudanza`). La numeración em
 | D-009 | 2026-12 | Las rutinas de portería en grupo pasan a `ERP_CAF_PORTERIA_VERIFICAR_GRUPO` y `ERP_CAF_PORTERIA_SALIDA_GRUPO`; se elimina la salida anticipada (era de proveedor). |
 | D-010 | 2026-12 | El cierre del día del contratista (`ERP_CAF_CONTRATISTA_CIERRE_DIA`) lo dispara `ERP_CAF_SOLICITUD_VENCER` (cada minuto); antes lo hacía el cierre de proveedor. |
 | D-011 | 2026-12 | Suites SQL: se retiran las de mercadería, se deriva `PRUEBAS_FASE1_PERSONAS.sql` de la antigua ESCRITURA y el resto se adapta a las firmas nuevas. Pendiente: rehacer la de checklist de administración. |
+| D-012 | 2026-12-17 | Los formularios vigentes son G-FSCA-009 (equipos) y G-FSCA-010 (guía manual); los códigos del procedimiento G-PSCA-002 son un error tipográfico. |
+| D-013 | 2026-12-17 | La ficha de visita G-FSCA-011 sigue vigente como ítem especial del checklist del visitante externo; el archivo escaneado se adjunta en «Documentos de ingreso». |
+| D-014 | 2026-12-17 | Las zonas restringidas son **referenciales**: el sistema no verifica el acceso por zona; lo supervisa Vigilancia en persona. |
+| D-015 | 2026-12-17 | Ingreso fuera de horario: licencia aparte para jefes de área; el jefe registra la solicitud (se asume aprobada por él) y sigue el flujo hacia Coordinación. Se implementa en F5. Pendiente precisar el papel de Coordinación. |
+| D-016 | 2026-12-17 | El permiso de salida dentro del horario laboral queda fuera del alcance por ahora. |
+| D-017 | 2026-12-17 | Practicantes: figuran en la base de trabajadores con sede asignada; entran como interno visitante. Personal temporal: según su naturaleza, uno de los tipos de ingreso existentes. |
