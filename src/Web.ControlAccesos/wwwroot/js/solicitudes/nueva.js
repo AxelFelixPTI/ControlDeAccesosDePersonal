@@ -90,13 +90,13 @@
         if (c) filas.push(['Actividad(es)', v.motivoDetalle], ['Área de trabajo', zonas + (v.areaDetalle ? ' — ' + v.areaDetalle : '')],
             ['Contacto', v.contactoNombre + ' · ' + v.contactoTelefonos], ['Correos de contacto', v.contactoCorreos || '—']);
         else filas.push(['Motivo', motivo + (v.motivoDetalle ? ' — ' + v.motivoDetalle : '')], ['Zonas', zonas]);
-        if (v.responsable || !c) filas.push([c ? 'Responsable designado del área usuaria' : 'Responsable de atención', v.responsable + (v.responsableManual ? ' (escrito a mano, sin verificar)' : '')]);
+        if (v.responsable || !c) filas.push([c ? 'Responsable designado del área usuaria' : 'Responsable de atención', v.responsableManual ? v.responsable + ' (escrito a mano, sin verificar)' : (v.responsableDetalle ? [v.responsable, v.responsableDetalle] : v.responsable)]);
         if (v.cochera) filas.push(['Cochera', 'Sí · placa ' + v.placa]);
         filas.push(['Detalles adicionales', v.observaciones || '—'], ['Correos en copia', v.copias || '—']);
         filas.filter(Boolean)
             .forEach(function (x) { dl.appendChild(el('dt', { text: x[0] })); dl.appendChild(Array.isArray(x[1]) ? el('dd', {}, x[1].map(function (t) { return el('div', { text: t }); })) : el('dd', { text: x[1] })); });
         var lista = el('ul', { class: 'plist' }, personas.map(function (q) {
-            return el('li', {}, [el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: q.nombre }), el('div', { class: 'field-h', text: q.doc + (q.subtipoTexto ? ' · ' + q.subtipoTexto : '') })])]);
+            return el('li', {}, [el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: q.nombre }), el('div', { class: 'field-h', text: q.detalle || (q.doc + (q.subtipoTexto ? ' · ' + q.subtipoTexto : '')) }), q.detalle && q.subtipoTexto ? el('div', { class: 'field-h', text: 'Rol: ' + q.subtipoTexto }) : null])]);
         }));
         var docs = adj ? adj.archivos() : [];
         var tipo = el('div', { class: 'aviso a-info' }, ['Tipo de ingreso: ', SOL.chipTipo(v.tipoCodigo, v.tipoTexto), ' Coordinación revisará la solicitud y decidirá persona por persona.']);

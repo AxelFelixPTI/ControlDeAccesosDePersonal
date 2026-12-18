@@ -562,7 +562,7 @@ var SOL = (function () {
                 tipoId: Number(tipoSel.value) || 0, tipoCodigo: tipoActual().codigo, tipoTexto: tipoActual().texto, sedeId: Number(sedeSel.value) || 0, sedeTexto: sedeActual().texto,
                 fecha: usaDias() ? (selDias.dias()[0] || '') : diasFijos ? v.fecha : fecha.value, hora: usaDias() ? '00:00' : diasFijos ? v.hora : hora.value,
                 dias: usaDias() ? selDias.dias() : [], horaDesde: usaDias() ? selDias.horaDesde() : '', horaHasta: usaDias() ? selDias.horaHasta() : '',
-                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableManual: resp.manual ? componerManual(resp) : '',
+                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableDetalle: resp.manual ? '' : (resp.detalle || ''), responsableManual: resp.manual ? componerManual(resp) : '',
                 motivoId: c ? null : (motivo.value ? Number(motivo.value) : null),
                 motivoDetalle: c ? actividades.value : detalle.value, observaciones: obs.value,
                 zonasIds: sedeActual().zonas.filter(function (z) { return zonasSel[z.id]; }).map(function (z) { return z.id; }), copias: copias.value,
