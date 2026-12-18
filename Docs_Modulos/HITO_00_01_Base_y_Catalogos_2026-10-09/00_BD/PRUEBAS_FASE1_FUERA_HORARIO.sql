@@ -8,6 +8,8 @@
 SET client_encoding TO 'UTF8';
 BEGIN;
 SET LOCAL search_path TO "TRIANONSATELITAL_CAF_PRODD", "CAF_GOVERNANCE";
+-- Parte de cero: si la base ya tiene estos roles asignados a alguien (por uso real), se quitan solo dentro de esta prueba (termina en ROLLBACK).
+DELETE FROM "CAF_Usuario_Rol" WHERE "ID_Rol" IN (SELECT "ID_Rol" FROM "CAF_Rol" WHERE "Codigo" IN ('ROL_CAF_SOLICITUD_FUERA_HORARIO','ROL_CAF_HORARIO_CONFIG'));
 CREATE TEMP TABLE "_Prueba" ("N" SERIAL, "Caso" VARCHAR(200), "Esperado" VARCHAR(200), "Obtenido" VARCHAR(200), "Mensaje" VARCHAR(250));
 CREATE FUNCTION pg_temp.chk(p_caso TEXT, p_esp TEXT, p_obt TEXT, p_msg TEXT DEFAULT NULL) RETURNS VOID LANGUAGE sql AS $$
     INSERT INTO "_Prueba" ("Caso","Esperado","Obtenido","Mensaje") VALUES (p_caso, p_esp, COALESCE(p_obt,'(nulo)'), p_msg); $$;
