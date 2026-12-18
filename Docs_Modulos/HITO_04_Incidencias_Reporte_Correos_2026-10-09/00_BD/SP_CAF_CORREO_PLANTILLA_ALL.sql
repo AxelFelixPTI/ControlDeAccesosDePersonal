@@ -30,7 +30,7 @@ RETURNS TABLE ("ID_Solicitud" BIGINT, "Codigo" VARCHAR, "Estado" VARCHAR, "Fecha
                "Tipo_Acceso_Codigo" VARCHAR, "Requiere_Cochera" CHAR(1), "Placa_Vehiculo" VARCHAR, "Area_Detalle" VARCHAR,
                "Contacto_Nombre" VARCHAR, "Contacto_Telefonos" VARCHAR, "Contacto_Correos" VARCHAR,
                "Hora_Hasta" VARCHAR,
-               "Dias_Texto" VARCHAR)
+               "Dias_Texto" VARCHAR, "Responsable_Ficha" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 BEGIN
@@ -63,7 +63,8 @@ BEGIN
            S."Contacto_Nombre", S."Contacto_Telefonos", S."Contacto_Correos",
            CAST(TO_CHAR(S."Hora_Hasta_Prevista", 'HH24:MI') AS VARCHAR),
            CAST(CASE WHEN (SELECT COUNT(*) FROM "CAF_Solicitud_Dia" DD WHERE DD."ID_Solicitud" = S."ID_Solicitud" AND DD."Eliminado" = 'N') > 1
-                     THEN (SELECT STRING_AGG(TO_CHAR(DD."Fecha", 'DD/MM/YYYY'), ', ' ORDER BY DD."Fecha") FROM "CAF_Solicitud_Dia" DD WHERE DD."ID_Solicitud" = S."ID_Solicitud" AND DD."Eliminado" = 'N') END AS VARCHAR)
+                     THEN (SELECT STRING_AGG(TO_CHAR(DD."Fecha", 'DD/MM/YYYY'), ', ' ORDER BY DD."Fecha") FROM "CAF_Solicitud_Dia" DD WHERE DD."ID_Solicitud" = S."ID_Solicitud" AND DD."Eliminado" = 'N') END AS VARCHAR),
+           CASE WHEN R."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(R."ID_Personal") END   -- ficha del responsable (sede, área, cargo, empresa)
       FROM "CAF_Solicitud" S
       JOIN "ERP_CAF_SOLICITUD_INDICADORES"("HV_ID_Solicitud") I ON I."ID_Solicitud" = S."ID_Solicitud"
       LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Sede" SE ON SE."ID_Catalogo_Sede" = S."ID_Catalogo_Sede"
@@ -77,9 +78,10 @@ END;
 $$;
 -- Prueba: SELECT * FROM "ERP_CAF_CORREO_SOLICITUD_DATOS"(0, 1);
 
+DROP FUNCTION IF EXISTS "ERP_CAF_CORREO_SOLICITUD_PERSONAS"(BIGINT, BIGINT);
 CREATE OR REPLACE FUNCTION "ERP_CAF_CORREO_SOLICITUD_PERSONAS"("HV_UsuarioID" BIGINT, "HV_ID_Solicitud" BIGINT)
 RETURNS TABLE ("ID_Solicitud_Persona" BIGINT, "Tipo_Documento" VARCHAR, "Numero_Documento" VARCHAR, "Nombre_Completo" VARCHAR,
-               "Aprobacion" VARCHAR, "Aprobacion_Mensaje" VARCHAR, "Trae_Equipos" CHAR(1), "Trae_Herramientas" CHAR(1))
+               "Aprobacion" VARCHAR, "Aprobacion_Mensaje" VARCHAR, "Trae_Equipos" CHAR(1), "Trae_Herramientas" CHAR(1), "Detalle_Interno" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 BEGIN
@@ -88,7 +90,8 @@ BEGIN
     RETURN QUERY
     SELECT P."ID_Solicitud_Persona", "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_FN_ETIQUETA_DOCUMENTO"(TD."ID_Tipo_Documento"), PE."Numero_Documento",
            CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
-           P."Aprobacion", P."Aprobacion_Mensaje", P."Trae_Equipos", P."Trae_Herramientas"
+           P."Aprobacion", P."Aprobacion_Mensaje", P."Trae_Equipos", P."Trae_Herramientas",
+           CASE WHEN PE."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(PE."ID_Personal") END   -- F5b: ficha del trabajador interno
       FROM "CAF_Solicitud_Persona" P
       JOIN "CAF_Persona_Externa" PE ON PE."ID_Persona_Externa" = P."ID_Persona_Externa"
       LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Tipo_Documento" TD ON TD."ID_Tipo_Documento" = PE."ID_Tipo_Documento"

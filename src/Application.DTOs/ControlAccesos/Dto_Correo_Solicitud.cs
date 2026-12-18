@@ -17,6 +17,7 @@ public sealed class Dto_Correo_Solicitud
     public string? Responsable_Nombre { get; set; }
     public string? Responsable_Correo { get; set; }
     public string? Responsable_Area { get; set; }
+    public string? Responsable_Ficha { get; set; }
     public string? Motivo { get; set; }
     public string? Motivo_Detalle { get; set; }
     public string? Observaciones { get; set; }
@@ -62,4 +63,5 @@ public sealed class Dto_Correo_Solicitud_Persona
     public string? Aprobacion_Mensaje { get; set; }
     public bool Trae_Equipos { get; set; }
     public bool Trae_Herramientas { get; set; }
+    public string? Detalle_Interno { get; set; }
 }

@@ -258,6 +258,8 @@ public sealed class Repo_Porteria : RepoHelpers, IRepo_Porteria
         Fecha_Hora_Prevista            = RdDt(rd, "Fecha_Hora_Prevista"),
         Empresa_Visitante              = RdStrN(rd, "Empresa_Visitante"),
         Responsable_Nombre             = RdStrN(rd, "Responsable_Nombre"),
+        Responsable_Ficha              = RdStrN(rd, "Responsable_Ficha"),
+        Persona_Detalle                = RdStrN(rd, "Persona_Detalle"),
         Tipo_Documento                 = RdStrN(rd, "Tipo_Documento"),
         Numero_Documento               = RdStrN(rd, "Numero_Documento"),
         Persona_Nombre                 = RdStr(rd, "Persona_Nombre"),

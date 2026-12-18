@@ -103,7 +103,7 @@
             var l = por[sid], s = l[0];
             var exige = [s.exigeSctr ? 'SCTR' : null, s.exigeEpp ? 'EPP' : null].filter(Boolean).join(' y ');
             var cab = el('div', { class: 'blk-h' }, [
-                el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende : '') })]),
+                el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende + (s.atiendeFicha ? ' (' + s.atiendeFicha + ')' : '') : '') })]),
                 el('div', { class: 'vrow-e' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
                     CAF.btn({ icono: 'adjunto', texto: 'Documentos', clase: 'btn-sm', onclick: function () { documentos(s); } }),
                     botonGrupo(s)])
@@ -135,7 +135,7 @@
         } }));
         if (p.estado !== 'ESPERADA') botones.push(CAF.btn({ icono: 'ver', texto: 'Detalle', titulo: 'Ver detalle', clase: 'btn-sm', onclick: function () { detalle(p); } }));
         return el('div', { class: 'vrow' }, [
-            el('div', { class: 'vrow-n' + (selector ? ' con-sel' : '') }, [selector, el('div', { class: 'vrow-t' }, [el('strong', { text: p.nombre }), el('span', { class: 'field-h', text: docTexto(p) + (p.subtipo ? ' · ' + p.subtipo : '') })])]),
+            el('div', { class: 'vrow-n' + (selector ? ' con-sel' : '') }, [selector, el('div', { class: 'vrow-t' }, [el('strong', { text: p.nombre }), el('span', { class: 'field-h', text: docTexto(p) + (p.detalle ? ' · ' + p.detalle : '') + (p.subtipo ? ' · ' + p.subtipo : '') })])]),
             el('div', { class: 'vrow-e' }, [chip(e[0], e[1]), p.franja && p.franja !== 'NA' ? chip(p.franja === 'FUERA' ? 'Fuera de franja' : 'Franja de días', p.franja === 'FUERA' ? 'c-obs' : 'c-line') : null,
                 extra,
                 p.restringido ? chip('Restringido a zona administrativa', 'c-obs') : null,

@@ -23,6 +23,8 @@ public sealed class Dto_Vigilancia_Persona
     public DateTime Fecha_Hora_Prevista { get; set; }
     public string? Empresa_Visitante { get; set; }
     public string? Responsable_Nombre { get; set; }
+    public string? Responsable_Ficha { get; set; }
+    public string? Persona_Detalle { get; set; }
     public string? Tipo_Documento { get; set; }
     public string? Numero_Documento { get; set; }
     public string Persona_Nombre { get; set; } = string.Empty;

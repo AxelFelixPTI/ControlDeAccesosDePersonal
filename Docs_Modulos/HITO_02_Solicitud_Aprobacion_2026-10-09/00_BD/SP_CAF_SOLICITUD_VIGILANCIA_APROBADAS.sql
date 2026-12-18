@@ -13,7 +13,7 @@
 -- =============================================================================
 DROP FUNCTION IF EXISTS "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_SOLICITUD_VIGILANCIA_APROBADAS"(BIGINT, BIGINT, DATE, DATE, VARCHAR);
 CREATE OR REPLACE FUNCTION "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_SOLICITUD_VIGILANCIA_APROBADAS"("HV_UsuarioID" bigint, "HV_ID_Catalogo_Sede" bigint DEFAULT NULL::bigint, "HV_Fecha_Desde" date DEFAULT NULL::date, "HV_Fecha_Hasta" date DEFAULT NULL::date, "HV_Texto" character varying DEFAULT NULL::character varying)
- RETURNS TABLE("ID_Solicitud_Persona" bigint, "ID_Solicitud" bigint, "Codigo" character varying, "ID_Catalogo_Sede" bigint, "Fecha_Hora_Prevista" timestamp without time zone, "Empresa_Visitante" character varying, "Responsable_Nombre" character varying, "Tipo_Documento" character varying, "Numero_Documento" character varying, "Persona_Nombre" character varying, "Estado" character varying, "Grupo" character varying, "Fecha_Hora_Ingreso" timestamp without time zone, "Fecha_Hora_Salida" timestamp without time zone, "Acceso_Restringido" character, "Trae_Equipos" character, "Trae_Herramientas" character, "Exige_SCTR" character, "Exige_EPP" character, "Zonas_Nombres" character varying, "Tipo_Acceso" character varying, "Verificada" character, "Franja_Estado" character varying, "Tipo_Acceso_Codigo" character varying)
+ RETURNS TABLE("ID_Solicitud_Persona" bigint, "ID_Solicitud" bigint, "Codigo" character varying, "ID_Catalogo_Sede" bigint, "Fecha_Hora_Prevista" timestamp without time zone, "Empresa_Visitante" character varying, "Responsable_Nombre" character varying, "Tipo_Documento" character varying, "Numero_Documento" character varying, "Persona_Nombre" character varying, "Estado" character varying, "Grupo" character varying, "Fecha_Hora_Ingreso" timestamp without time zone, "Fecha_Hora_Salida" timestamp without time zone, "Acceso_Restringido" character, "Trae_Equipos" character, "Trae_Herramientas" character, "Exige_SCTR" character, "Exige_EPP" character, "Zonas_Nombres" character varying, "Tipo_Acceso" character varying, "Verificada" character, "Franja_Estado" character varying, "Tipo_Acceso_Codigo" character varying, "Responsable_Ficha" character varying, "Persona_Detalle" character varying)
  LANGUAGE plpgsql
  STABLE
  SET search_path TO 'TRIANONSATELITAL_CAF_PRODD'
@@ -42,7 +42,9 @@ BEGIN
            CAST(TX."Descripcion" AS VARCHAR),
            CAST('N' AS CHAR(1)),   -- consulta: sin verificación
            CAST("ERP_CAF_FN_FRANJA_ESTADO"(S."ID_Solicitud", CAST(CURRENT_TIMESTAMP AS TIMESTAMP)) AS VARCHAR),
-           CAST(TX."Codigo" AS VARCHAR)
+           CAST(TX."Codigo" AS VARCHAR),
+           CASE WHEN R."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(R."ID_Personal") END,
+           CASE WHEN PE."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(PE."ID_Personal") END
       FROM "CAF_Solicitud" S
       LEFT JOIN "Catalogo_Tipo_Acceso" TX ON TX."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
       JOIN "CAF_Solicitud_Persona" P ON P."ID_Solicitud" = S."ID_Solicitud" AND P."Eliminado" = 'N' AND P."Aprobacion" = 'APROBADA'

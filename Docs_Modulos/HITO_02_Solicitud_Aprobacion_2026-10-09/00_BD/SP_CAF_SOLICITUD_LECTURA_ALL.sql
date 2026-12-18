@@ -837,7 +837,7 @@ RETURNS TABLE ("ID_Solicitud_Persona" BIGINT, "ID_Solicitud" BIGINT, "Codigo" VA
                "Acceso_Restringido" CHAR(1), "Trae_Equipos" CHAR(1), "Trae_Herramientas" CHAR(1),
                "Exige_SCTR" CHAR(1), "Exige_EPP" CHAR(1), "Zonas_Nombres" VARCHAR,
                "Tipo_Acceso" VARCHAR, "Verificada" CHAR(1), "Franja_Estado" VARCHAR,
-               "Tipo_Acceso_Codigo" VARCHAR)
+               "Tipo_Acceso_Codigo" VARCHAR, "Responsable_Ficha" VARCHAR, "Persona_Detalle" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 DECLARE
@@ -872,7 +872,9 @@ BEGIN
            CAST(TX."Descripcion" AS VARCHAR),
            CAST(CASE WHEN P."Fecha_Verificacion" IS NOT NULL THEN 'Y' ELSE 'N' END AS CHAR(1)),
            CAST("ERP_CAF_FN_FRANJA_ESTADO"(S."ID_Solicitud", CAST(CURRENT_TIMESTAMP AS TIMESTAMP)) AS VARCHAR),
-           CAST(TX."Codigo" AS VARCHAR)
+           CAST(TX."Codigo" AS VARCHAR),
+           CASE WHEN R."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(R."ID_Personal") END,
+           CASE WHEN PE."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(PE."ID_Personal") END
       FROM "CAF_Solicitud" S
       LEFT JOIN "Catalogo_Tipo_Acceso" TX ON TX."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
       JOIN "CAF_Solicitud_Persona" P ON P."ID_Solicitud" = S."ID_Solicitud" AND P."Eliminado" = 'N' AND P."Aprobacion" = 'APROBADA'

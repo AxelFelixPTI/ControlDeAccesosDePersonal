@@ -57,7 +57,7 @@ public sealed class VigilanciaController : Controller
             data = r.Data!.Select(p => new
             {
                 id = p.ID_Solicitud_Persona, solicitudId = p.ID_Solicitud, codigo = p.Codigo, fecha = p.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = p.Fecha_Hora_Prevista.ToString("HH:mm"),
-                empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
+                empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, atiendeFicha = p.Responsable_Ficha, detalle = p.Persona_Detalle, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
                 nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida),
                 restringido = p.Acceso_Restringido, traeEquipos = p.Trae_Equipos, traeHerramientas = p.Trae_Herramientas,
                 exigeSctr = p.Exige_SCTR, exigeEpp = p.Exige_EPP, zonas = p.Zonas_Nombres,
@@ -82,7 +82,7 @@ public sealed class VigilanciaController : Controller
             data = r.Data!.Select(p => new
             {
                 id = p.ID_Solicitud_Persona, solicitudId = p.ID_Solicitud, codigo = p.Codigo, fecha = p.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = p.Fecha_Hora_Prevista.ToString("HH:mm"),
-                empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
+                empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, atiendeFicha = p.Responsable_Ficha, detalle = p.Persona_Detalle, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
                 nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida),
                 restringido = p.Acceso_Restringido, traeEquipos = p.Trae_Equipos, traeHerramientas = p.Trae_Herramientas,
                 exigeSctr = p.Exige_SCTR, exigeEpp = p.Exige_EPP, zonas = p.Zonas_Nombres,
@@ -122,7 +122,7 @@ public sealed class VigilanciaController : Controller
             success = true,
             data = new
             {
-                id = x.ID_Solicitud_Persona, codigo = x.Codigo, hora = x.Fecha_Hora_Prevista.ToString("HH:mm"), empresa = x.Empresa_Visitante, atiende = x.Responsable_Nombre,
+                id = x.ID_Solicitud_Persona, codigo = x.Codigo, hora = x.Fecha_Hora_Prevista.ToString("HH:mm"), empresa = x.Empresa_Visitante, atiende = x.Responsable_Nombre, atiendeFicha = x.Responsable_Ficha, detalle = x.Persona_Detalle,
                 tipoDoc = x.Tipo_Documento, doc = x.Numero_Documento, nombre = x.Persona_Nombre, estado = x.Estado,
                 ingreso = Hora(x.Fecha_Hora_Ingreso), salida = Hora(x.Fecha_Hora_Salida), restringido = x.Acceso_Restringido,
                 traeEquipos = x.Trae_Equipos, traeHerramientas = x.Trae_Herramientas, exigeSctr = x.Exige_SCTR, exigeEpp = x.Exige_EPP, zonas = x.Zonas_Nombres,

@@ -227,7 +227,7 @@ public static class PlantillaCorreo
             var nota = new List<string>();
             if (!string.IsNullOrWhiteSpace(p.Aprobacion_Mensaje) && p.Aprobacion != "APROBADA") nota.Add(p.Aprobacion_Mensaje!);
             if (extra.Count > 0) nota.Add(string.Join(", ", extra));
-            h.Append($"<tr><td style=\"padding:6px 8px;border-top:1px solid {Borde};\">{Esc(p.Nombre_Completo)}</td>");
+            h.Append($"<tr><td style=\"padding:6px 8px;border-top:1px solid {Borde};\">{Esc(p.Nombre_Completo)}{(string.IsNullOrWhiteSpace(p.Detalle_Interno) ? "" : $"<div style=\"color:{Gris};font-size:11px;\">{Esc(p.Detalle_Interno!)}</div>")}</td>");
             h.Append($"<td style=\"padding:6px 8px;border-top:1px solid {Borde};\">{Esc((p.Tipo_Documento ?? "") + " " + p.Numero_Documento)}</td>");
             h.Append($"<td style=\"padding:6px 8px;border-top:1px solid {Borde};\">{Esc(EtiquetaPersona(p.Aprobacion))}{(nota.Count > 0 ? $"<div style=\"color:{Gris};font-size:11px;\">{Esc(string.Join(" · ", nota))}</div>" : "")}</td></tr>");
         }
@@ -249,7 +249,7 @@ public static class PlantillaCorreo
         {
             x.AppendLine().AppendLine($"{(vig ? "Personas autorizadas" : "Personas")} ({personas.Count}):");
             foreach (var p in personas)
-                x.AppendLine($" - {p.Nombre_Completo} · {p.Tipo_Documento} {p.Numero_Documento} · {EtiquetaPersona(p.Aprobacion)}");
+                x.AppendLine($" - {p.Nombre_Completo} · {p.Tipo_Documento} {p.Numero_Documento}{(string.IsNullOrWhiteSpace(p.Detalle_Interno) ? "" : " · " + p.Detalle_Interno)} · {EtiquetaPersona(p.Aprobacion)}");
         }
         if (url is not null) x.AppendLine().AppendLine($"Ver solicitud: {url}");
         x.AppendLine().AppendLine(PieHtml(responderANombre));
@@ -269,6 +269,7 @@ public static class PlantillaCorreo
     private static string Responsable(Dto_Correo_Solicitud d)
     {
         if (string.IsNullOrWhiteSpace(d.Responsable_Nombre)) return "-";
+        if (!string.IsNullOrWhiteSpace(d.Responsable_Ficha)) return d.Responsable_Nombre + " · " + d.Responsable_Ficha;   // F5b: sede · área · cargo · empresa
         return d.Responsable_Nombre + (string.IsNullOrWhiteSpace(d.Responsable_Area) ? "" : $" ({d.Responsable_Area})");
     }
 

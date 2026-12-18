@@ -81,7 +81,8 @@ RETURNS TABLE ("ID_Solicitud_Persona" BIGINT, "ID_Solicitud" BIGINT, "Codigo" VA
                "Tiene_Respaldo_Equipos" CHAR(1), "Tiene_Respaldo_Herramientas" CHAR(1),
                "Puede_Registrar_Ingreso" CHAR(1), "Motivo_No_Ingreso" VARCHAR,
                "Puede_Registrar_Ingreso_Tardio" CHAR(1),
-               "Puede_Registrar_Salida" CHAR(1), "Motivo_No_Salida" VARCHAR, "Fuera_Franja" CHAR(1))
+               "Puede_Registrar_Salida" CHAR(1), "Motivo_No_Salida" VARCHAR, "Fuera_Franja" CHAR(1),
+               "Responsable_Ficha" VARCHAR, "Persona_Detalle" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 DECLARE
@@ -125,7 +126,9 @@ BEGIN
            CAST(CASE WHEN lv_puede = 'Y' AND RT."Permitido" = 'Y' AND RI."Permitido" <> 'Y' THEN 'Y' ELSE 'N' END AS CHAR(1)),
            CAST(CASE WHEN lv_puede = 'Y' THEN RS."Permitido" ELSE 'N' END AS CHAR(1)),
            CAST(CASE WHEN lv_puede <> 'Y' THEN 'Solo tiene permiso de consulta.' WHEN RS."Permitido" = 'Y' THEN NULL ELSE RS."Mensaje" END AS VARCHAR),
-           CAST(CASE WHEN "ERP_CAF_FN_FRANJA_ESTADO"(S."ID_Solicitud", CAST(CURRENT_TIMESTAMP AS TIMESTAMP)) = 'FUERA' THEN 'Y' ELSE 'N' END AS CHAR(1))
+           CAST(CASE WHEN "ERP_CAF_FN_FRANJA_ESTADO"(S."ID_Solicitud", CAST(CURRENT_TIMESTAMP AS TIMESTAMP)) = 'FUERA' THEN 'Y' ELSE 'N' END AS CHAR(1)),
+           CASE WHEN R."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(R."ID_Personal") END,
+           CASE WHEN PE."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(PE."ID_Personal") END
       FROM "CAF_Solicitud_Persona" P
       JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud"
       JOIN "CAF_Persona_Externa" PE ON PE."ID_Persona_Externa" = P."ID_Persona_Externa"

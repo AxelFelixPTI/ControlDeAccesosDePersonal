@@ -291,6 +291,7 @@ public sealed class Repo_Correo : RepoHelpers, IRepo_Correo
         Responsable_Nombre      = RdStrN(rd, "Responsable_Nombre"),
         Responsable_Correo      = RdStrN(rd, "Responsable_Correo"),
         Responsable_Area        = RdStrN(rd, "Responsable_Area"),
+        Responsable_Ficha       = RdStrN(rd, "Responsable_Ficha"),
         Motivo                  = RdStrN(rd, "Motivo"),
         Motivo_Detalle          = RdStrN(rd, "Motivo_Detalle"),
         Observaciones           = RdStrN(rd, "Observaciones"),
@@ -331,6 +332,7 @@ public sealed class Repo_Correo : RepoHelpers, IRepo_Correo
         Aprobacion_Mensaje   = RdStrN(rd, "Aprobacion_Mensaje"),
         Trae_Equipos         = RdBool(rd, "Trae_Equipos"),
         Trae_Herramientas    = RdBool(rd, "Trae_Herramientas"),
+        Detalle_Interno      = RdStrN(rd, "Detalle_Interno"),
     };
 
     private static Dto_Solicitud_Correo MapSolicitud_Correo(DbDataReader rd) => new()
