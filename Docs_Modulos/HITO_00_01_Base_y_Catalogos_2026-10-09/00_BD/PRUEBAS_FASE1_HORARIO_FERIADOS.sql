@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Archivo : PRUEBAS_FASE1_HORARIO_FERIADOS.sql
--- Versión : V1.1 2026-12-18 (F5c, pasos 1 y 2)
+-- Versión : V1.2 2026-12-18 (F5c, pasos 1 a 3)
 -- Qué prueba: horario regular por sede y día, feriados precargados, restricciones de las tablas, licencia y rol del coordinador (paso 1) y
 --   las rutinas de F5c paso 2: función de fuera de horario, listar y guardar horario y feriados, y la validación al crear y editar el tipo
 --   «Ingreso fuera de horario». Termina en ROLLBACK.
@@ -154,6 +154,28 @@ BEGIN
     PERFORM pg_temp.chk('Permiso del tipo: con la licencia de jefe de área', 'Y', "ERP_CAF_FN_PERMISO_TIPO"(v_sol, 'INGRESO_FUERA_HORARIO', v_ves)::TEXT);
     PERFORM pg_temp.chk('Permiso del tipo: sin la licencia de jefe de área', 'N', "ERP_CAF_FN_PERMISO_TIPO"(v_sol2, 'INGRESO_FUERA_HORARIO', v_ves)::TEXT);
     PERFORM pg_temp.chk('Permiso del tipo: los demás tipos solo piden solicitar', 'Y', "ERP_CAF_FN_PERMISO_TIPO"(v_sol2, 'VISITA_EXTERNA', v_ves)::TEXT);
+
+    -- ---------- Importar feriados (F5c paso 3): ERP_CAF_FERIADO_IMPORTAR y ERP_CAF_HORARIO_CONSULTAR
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_sol, DATE '2031-03-03', 'Sin permiso', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: sin la licencia se rechaza', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, DATE '2031-03-03', '  Feriado importado  ', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: fecha nueva queda IMPORTADO, activa y sin espacios sobrantes', '100|IMPORTADO|Y|Feriado importado', v_cod || '|' || pg_temp.q('SELECT "Origen" || ''|'' || "Activo" || ''|'' || "Descripcion" FROM "CAF_Feriado" WHERE "Fecha" = DATE ''2031-03-03'''), v_msg);
+    UPDATE "CAF_Feriado" SET "Activo" = 'N' WHERE "Fecha" = DATE '2026-05-01';
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, DATE '2026-05-01', 'Día del Trabajo (archivo)', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: fecha existente se actualiza, se reactiva y pasa a IMPORTADO', '100|IMPORTADO|Y|Día del Trabajo (archivo)', v_cod || '|' || pg_temp.q('SELECT "Origen" || ''|'' || "Activo" || ''|'' || "Descripcion" FROM "CAF_Feriado" WHERE "Fecha" = DATE ''2026-05-01'''), v_msg);
+    PERFORM pg_temp.chk('Importar: no duplica la fecha', '1', pg_temp.q('SELECT COUNT(*) FROM "CAF_Feriado" WHERE "Fecha" = DATE ''2026-05-01'''));
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, NULL, 'Sin fecha', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: sin fecha se rechaza', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, DATE '1999-01-01', 'Muy antiguo', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: fecha fuera de rango se rechaza', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, DATE '2031-03-04', '   ', v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: sin nombre se rechaza', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_FERIADO_IMPORTAR"(v_coord, DATE '2031-03-05', REPEAT('X', 200), v_cod, v_msg);
+    PERFORM pg_temp.chk('Importar: un nombre largo se recorta a 150', '150', pg_temp.q('SELECT LENGTH("Descripcion") FROM "CAF_Feriado" WHERE "Fecha" = DATE ''2031-03-05'''));
+    CALL "ERP_CAF_FERIADO_GUARDAR"(v_coord, DATE '2031-03-06', REPEAT('X', 200), 'Y', v_cod, v_msg);
+    PERFORM pg_temp.chk('Feriados: un nombre de más de 150 caracteres se rechaza con aviso', '400', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('Consultar: lunes 19:00 trae el horario y fuera de horario', 'Horario regular de ese día: 08:00 a 17:00|Y', pg_temp.q('SELECT "Texto" || ''|'' || "Fuera_Horario" FROM "ERP_CAF_HORARIO_CONSULTAR"(' || v_ves || ', TIMESTAMP ''' || to_char(v_lun + INTERVAL '19 hours', 'YYYY-MM-DD HH24:MI') || ''')'));
+    PERFORM pg_temp.chk('Consultar: lunes 10:00 es horario regular', 'N', pg_temp.q('SELECT "Fuera_Horario" FROM "ERP_CAF_HORARIO_CONSULTAR"(' || v_ves || ', TIMESTAMP ''' || to_char(v_lun + INTERVAL '10 hours', 'YYYY-MM-DD HH24:MI') || ''')'));
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

@@ -43,3 +43,42 @@ public sealed class VisitanteInternoVM
     public string? Nombre { get; set; }
     public string? Doc { get; set; }
 }
+
+// F5c (D-030): horario regular y feriados.
+public sealed class HorarioDiaVM
+{
+    public int Dia { get; set; }
+    public string? Nombre { get; set; }
+    public bool Laborable { get; set; }
+    public string? Inicio { get; set; }
+    public string? Fin { get; set; }
+}
+
+public sealed class HorarioGuardarVM
+{
+    public long SedeId { get; set; }
+    public List<HorarioDiaVM> Dias { get; set; } = new();
+}
+
+public sealed class FeriadoGuardarVM
+{
+    public string? Fecha { get; set; }       // yyyy-MM-dd
+    public string? Descripcion { get; set; }
+    public bool Activo { get; set; } = true;
+}
+
+public sealed class IcsPrevisualizarVM
+{
+    public string? Contenido { get; set; }
+}
+
+public sealed class FeriadoImportarItemVM
+{
+    public string? Fecha { get; set; }       // yyyy-MM-dd
+    public string? Descripcion { get; set; }
+}
+
+public sealed class IcsImportarVM
+{
+    public List<FeriadoImportarItemVM> Items { get; set; } = new();
+}

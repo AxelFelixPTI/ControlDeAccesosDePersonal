@@ -391,6 +391,22 @@ var SOL = (function () {
             empresaSel.value = hay ? hay.texto : v.empresa;
         })();
         function esInterno() { var c = tipoActual().codigo; return c === 'INTERNO_VISITANTE' || c === 'INGRESO_FUERA_HORARIO'; }
+        // F5c (D-030): el ingreso fuera de horario solo se acepta fuera del horario regular de la sede; se avisa al elegir fecha y hora.
+        var avisoHorario = el('p', { class: 'field-h' }), turnoHorario = 0;
+        function actualizarHorario() {
+            var turno = ++turnoHorario;   // si llegan dos respuestas, solo vale la de la última consulta
+            if (tipoActual().codigo !== 'INGRESO_FUERA_HORARIO') { avisoHorario.textContent = ''; return; }
+            if (!fecha.value) { avisoHorario.className = 'field-h'; avisoHorario.textContent = 'Este tipo se pide para entrar fuera del horario regular de la sede (noches, fines de semana o feriados). Elija la fecha y la hora.'; return; }
+            var url = '/Solicitudes/HorarioConsultar?sedeId=' + encodeURIComponent(sedeSel.value) + '&fechaHora=' + encodeURIComponent(fecha.value + (hora.value ? 'T' + hora.value : ''));
+            CAF.pedir(url).then(function (r) {
+                if (turno !== turnoHorario) return;
+                if (!r.success) { avisoHorario.textContent = ''; return; }
+                var dentro = !!hora.value && !r.fuera;
+                avisoHorario.className = dentro ? 'field-e' : 'field-h';
+                avisoHorario.textContent = r.texto + (hora.value ? (r.fuera ? ' · La hora elegida está fuera de horario: se puede solicitar.' : ' · La hora elegida cae dentro del horario regular: elija otra hora u otro día.') : ' · Elija la hora.');
+            });
+        }
+        [fecha, hora].forEach(function (x) { x.addEventListener('change', actualizarHorario); });
         var motivo = el('select'); motivo.appendChild(el('option', { value: '', text: 'Elija el motivo' }));
         op.motivos.forEach(function (m) { motivo.appendChild(el('option', { value: String(m.id), text: m.texto })); });
         motivo.value = v.motivoId && op.motivos.some(function (m) { return m.id === v.motivoId; }) ? String(v.motivoId) : '';
@@ -530,6 +546,7 @@ var SOL = (function () {
             } else {
                 // Fecha y hora suben a la fila de arriba si caben; si no, la fila se parte sola según el ancho de la pantalla.
                 [w('f-s', campo(c ? 'Fecha del servicio *' : 'Fecha de la visita *', fecha)), w('f-s', campo(c ? 'Hora prevista del servicio *' : 'Hora prevista *', hora))].forEach(function (x) { filaTop.appendChild(x); });
+                if (tipoActual().codigo === 'INGRESO_FUERA_HORARIO') { nodo.appendChild(avisoHorario); actualizarHorario(); }
             }
             empresa.placeholder = c ? 'Nombre de la empresa contratista' : 'Empresa o procedencia de los visitantes';
             if (esInterno()) nodo.appendChild(fila([w('f-m', campo('Empresa a la que pertenece *', empresaSel, 'Trabajador del grupo: elija una de sus empresas.'))]));

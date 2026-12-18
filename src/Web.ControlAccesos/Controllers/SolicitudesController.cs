@@ -33,12 +33,13 @@ public sealed class SolicitudesController : Controller
     private readonly ISrv_Catalogo_Empresa_Grupo _empresasGrupo;
     private readonly ISrv_Parametro _parametros;
     private readonly ISrv_SedeControl _sedeControl;
+    private readonly ISrv_Horario _horario;
 
     public SolicitudesController(ISrv_Solicitud sol, ISrv_Solicitud_Persona solPer, ISrv_Persona_Externa externas, ISrv_Personal personal,
         ISrv_Catalogo_Sede sedes, ISrv_Catalogo_Tipo_Acceso tipos, ISrv_Catalogo_Motivo_Visita motivos, ISrv_Catalogo_Zona_Acceso zonas,
-        ISrv_Catalogo_Tipo_Documento tiposDoc, ISrv_Catalogo_Empresa_Grupo empresasGrupo, ISrv_Parametro parametros, ISrv_SedeControl sedeControl)
+        ISrv_Catalogo_Tipo_Documento tiposDoc, ISrv_Catalogo_Empresa_Grupo empresasGrupo, ISrv_Parametro parametros, ISrv_SedeControl sedeControl, ISrv_Horario horario)
     {
-        _sedeControl = sedeControl;
+        _sedeControl = sedeControl; _horario = horario;
         _sol = sol; _solPer = solPer; _externas = externas; _personal = personal; _sedes = sedes; _tipos = tipos; _motivos = motivos;
         _zonas = zonas; _tiposDoc = tiposDoc; _empresasGrupo = empresasGrupo; _parametros = parametros;
     }
@@ -183,6 +184,17 @@ public sealed class SolicitudesController : Controller
     }
 
     // ── Ingreso fuera de horario (F5c) ─────────────────────────────────────────────────────
+    /// <summary>Aviso del formulario: horario regular de ese día en la sede y si la hora elegida cae fuera de horario (D-030).</summary>
+    [HttpGet]
+    public async Task<IActionResult> HorarioConsultar(long sedeId, string? fechaHora, CancellationToken ct)
+    {
+        if (!DateTime.TryParseExact((fechaHora ?? string.Empty).Trim(), new[] { "yyyy-MM-ddTHH:mm", "yyyy-MM-dd" }, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var f))
+            return Json(new { success = false, message = "Fecha no válida." });
+        var r = await _horario.ConsultarAsync(sedeId, f, ct);
+        if (!r.Success) return Falla(r.Message);
+        return Json(new { success = true, texto = r.Data!.Texto, fuera = r.Data.Fuera_Horario });
+    }
+
     /// <summary>Busca trabajadores activos del grupo de cualquier sede (el jefe puede pedir también a gente de su propia sede).</summary>
     [HttpGet]
     public async Task<IActionResult> FueraHorarioBuscar(long sedeId, string? q, CancellationToken ct)

@@ -26,6 +26,8 @@ public sealed class MenuCaf
         new("Solicitudes",                "Coordinador",    new[] { "LIC_CAF_SOLICITUD_APROBAR", "LIC_CAF_SOLICITUD_VER_TODAS" }, true, "Coordinacion", "Index"),
         new("Desviaciones",               "Coordinador",    new[] { "LIC_CAF_DESVIACION_CONFORMIDAD" }, true, "Desviaciones", "Index"),
         new("Incidencias", "Coordinador", new[] { "LIC_CAF_INCIDENCIA_DECIDIR" }, true, "Incidencias", "Index"),
+        // F5c (D-030): horario regular y feriados; lo configura quien tenga la licencia propia (por defecto el Coordinador).
+        new("Horario y feriados", "Coordinador", new[] { "LIC_CAF_HORARIO_CONFIG" }, true, "Horario", "Index"),
         new("Reporte de accesos", "Coordinador", new[] { "LIC_CAF_REPORTE_VER" }, true, "Reportes", "Index"),
         // Control de accesos lo ve el Coordinador en su propio grupo (consulta del día y registro de incidencias) con solo LIC_CAF_PORTERIA_VER,
         // sin necesitar el rol de Vigilancia. Vigilancia lo ve en el suyo; quien es Coordinador no lo repite en «Vigilancia».

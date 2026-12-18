@@ -12,6 +12,8 @@
 --   6 ERP_CAF_HORARIO_GUARDAR            guarda un día de una sede
 --   7 ERP_CAF_FERIADO_LISTAR             feriados de un año
 --   8 ERP_CAF_FERIADO_GUARDAR            agrega o modifica un feriado (manual) o lo activa / desactiva
+--  10 ERP_CAF_HORARIO_CONSULTAR          para la pantalla de solicitud: texto del horario del día y si la hora elegida cae fuera de horario
+--   9 ERP_CAF_FERIADO_IMPORTAR           una fecha leída de un archivo .ics: nueva => origen IMPORTADO; existente => actualiza el nombre y la activa
 -- =============================================================================
 SET search_path TO "TRIANONSATELITAL_CAF_PRODD";
 
@@ -200,7 +202,7 @@ CREATE OR REPLACE PROCEDURE "ERP_CAF_FERIADO_GUARDAR"(
 )
 LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
-    lv_act CHAR(1); lv_desc VARCHAR(150); lv_n INT;
+    lv_act CHAR(1); lv_desc VARCHAR(2000); lv_n INT;   -- sin tope de 150 aquí: el tope se valida abajo
 BEGIN
     -- V1.0 2026-12-18: fecha nueva => origen MANUAL; fecha existente => cambia la descripción y el estado (el origen no cambia)
     "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_FERIADO_GUARDAR';
@@ -226,5 +228,57 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN
         "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_FERIADO_GUARDAR';
     END;
+END;
+$$;
+
+-- 9 -----------------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS "ERP_CAF_FERIADO_IMPORTAR"(BIGINT, DATE, VARCHAR, INT, VARCHAR);
+CREATE OR REPLACE PROCEDURE "ERP_CAF_FERIADO_IMPORTAR"(
+    IN    "HV_UsuarioID"    BIGINT,
+    IN    "HV_Fecha"        DATE,
+    IN    "HV_Descripcion"  VARCHAR,
+    INOUT "HV_Codigo_Resp"  INT DEFAULT NULL,
+    INOUT "HV_Mensaje"      VARCHAR(250) DEFAULT NULL
+)
+LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_desc VARCHAR(2000); lv_n INT;   -- sin tope de 150 aquí: se recorta abajo
+BEGIN
+    -- V1.0 2026-12-18: el archivo se interpreta en la aplicación; aquí solo se valida y se guarda. Sin duplicar fechas.
+    -- Fecha nueva => origen IMPORTADO. Fecha existente => se actualiza el nombre, se activa y el origen pasa a IMPORTADO.
+    "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_FERIADO_IMPORTAR';
+    BEGIN
+        IF "HV_UsuarioID" IS NULL OR "HV_UsuarioID" < 0 THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Usuario no válido.'; RETURN; END IF;
+        IF "ERP_CAF_FN_TIENE_PERMISO_ALGUNA_SEDE"("HV_UsuarioID", 'LIC_CAF_HORARIO_CONFIG') <> 'Y' THEN
+            "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para configurar los feriados.'; RETURN;
+        END IF;
+        IF "HV_Fecha" IS NULL THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Falta la fecha del feriado.'; RETURN; END IF;
+        IF "HV_Fecha" < DATE '2000-01-01' OR "HV_Fecha" > DATE '2100-12-31' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La fecha del feriado está fuera de rango.'; RETURN; END IF;
+        lv_desc := TRIM(COALESCE("HV_Descripcion", ''));
+        IF LENGTH(lv_desc) = 0 THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Falta el nombre del feriado.'; RETURN; END IF;
+        IF LENGTH(lv_desc) > 150 THEN lv_desc := SUBSTRING(lv_desc FROM 1 FOR 150); END IF;
+        SELECT COUNT(*) INTO lv_n FROM "CAF_Feriado" WHERE "Fecha" = "HV_Fecha";
+        IF lv_n = 0 THEN
+            INSERT INTO "CAF_Feriado" ("Fecha","Descripcion","Origen","Activo","UsuarioID_Create") VALUES ("HV_Fecha", lv_desc, 'IMPORTADO', 'Y', "HV_UsuarioID");
+        ELSE
+            UPDATE "CAF_Feriado" SET "Descripcion" = lv_desc, "Origen" = 'IMPORTADO', "Activo" = 'Y', "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
+             WHERE "Fecha" = "HV_Fecha";
+        END IF;
+        "HV_Codigo_Resp" := 100; "HV_Mensaje" := 'Feriado importado.';
+    EXCEPTION WHEN OTHERS THEN
+        "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_FERIADO_IMPORTAR';
+    END;
+END;
+$$;
+
+-- 10 ----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS "ERP_CAF_HORARIO_CONSULTAR"(BIGINT, TIMESTAMP);
+CREATE OR REPLACE FUNCTION "ERP_CAF_HORARIO_CONSULTAR"("HV_ID_Catalogo_Sede" BIGINT, "HV_Fecha_Hora" TIMESTAMP)
+RETURNS TABLE ("Texto" VARCHAR, "Fuera_Horario" CHAR(1))
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+BEGIN
+    -- V1.0 2026-12-18: no pide licencia (solo informa el horario del día a quien arma la solicitud)
+    RETURN QUERY SELECT "ERP_CAF_HORARIO_DIA"("HV_ID_Catalogo_Sede", CAST("HV_Fecha_Hora" AS DATE)),
+                        "ERP_CAF_FN_ES_FUERA_HORARIO"("HV_ID_Catalogo_Sede", "HV_Fecha_Hora");
 END;
 $$;

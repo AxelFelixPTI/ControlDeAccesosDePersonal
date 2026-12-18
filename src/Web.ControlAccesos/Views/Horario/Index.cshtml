@@ -1,0 +1,46 @@
+@{ ViewData["Titulo"] = "Horario y feriados"; ViewData["Migas"] = "Coordinador"; }
+<div class="stack" id="caf-horario">
+    @Html.AntiForgeryToken()
+    <section class="card">
+        <div class="card-hd">
+            <div>
+                <h3>Horario regular de la sede</h3>
+                <p class="small muted">Es el horario normal de trabajo, por día de la semana. Una solicitud de «Ingreso fuera de horario» solo se acepta si la fecha y la hora caen fuera de este horario, en un día no laborable o en un feriado. El viernes puede terminar más temprano que los demás días.</p>
+            </div>
+            <label class="field" id="hr-sede-caja" hidden><span class="field-l">Sede</span><select id="hr-sede"></select></label>
+        </div>
+        <div class="tw">
+            <table class="tabla" data-sin-paginar data-sin-orden style="min-width:0">
+                <thead><tr><th class="stk">Día</th><th>Laborable</th><th>Desde</th><th>Hasta</th></tr></thead>
+                <tbody id="hr-filas"><tr><td colspan="4" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+        <p class="field-e" id="hr-error"></p>
+        <div class="row-end"><button type="button" class="btn btn-primary" id="hr-guardar">Guardar horario</button></div>
+    </section>
+
+    <section class="card">
+        <div class="card-hd">
+            <div>
+                <h3>Feriados</h3>
+                <p class="small muted">Un feriado cuenta como día fuera de horario. Los de 2026 a 2030 vienen precargados; contrástelos con el calendario oficial. Puede importar un archivo .ics (por ejemplo el calendario «Feriados en Perú» de Google Calendar, exportado), agregar uno a mano o desactivar el que no se aplique.</p>
+            </div>
+            <div class="row-sp">
+                <label class="field"><span class="field-l">Año</span><select id="fe-anio"></select></label>
+                <button type="button" class="btn" id="fe-importar">Importar archivo .ics</button>
+                <button type="button" class="btn btn-primary" id="fe-nuevo">+ Agregar feriado</button>
+                <input type="file" id="fe-archivo" accept=".ics,text/calendar" hidden />
+            </div>
+        </div>
+        <div class="tw">
+            <table class="tabla">
+                <thead><tr><th class="stk">Fecha</th><th>Día</th><th>Nombre</th><th>Origen</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="fe-filas"><tr><td colspan="6" class="vacio">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="~/js/caf.js" asp-append-version="true"></script>
+<script src="~/js/solicitudes/comun.js" asp-append-version="true"></script>
+<script src="~/js/horario/horario.js" asp-append-version="true"></script>
