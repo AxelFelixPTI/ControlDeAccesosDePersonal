@@ -129,11 +129,13 @@ public static class PlantillaCorreo
             ("Tipo de acceso", d.Tipo_Acceso ?? "-"),
             FilaFecha(d, contratista),
             (contratista ? "Empresa contratista" : "Empresa visitante", d.Empresa_Visitante),
-            (contratista ? "Responsable designado del área usuaria" : "Responsable de atención", Responsable(d)),
             FilaMotivo(d, contratista),
             (contratista ? "Área de trabajo" : "Zonas", (d.Zonas_Nombres ?? "-") + (string.IsNullOrWhiteSpace(d.Area_Detalle) ? "" : $" — {d.Area_Detalle}")),
             ("Solicitante", string.IsNullOrWhiteSpace(d.Solicitante_Correo) ? (d.Solicitante_Nombre ?? "-") : $"{d.Solicitante_Nombre} ({d.Solicitante_Correo})"),
         };
+        // F5c: el ingreso fuera de horario no tiene responsable de atención; los demás tipos lo muestran después de la empresa
+        if (d.Tipo_Acceso_Codigo != "INGRESO_FUERA_HORARIO")
+            datos.Insert(5, (contratista ? "Responsable designado del área usuaria" : "Responsable de atención", Responsable(d)));
         if (!vig) { datos.Insert(1, ("Estado", EtiquetaEstado(d.Estado))); datos.Add(("Personas", Resumen(d))); }
         if (contratista && !string.IsNullOrWhiteSpace(d.Contacto_Nombre))
             datos.Add(("Contacto", ContactoEntrega(d)));   // D-286: el correo del contratista es opcional (no deja un « · » colgado)

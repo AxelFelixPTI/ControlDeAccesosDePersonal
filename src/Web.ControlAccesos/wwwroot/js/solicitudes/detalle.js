@@ -48,7 +48,7 @@
         } else {
             filas.push(['Motivo', (s.motivo || '—') + (s.motivoDetalle ? ' — ' + s.motivoDetalle : '')], ['Zonas', s.zonas || '—']);
         }
-        filas.push([s.tipoCodigo === 'CONTRATISTA' ? 'Responsable designado del área usuaria' : 'Responsable de atención', s.responsableFicha ? [s.responsable, s.responsableFicha] : (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
+        if (s.tipoCodigo !== 'INGRESO_FUERA_HORARIO') filas.push([s.tipoCodigo === 'CONTRATISTA' ? 'Responsable designado del área usuaria' : 'Responsable de atención', s.responsableFicha ? [s.responsable, s.responsableFicha] : (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
         if (s.cochera) filas.push(['Cochera', 'Sí · placa ' + (s.placa || '—')]);
         filas.push(['Detalles adicionales', s.observaciones || '—'], ['Correos en copia', s.copias || '—']);
         filas

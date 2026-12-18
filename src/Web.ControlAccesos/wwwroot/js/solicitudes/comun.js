@@ -390,6 +390,7 @@ var SOL = (function () {
             if (!hay) empresaSel.appendChild(el('option', { value: v.empresa, text: v.empresa }));
             empresaSel.value = hay ? hay.texto : v.empresa;
         })();
+        function sinResponsable() { return tipoActual().codigo === 'INGRESO_FUERA_HORARIO'; }
         function esInterno() { var c = tipoActual().codigo; return c === 'INTERNO_VISITANTE' || c === 'INGRESO_FUERA_HORARIO'; }
         // F5c (D-030): el ingreso fuera de horario solo se acepta fuera del horario regular de la sede; se avisa al elegir fecha y hora.
         var avisoHorario = el('p', { class: 'field-h' }), turnoHorario = 0;
@@ -552,7 +553,8 @@ var SOL = (function () {
             if (esInterno()) nodo.appendChild(fila([w('f-m', campo('Empresa a la que pertenece *', empresaSel, 'Trabajador del grupo: elija una de sus empresas.'))]));
             else nodo.appendChild(fila([w('f-l', campo(c ? 'Empresa contratista *' : 'Empresa o procedencia *', el('div', { class: 'sug-wrap' }, [empresa, sugEmpresa])))]));
                         // D-268: el contratista también lo pide siempre (antes iba escondido tras «Indicar responsable»); su nombre es «Responsable designado del área usuaria»
-            nodo.appendChild(fila([w('f-l', el('div', { class: 'field' }, [el('span', { class: 'field-l', text: c ? 'Responsable designado del área usuaria *' : 'Responsable de atención *' }),
+            // F5c: el ingreso fuera de horario no pide responsable de atención
+            if (!sinResponsable()) nodo.appendChild(fila([w('f-l', el('div', { class: 'field' }, [el('span', { class: 'field-l', text: c ? 'Responsable designado del área usuaria *' : 'Responsable de atención *' }),
                 caja, c ? el('span', { class: 'field-h', text: 'Persona del área que recibe el servicio y responde por la visita del contratista.' }) : null]))]));
             if (c) {
                 nodo.appendChild(campo('Actividad(es) a realizar *', actividades));
@@ -579,7 +581,7 @@ var SOL = (function () {
                 tipoId: Number(tipoSel.value) || 0, tipoCodigo: tipoActual().codigo, tipoTexto: tipoActual().texto, sedeId: Number(sedeSel.value) || 0, sedeTexto: sedeActual().texto,
                 fecha: usaDias() ? (selDias.dias()[0] || '') : diasFijos ? v.fecha : fecha.value, hora: usaDias() ? '00:00' : diasFijos ? v.hora : hora.value,
                 dias: usaDias() ? selDias.dias() : [], horaDesde: usaDias() ? selDias.horaDesde() : '', horaHasta: usaDias() ? selDias.horaHasta() : '',
-                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableDetalle: resp.manual ? '' : (resp.detalle || ''), responsableManual: resp.manual ? componerManual(resp) : '',
+                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: sinResponsable() ? 0 : resp.id, responsable: sinResponsable() ? '' : resp.nombre, responsableDetalle: sinResponsable() || resp.manual ? '' : (resp.detalle || ''), responsableManual: !sinResponsable() && resp.manual ? componerManual(resp) : '',
                 motivoId: c ? null : (motivo.value ? Number(motivo.value) : null),
                 motivoDetalle: c ? actividades.value : detalle.value, observaciones: obs.value,
                 zonasIds: sedeActual().zonas.filter(function (z) { return zonasSel[z.id]; }).map(function (z) { return z.id; }), copias: copias.value,
@@ -598,7 +600,8 @@ var SOL = (function () {
             } else if (!d.fecha || !d.hora) return c ? 'Indique la fecha y la hora del servicio.' : 'Indique la fecha y la hora de la visita.';
             if (!usaDias() && !diasFijos && d.fecha < hoy()) return c ? 'La fecha del servicio no puede ser anterior a hoy.' : 'La fecha de la visita no puede ser anterior a hoy.';
             if (!d.empresa.trim()) return c ? 'Indique la empresa contratista.' : esInterno() ? 'Elija la empresa a la que pertenece.' : 'Indique la empresa o procedencia.';
-            if (resp.manual) { if (limpiar(resp.mNombre).length < 3) return 'Escriba el nombre completo del responsable.'; if (!limpiar(resp.cargo) && !limpiar(resp.area)) return 'Indique el cargo o el área del responsable.'; }
+            if (sinResponsable()) { /* sin responsable de atención */ }
+            else if (resp.manual) { if (limpiar(resp.mNombre).length < 3) return 'Escriba el nombre completo del responsable.'; if (!limpiar(resp.cargo) && !limpiar(resp.area)) return 'Indique el cargo o el área del responsable.'; }
             else if (!d.responsableId) return c ? 'Elija al responsable designado del área usuaria.' : 'Elija al responsable de atención.';
             if (c) {
                 if (!d.motivoDetalle.trim()) return 'Describa la(s) actividad(es) a realizar.';

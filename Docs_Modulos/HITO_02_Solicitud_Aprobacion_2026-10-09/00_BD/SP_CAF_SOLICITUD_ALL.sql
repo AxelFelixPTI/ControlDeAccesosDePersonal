@@ -147,6 +147,8 @@ BEGIN
         -- D-227: el responsable de atención es opcional para el contratista (si se indica, se valida)
         -- F5b: responsable de atención = personal activo de ESTA sede (lista) o escrito a mano (sin verificar; Coordinación puede observar o rechazar)
         lv_manual := NULLIF(UPPER(TRIM(COALESCE("HV_Responsable_Manual", ''))), '');
+        -- F5c: el ingreso fuera de horario no tiene responsable de atención (no se pide ni se guarda)
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO' THEN lv_manual := NULL; "HV_ID_Personal_Responsable" := NULL; END IF;
         IF lv_manual IS NOT NULL AND "HV_ID_Personal_Responsable" IS NOT NULL THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
         END IF;
@@ -155,7 +157,7 @@ BEGIN
             IF lv_manual NOT LIKE '_% — _%' THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el nombre completo del responsable de atención y su cargo o área.'; RETURN;
             END IF;
-        ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
+        ELSIF NOT (lv_tcod IN ('CONTRATISTA', 'INGRESO_FUERA_HORARIO') AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR
               JOIN "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" PX ON PX."ID_Personal" = PR."ID_Personal"
              WHERE PR."ID_Personal" = "HV_ID_Personal_Responsable" AND PR."Eliminado" = 'N' AND PX."Activo" = 'Y';
@@ -470,6 +472,8 @@ BEGIN
         -- D-227: el responsable de atención es opcional para el contratista (si se indica, se valida)
         -- F5b: responsable de atención = personal activo de ESTA sede (lista) o escrito a mano (sin verificar; Coordinación puede observar o rechazar)
         lv_manual := NULLIF(UPPER(TRIM(COALESCE("HV_Responsable_Manual", ''))), '');
+        -- F5c: el ingreso fuera de horario no tiene responsable de atención (no se pide ni se guarda)
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO' THEN lv_manual := NULL; "HV_ID_Personal_Responsable" := NULL; END IF;
         IF lv_manual IS NOT NULL AND "HV_ID_Personal_Responsable" IS NOT NULL THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
         END IF;
@@ -478,7 +482,7 @@ BEGIN
             IF lv_manual NOT LIKE '_% — _%' THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el nombre completo del responsable de atención y su cargo o área.'; RETURN;
             END IF;
-        ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
+        ELSIF NOT (lv_tcod IN ('CONTRATISTA', 'INGRESO_FUERA_HORARIO') AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR
               JOIN "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" PX ON PX."ID_Personal" = PR."ID_Personal"
              WHERE PR."ID_Personal" = "HV_ID_Personal_Responsable" AND PR."Eliminado" = 'N' AND PX."Activo" = 'Y';

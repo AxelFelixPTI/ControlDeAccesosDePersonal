@@ -149,6 +149,13 @@ BEGIN
     CALL "ERP_CAF_SOLICITUD_EDITAR_DATOS"(v_id, v_lun + INTERVAL '21 hours', 'TRIANON', v_resp, NULL, v_mot, NULL, NULL, v_zona::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_sol, v_reab, v_cod, v_msg);
     PERFORM pg_temp.chk('Editar fuera de horario: mover a las 21:00 se acepta', '100', v_cod::TEXT, v_msg);
 
+    -- Sin responsable de atención (fuera de horario): no se pide; si llega uno, no se guarda
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t5, NULL, NULL, v_lun + INTERVAL '22 hours', 'TRIANON', v_mot, NULL, NULL, v_zona::TEXT, v_ext::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_sol, v_id, v_codsol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Fuera de horario: se crea sin responsable de atención', '100', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t5, v_resp, NULL, v_lun + INTERVAL '22 hours', 'TRIANON', v_mot, NULL, NULL, v_zona::TEXT, v_ext::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_sol, v_id, v_codsol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Fuera de horario: un responsable que llegue no se guarda', '100|(nulo)', v_cod || '|' || pg_temp.q('SELECT COALESCE("ID_Personal_Responsable"::TEXT, ''(nulo)'') FROM "CAF_Solicitud" WHERE "ID_Solicitud" = ' || v_id), v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t1, NULL, NULL, v_lun + INTERVAL '10 hours', 'EMPRESA X', v_mot, NULL, NULL, v_zona::TEXT, v_ext::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_sol, v_id, v_codsol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Visita externa: sigue exigiendo responsable de atención', '400', v_cod::TEXT, v_msg);
     -- Los demás tipos no se ven afectados por el horario
     CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t1, v_resp, NULL, v_lun + INTERVAL '10 hours', 'EMPRESA X', v_mot, NULL, NULL, v_zona::TEXT, v_ext::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_sol, v_id, v_codsol, v_cod, v_msg);
     PERFORM pg_temp.chk('Visita externa: sigue pudiendo pedirse en horario regular', '100', v_cod::TEXT, v_msg);

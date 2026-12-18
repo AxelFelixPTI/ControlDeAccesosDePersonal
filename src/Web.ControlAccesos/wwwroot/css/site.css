@@ -284,7 +284,8 @@ input.ro,input[readonly]{background:var(--sf2);color:var(--muted)}input.big{min-
 :root[data-theme="dark"]{--tp-bg:#263238;--tp-ac:#B0BEC5;--em-ts-bg:#1F3012;--em-ts-ac:#A5D86A;--em-te-bg:#3A2E0A;--em-te-ac:#F0C64A;--em-pt-bg:#13294A;--em-pt-ac:#8EC0F0;--em-ta-bg:#3F1428;--em-ta-ac:#F09AC0}
 .chip.tp{background:var(--tp-bg);color:var(--tp-ac);border:1px solid var(--tp-ac);margin:2px 4px 2px 0}
 .chip.tp.tp-visita-externa{--tp-bg:#DDF3F0;--tp-ac:#0F766E}.chip.tp.tp-contratista{--tp-bg:#EDE7F6;--tp-ac:#5B3FA0}
-:root[data-theme="dark"] .chip.tp.tp-visita-externa{--tp-bg:#0F3330;--tp-ac:#5EEAD4}:root[data-theme="dark"] .chip.tp.tp-contratista{--tp-bg:#2A1F4A;--tp-ac:#C4B0F5}:root[data-theme="dark"] .chip.tp.tp-proveedor{--tp-bg:#4A2508;--tp-ac:#FFB57A}
+.chip.tp.tp-interno-visitante{--tp-bg:#DCEBFA;--tp-ac:#1E5F9E}.chip.tp.tp-ingreso-fuera-horario{--tp-bg:#FCE4EC;--tp-ac:#AD1457}   /* F5c: azul = personal interno visitante; rosa = fuera de horario */
+:root[data-theme="dark"] .chip.tp.tp-visita-externa{--tp-bg:#0F3330;--tp-ac:#5EEAD4}:root[data-theme="dark"] .chip.tp.tp-contratista{--tp-bg:#2A1F4A;--tp-ac:#C4B0F5}:root[data-theme="dark"] .chip.tp.tp-proveedor{--tp-bg:#4A2508;--tp-ac:#FFB57A}:root[data-theme="dark"] .chip.tp.tp-interno-visitante{--tp-bg:#13294A;--tp-ac:#8EC0F0}:root[data-theme="dark"] .chip.tp.tp-ingreso-fuera-horario{--tp-bg:#4A1530;--tp-ac:#F48FB1}
 .em-ts{--em-bg:var(--em-ts-bg);--em-ac:var(--em-ts-ac)}.em-te{--em-bg:var(--em-te-bg);--em-ac:var(--em-te-ac)}.em-pt{--em-bg:var(--em-pt-bg);--em-ac:var(--em-pt-ac)}.em-ta{--em-bg:var(--em-ta-bg);--em-ac:var(--em-ta-ac)}
 .chips-em{display:inline-flex;gap:4px;flex-wrap:wrap}
 .chip-em{display:inline-block;background:var(--em-bg);color:var(--em-ac);border:1px solid var(--em-ac);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800;letter-spacing:.03em}
