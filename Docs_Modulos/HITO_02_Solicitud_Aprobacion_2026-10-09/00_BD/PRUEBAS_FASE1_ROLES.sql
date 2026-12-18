@@ -39,7 +39,7 @@ BEGIN
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."ERP_CATALOGO_ROL_LICENCIAS_LISTAR"(rol) WHERE "Incluida" = 'Y';
     INSERT INTO pruebas (prueba,esperado,obtenido) VALUES ('Edición: 2 marcadas', '2', v_n::TEXT);
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."ERP_CATALOGO_ROL_LICENCIAS_LISTAR"(0);
-    INSERT INTO pruebas (prueba,esperado,obtenido) VALUES ('Rol nuevo: se ofrecen las 16 licencias finas, ninguna marcada', '16', v_n::TEXT);
+    INSERT INTO pruebas (prueba,esperado,obtenido) VALUES ('Rol nuevo: se ofrecen las 17 licencias finas, ninguna marcada', '17', v_n::TEXT);
     SELECT "Descripcion" INTO v_t FROM "CAF_GOVERNANCE"."ERP_CATALOGO_ROL_LISTAR"() WHERE "ID_Rol" = rol;
     INSERT INTO pruebas (prueba,esperado,obtenido) VALUES ('La descripción guarda «Nombre: detalle»', 'Rol Prueba: Conjunto de prueba', v_t);
 
