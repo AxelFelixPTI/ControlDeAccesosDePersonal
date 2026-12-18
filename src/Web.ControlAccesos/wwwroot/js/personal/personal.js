@@ -57,29 +57,41 @@
         var correo = texto(p && p.correo, 500, 'nombre@grupotrianon.com');
         var chk = el('input', { type: 'checkbox' }); chk.checked = p ? p.activo : true;
         var error = el('p', { class: 'field-e' });
-        // F5a: sedes adicionales (la sede principal es la del trabajador; aquí se marcan las otras donde también trabaja)
+        // F5a: sede principal (la del trabajador) y sedes adicionales donde también trabaja
+        var sedePrin = combo(op.sedes, p ? p.sedeId : (op.sedes[0] && op.sedes[0].id));
         var cajaSedes = el('div', { class: 'stack' }), marcas = [];
-        if (p) {
-            cajaSedes.appendChild(el('span', { class: 'muted small', text: 'Cargando sedes...' }));
-            CAF.pedir(url.sedes + '?id=' + p.id).then(function (r) {
-                cajaSedes.textContent = '';
-                if (!r.success) { cajaSedes.appendChild(el('span', { class: 'field-e', text: r.message || 'No se pudieron cargar las sedes.' })); return; }
-                r.data.disponibles.forEach(function (s) {
-                    var c = el('input', { type: 'checkbox' });
-                    var esPrincipal = s.id === r.data.principalId;
-                    c.checked = esPrincipal || r.data.adicionales.indexOf(s.id) >= 0; c.disabled = esPrincipal;
-                    if (!esPrincipal) marcas.push({ id: s.id, c: c });
-                    cajaSedes.appendChild(el('label', { class: 'chk' }, [c, s.codigo + ' · ' + s.texto + (esPrincipal ? ' (sede principal)' : '')]));
-                });
-                marcas.cargadas = true;
+        marcas.cargadas = false;
+        var prevPrin = null;
+        function sincSedes() {
+            var prin = Number(sedePrin.value);
+            marcas.forEach(function (m) {
+                if (m.id === prin) { m.c.checked = true; m.c.disabled = true; }
+                else { if (m.id === prevPrin) m.c.checked = false; m.c.disabled = !marcas.cargadas; }
             });
-        } else cajaSedes.appendChild(el('span', { class: 'muted small', text: 'Se asigna a la sede principal (VES). Para marcar otras sedes, guarde primero y luego edite.' }));
+            prevPrin = prin;
+        }
+        op.sedes.forEach(function (s) {
+            var c = el('input', { type: 'checkbox' });
+            marcas.push({ id: s.id, c: c });
+            cajaSedes.appendChild(el('label', { class: 'chk' }, [c, s.texto]));
+        });
+        sedePrin.addEventListener('change', sincSedes);
+        sincSedes();
+        if (p) {
+            marcas.forEach(function (m) { m.c.disabled = true; });
+            CAF.pedir(url.sedes + '?id=' + p.id).then(function (r) {
+                if (!r.success) { cajaSedes.appendChild(el('span', { class: 'field-e', text: r.message || 'No se pudieron cargar las sedes.' })); return; }
+                marcas.forEach(function (m) { m.c.checked = r.data.adicionales.indexOf(m.id) >= 0; });
+                marcas.cargadas = true; sincSedes();
+            });
+        } else cajaSedes.appendChild(el('span', { class: 'muted small', text: 'Para marcar sedes adicionales, guarde primero y luego edite.' }));
         var cuerpoForm = el('div', { class: 'stack' }, [
             el('div', { class: 'grid g3' }, [campo('Apellido paterno *', apPat), campo('Apellido materno', apMat), campo('Nombres *', nombres)]),
             el('div', { class: 'grid g3' }, [campo('Tipo de documento', tipoDoc), campo('Número *', doc), campo('Anexo', anexo)]),
             el('div', { class: 'grid g3' }, [campo('Área', area), campo('Cargo', cargo), campo('Empresa', empresa)]),
             campo('Correo', correo),
-            el('div', { class: 'stack' }, [el('span', { class: 'field-l', text: 'Sedes donde trabaja' }), cajaSedes]),
+            el('div', { class: 'grid g3' }, [campo('Sede principal *', sedePrin)]),
+            el('div', { class: 'stack' }, [el('span', { class: 'field-l', text: 'Otras sedes donde también trabaja' }), cajaSedes]),
             el('label', { class: 'chk' }, [chk, 'Activo (se ofrece como responsable de atención)']),
             error
         ]);
@@ -92,7 +104,7 @@
                         method: 'POST', body: {
                             id: p ? p.id : 0, apellidoPaterno: apPat.value, apellidoMaterno: apMat.value, nombres: nombres.value,
                             tipoDocId: Number(tipoDoc.value) || 0, doc: doc.value, anexo: anexo.value, areaId: Number(area.value) || 0,
-                            cargoId: cargo.value ? Number(cargo.value) : null, empresaId: Number(empresa.value) || 0, correo: correo.value, activo: chk.checked
+                            cargoId: cargo.value ? Number(cargo.value) : null, empresaId: Number(empresa.value) || 0, correo: correo.value, sedePrincipalId: Number(sedePrin.value) || 0, activo: chk.checked
                         }
                     }).then(function (r) {
                         if (!r.success) {
@@ -106,7 +118,7 @@
                         }
                         // F5a: si se está editando y las sedes ya cargaron, se guardan las adicionales marcadas
                         if (p && marcas.cargadas) {
-                            var ids = marcas.filter(function (m) { return m.c.checked; }).map(function (m) { return m.id; });
+                            var ids = marcas.filter(function (m) { return m.c.checked && m.id !== Number(sedePrin.value); }).map(function (m) { return m.id; });
                             CAF.pedir(url.sedesGuardar, { method: 'POST', body: { personalId: p.id, sedes: ids } }).then(function (q) {
                                 if (!q.success) CAF.aviso('Datos guardados, pero no se pudieron guardar las sedes: ' + (q.message || ''), 'warn');
                                 terminar();

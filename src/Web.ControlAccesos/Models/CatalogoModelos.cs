@@ -45,6 +45,8 @@ public sealed class PersonalGuardarVM
     public long AreaId { get; set; }
     public long? CargoId { get; set; }
     public long EmpresaId { get; set; }
+    /// <summary>Sede principal del trabajador (F5a). 0 = sin indicar: se usa VES.</summary>
+    public long SedePrincipalId { get; set; }
     public string? Correo { get; set; }
     public bool Activo { get; set; } = true;
 }

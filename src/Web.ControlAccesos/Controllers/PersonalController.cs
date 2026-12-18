@@ -50,7 +50,7 @@ public sealed class PersonalController : Controller
             id = p.ID_Personal, apellidoPaterno = p.Apellido_Paterno, apellidoMaterno = p.Apellido_Materno, nombres = p.Nombres,
             nombreCompleto = p.Nombre_Completo, tipoDocId = p.ID_Tipo_Documento, tipoDoc = p.Tipo_Documento, doc = p.DNI,
             areaId = p.ID_Area, area = p.Area, cargoId = p.ID_Cargo, cargo = p.Cargo, empresaId = p.ID_Empresa,
-            empresa = p.Empresa, correo = p.Email, anexo = p.Anexo, sedes = mapa.TryGetValue(p.ID_Personal, out var sd) ? sd : p.Sede, tieneUsuario = p.Tiene_Usuario == "Y", activo = p.Activo == "Y",
+            empresa = p.Empresa, sedeId = p.ID_Catalogo_Sede, correo = p.Email, anexo = p.Anexo, sedes = mapa.TryGetValue(p.ID_Personal, out var sd) ? sd : p.Sede, tieneUsuario = p.Tiene_Usuario == "Y", activo = p.Activo == "Y",
         });
         return Json(new { success = true, data = filas });
     }
@@ -62,7 +62,8 @@ public sealed class PersonalController : Controller
         var ar = await _areas.ObtenerDropdownAsync(ct);
         var ca = await _cargos.ObtenerDropdownAsync(ct);
         var em = await _empresas.ObtenerDropdownAsync(ct);
-        var falla = new[] { td.Success ? null : td.Message, ar.Success ? null : ar.Message, ca.Success ? null : ca.Message, em.Success ? null : em.Message }.FirstOrDefault(x => x is not null);
+        var se = await _sedes.ObtenerDropdownAsync(ct);
+        var falla = new[] { td.Success ? null : td.Message, ar.Success ? null : ar.Message, ca.Success ? null : ca.Message, em.Success ? null : em.Message, se.Success ? null : se.Message }.FirstOrDefault(x => x is not null);
         if (falla is not null) return Json(new { success = false, message = falla });
         return Json(new
         {
@@ -73,6 +74,7 @@ public sealed class PersonalController : Controller
                 areas = ar.Data!.Select(x => new { id = x.ID_Catalogo, texto = x.Descripcion }),
                 cargos = ca.Data!.Select(x => new { id = x.ID_Catalogo, texto = x.Descripcion }),
                 empresas = em.Data!.Select(x => new { id = x.ID_Catalogo, texto = x.Descripcion }),
+                sedes = se.Data!.Select(x => new { id = x.ID_Catalogo, texto = x.Descripcion }),
             }
         });
     }
@@ -81,7 +83,7 @@ public sealed class PersonalController : Controller
     public async Task<IActionResult> Guardar([FromBody] PersonalGuardarVM m, CancellationToken ct)
     {
         var sedes = await _sedes.ListarAsync(false, ct);
-        var sede = sedes.Success ? sedes.Data!.FirstOrDefault(x => x.Codigo == SedeCodigo)?.ID_Catalogo : null;
+        long? sede = m.SedePrincipalId > 0 ? m.SedePrincipalId : (sedes.Success ? sedes.Data!.FirstOrDefault(x => x.Codigo == SedeCodigo)?.ID_Catalogo : null);
         if (sede is null) return Falla("No se encontró la sede " + SedeCodigo + ".");
 
         var dto = new Dto_Personal
