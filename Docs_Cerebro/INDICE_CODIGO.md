@@ -155,6 +155,11 @@ _HITO_00_01_Base_y_Catalogos_2026-10-09_ · F5a
 - `ERP_CAF_SEDE_CONFIG_GUARDAR` (PROCEDURE)
 - `ERP_CAF_SEDE_CONFIG_LISTAR` (FUNCTION)
 
+## SP_CAF_FUERA_HORARIO_ALL.sql (3)
+- `ERP_CAF_FN_FUERA_HORARIO_VALIDAR(lista)`: vacío si todas las personas son trabajadores activos.
+- `ERP_CAF_FUERA_HORARIO_BUSCAR(texto)`: trabajadores activos de cualquier sede (desde 3 letras).
+- `ERP_CAF_FUERA_HORARIO_REGISTRAR(personal, sede, usuario)`: deja al trabajador como persona; exige la licencia de fuera de horario.
+
 ## SP_CAF_VISITANTE_INTERNO_ALL.sql (4)
 _HITO_00_01_Base_y_Catalogos_2026-10-09_ · F5b
 - `ERP_CAF_FN_VISITANTE_INTERNO_VALIDAR` (FUNCTION)
