@@ -2,6 +2,8 @@
 
 Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro/WORKING_CONTEXT.md` (alcance de F5 y receta para retomar en otra PC).
 
+**F5d hecha (D-032) y F5e en diseño (2026-12-18):** lo siguiente es **F5e, equipos y herramientas**. El diseño completo, los formatos de papel (G-FSCA-009 y G-FSCA-010), la búsqueda con inventario HANA y las fases están en `Docs_Documentacion/DISENO_F5E_EQUIPOS_Y_HERRAMIENTAS.md`; mockups en `Docs_Documentacion/mockups_F5e/`. Falta el visto bueno del usuario a los mockups; luego se empieza por la BD (script `11_`).
+
 1. **Publicar lo hecho** (lo hace el usuario o lo confirma): `git push -u origin Develop`. Hoy `Develop` solo existe en local.
 2. **F5a hecha en local (2026-12-18, sin commit de push):** sede de pertenencia, modo por sede y origen del registro; falta probarla en navegador. **F5b hecha (2026-12-18):** interno visitante con búsqueda por sede; falta recorrer aprobación y portería con ese tipo. **F5c hecha (2026-12-18):** ingreso fuera de horario (D-029, script `08_`); falta recorrer aprobación y portería con ese tipo. **Antes de F5d, completar el horario de F5c (D-030):** pasos 1 a 3 hechos (script `09_`, rutinas y validación, pantalla del coordinador con importación `.ics`); falta el cierre (4: ayuda de la pantalla y revisión). Luego **F5d** (cierre forzado 23:59, sin afectar al fuera de horario). El registro diario de personal (F5g) va al final y puede descartarse (D-025).
    Plan original de F5 (ya con F5a): (la validación del recorrido ya está hecha: decisiones D-012 a D-022). Proponer el plan al usuario antes de tocar código; sugerido por pasos, cada uno con su suite en verde:

@@ -50,3 +50,7 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 - El catálogo de zonas del formulario aún ofrece zonas de mercadería («Esclusa vehicular», almacenes, «Corte Cu (planta)») y «Oficinas administrativas» está duplicada. Se conserva como dato de prueba: el usuario actualizará los catálogos cuando todo funcione.
 - El nombre del usuario demo se muestra distinto según la pantalla («Sergio Solicitante» en la cabecera, «Solicitante Uno, Sergio» en el detalle): solo datos demo.
 - Ítems de checklist heredados sin tipo (ver §4) no aparecen en portería: el checklist de ingreso y salida muestra solo los de personas.
+
+## F5e · Equipos y herramientas (2026-12-18)
+
+Solo diseño y mockups; **sin código ni SQL todavía**. Ver `Docs_Documentacion/DISENO_F5E_EQUIPOS_Y_HERRAMIENTAS.md` (reglas, búsqueda con caché propia e inventario HANA, espejo ficticio, fases) y `Docs_Documentacion/mockups_F5e/`.
