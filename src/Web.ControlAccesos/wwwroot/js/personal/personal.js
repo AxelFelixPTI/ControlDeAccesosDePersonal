@@ -16,13 +16,14 @@
             return (!area || String(p.areaId) === area) && (!q || norm(p.nombreCompleto + ' ' + p.doc + ' ' + (p.cargo || '')).indexOf(q) >= 0);
         });
         cuerpo.textContent = '';
-        if (!vistas.length) { cuerpo.appendChild(el('tr', {}, [el('td', { colspan: '8', class: 'vacio', text: filas.length ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay personal registrado.' })])); return; }
+        if (!vistas.length) { cuerpo.appendChild(el('tr', {}, [el('td', { colspan: '9', class: 'vacio', text: filas.length ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay personal registrado.' })])); return; }
         vistas.forEach(function (p) {
             cuerpo.appendChild(el('tr', { class: p.activo ? '' : 'off' }, [
                 el('td', { class: 'stk', text: p.nombreCompleto }),
                 el('td', { class: 'mono', text: (p.tipoDoc ? p.tipoDoc + ' ' : '') + p.doc }),
                 el('td', { text: p.area || '' }),
                 el('td', { text: p.cargo || '' }),
+                el('td', {}, [el('span', { class: 'chip', text: p.sedes || '' })]),
                 el('td', { text: p.anexo || '' }),
                 el('td', { text: p.tieneUsuario ? 'Sí' : 'No' }),
                 el('td', {}, [el('span', { class: 'chip ' + (p.activo ? 'c-ok' : 'c-can'), text: p.activo ? 'Activo' : 'Inactivo' })]),

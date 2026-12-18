@@ -43,12 +43,14 @@ public sealed class PersonalController : Controller
     {
         var r = await _personal.ListarAsync(ct: ct);
         if (!r.Success) return Json(new { success = false, message = r.Message });
+        var sedes = await _sedeControl.SedesResumenAsync(ct);
+        var mapa = sedes.Success ? sedes.Data!.ToDictionary(x => x.ID_Personal, x => x.Sedes) : new Dictionary<long, string>();
         var filas = r.Data!.Select(p => new
         {
             id = p.ID_Personal, apellidoPaterno = p.Apellido_Paterno, apellidoMaterno = p.Apellido_Materno, nombres = p.Nombres,
             nombreCompleto = p.Nombre_Completo, tipoDocId = p.ID_Tipo_Documento, tipoDoc = p.Tipo_Documento, doc = p.DNI,
             areaId = p.ID_Area, area = p.Area, cargoId = p.ID_Cargo, cargo = p.Cargo, empresaId = p.ID_Empresa,
-            empresa = p.Empresa, correo = p.Email, anexo = p.Anexo, tieneUsuario = p.Tiene_Usuario == "Y", activo = p.Activo == "Y",
+            empresa = p.Empresa, correo = p.Email, anexo = p.Anexo, sedes = mapa.TryGetValue(p.ID_Personal, out var sd) ? sd : p.Sede, tieneUsuario = p.Tiene_Usuario == "Y", activo = p.Activo == "Y",
         });
         return Json(new { success = true, data = filas });
     }

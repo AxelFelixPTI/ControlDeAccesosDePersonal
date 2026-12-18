@@ -72,6 +72,11 @@ BEGIN
     CALL "ERP_CAF_PERSONAL_SEDES_ASIGNAR"(v_per, v_mag::TEXT, -1, v_cod, v_msg);
     PERFORM pg_temp.chk('Asignar: usuario no válido', '400', v_cod::TEXT, v_msg);
 
+    -- ---------- RESUMEN DE SEDES (lista de Personal)
+    PERFORM pg_temp.chk('Resumen: con adicional, la principal va primero', 'VES + MAG', pg_temp.q('SELECT "Sedes" FROM "ERP_CAF_PERSONAL_SEDES_RESUMEN"() WHERE "ID_Personal" = ' || v_per));
+    CALL "ERP_CAF_PERSONAL_SEDES_ASIGNAR"(v_per, '', 0, v_cod, v_msg);
+    PERFORM pg_temp.chk('Resumen: sin adicionales solo la principal', 'VES', pg_temp.q('SELECT "Sedes" FROM "ERP_CAF_PERSONAL_SEDES_RESUMEN"() WHERE "ID_Personal" = ' || v_per));
+
     -- ---------- ORIGEN DEL REGISTRO
     PERFORM pg_temp.chk('Origen: la columna existe y por defecto es MANUAL', 'MANUAL', pg_temp.q('SELECT REPLACE(SPLIT_PART(column_default, ''::'', 1), '''''''', '''') FROM information_schema.columns WHERE table_schema = ''TRIANONSATELITAL_CAF_PRODD'' AND table_name = ''CAF_Registro_Acceso'' AND column_name = ''Origen_Registro'''));
     PERFORM pg_temp.chk('Origen: no admite nulos', 'NO', pg_temp.q('SELECT is_nullable FROM information_schema.columns WHERE table_schema = ''TRIANONSATELITAL_CAF_PRODD'' AND table_name = ''CAF_Registro_Acceso'' AND column_name = ''Origen_Registro'''));

@@ -71,4 +71,15 @@ public sealed class Repo_SedeControl : RepoHelpers, IRepo_SedeControl
     public Task<ResultSp<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default)
         => _exec.EjecutarEscrituraConIdAsync(Conn, "ERP_CAF_VISITANTE_INTERNO_REGISTRAR", "HV_ID_Persona_Externa",
             p => { AddLongReq(p, "HV_ID_Personal", idPersonal); AddLongReq(p, "HV_ID_Catalogo_Sede", idSede); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public async Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var lista = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_PERSONAL_SEDES_RESUMEN", _ => { },
+                rd => new Dto_PersonalSedesResumen { ID_Personal = RdLong(rd, "ID_Personal"), Sedes = RdStr(rd, "Sedes") }, ct);
+            return Result<List<Dto_PersonalSedesResumen>>.Ok(lista);
+        }
+        catch (Exception) { return Result<List<Dto_PersonalSedesResumen>>.Fail(MensajesError.Inesperado); }
+    }
 }

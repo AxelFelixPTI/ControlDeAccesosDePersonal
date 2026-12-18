@@ -12,4 +12,6 @@ public interface IRepo_SedeControl
     // F5b: personal interno visitante
     Task<Result<List<Dto_VisitanteInterno>>> VisitanteInternoBuscarAsync(long idSede, string texto, CancellationToken ct = default);
     Task<ResultSp<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default);
+
+    Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default);
 }

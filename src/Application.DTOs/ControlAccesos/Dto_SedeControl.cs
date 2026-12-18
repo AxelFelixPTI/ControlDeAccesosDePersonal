@@ -30,3 +30,10 @@ public sealed class Dto_VisitanteInterno
     public string Empresa { get; set; } = string.Empty;
     public string Sedes { get; set; } = string.Empty;
 }
+
+/// <summary>Sedes de un trabajador en una línea («MAG» o «MAG + VES», la principal primero).</summary>
+public sealed class Dto_PersonalSedesResumen
+{
+    public long ID_Personal { get; set; }
+    public string Sedes { get; set; } = string.Empty;
+}

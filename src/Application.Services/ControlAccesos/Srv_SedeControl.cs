@@ -61,4 +61,10 @@ public sealed class Srv_SedeControl : ISrv_SedeControl
         }
         catch (Exception ex) { _logger.LogError(ex, "VISITANTE_INTERNO_REGISTRAR Personal={P} ERROR", idPersonal); return Result<long>.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default)
+    {
+        try { return await _repo.SedesResumenAsync(ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "PERSONAL_SEDES_RESUMEN ERROR"); return Result<List<Dto_PersonalSedesResumen>>.Fail(MensajesError.Inesperado); }
+    }
 }

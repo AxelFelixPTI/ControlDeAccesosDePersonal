@@ -155,3 +155,22 @@ BEGIN
     RETURN CASE WHEN lv_n > 0 THEN 'Y' ELSE 'N' END;
 END;
 $$;
+
+-- 6 ---------------------------------------------------------------------------
+-- Sedes de todos los trabajadores en una línea («MAG» o «MAG + VES»; la principal primero), para la lista de Personal.
+DROP FUNCTION IF EXISTS "ERP_CAF_PERSONAL_SEDES_RESUMEN"();
+CREATE OR REPLACE FUNCTION "ERP_CAF_PERSONAL_SEDES_RESUMEN"()
+RETURNS TABLE ("ID_Personal" BIGINT, "Sedes" VARCHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+#variable_conflict use_column
+BEGIN
+    -- V1.0 2026-12-18
+    RETURN QUERY
+    SELECT X."ID_Personal",
+           CAST((SELECT STRING_AGG(S."Codigo", ' + ' ORDER BY (S."ID_Catalogo_Sede" <> X."ID_Catalogo_Sede"), S."Codigo")
+                   FROM "CAF_GOVERNANCE"."Catalogo_Sede" S
+                  WHERE S."ID_Catalogo_Sede" = X."ID_Catalogo_Sede"
+                     OR S."ID_Catalogo_Sede" IN (SELECT AD."ID_Catalogo_Sede" FROM "CAF_Personal_Sede_Adicional" AD WHERE AD."ID_Personal" = X."ID_Personal" AND AD."Eliminado" = 'N')) AS VARCHAR)
+      FROM "CAF_Personal_Extension" X;
+END;
+$$;
