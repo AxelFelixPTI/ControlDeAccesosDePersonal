@@ -39,10 +39,13 @@ SET search_path TO "TRIANONSATELITAL_CAF_PRODD";
 -- Mudanza a «solo personas»: se retiran los parámetros de proveedor/despacho (empresa destino, RUC, dirección, marca, licencia, conductor principal).
 DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_CREAR"(BIGINT, BIGINT, BIGINT, TIMESTAMP, VARCHAR, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, CHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, BIGINT, VARCHAR, INT, VARCHAR);
 DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_CREAR"(BIGINT, BIGINT, BIGINT, TIMESTAMP, VARCHAR, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, CHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, BIGINT, BIGINT, VARCHAR, INT, VARCHAR);
+-- F5b: se agrega HV_Responsable_Manual (firma anterior)
+DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_CREAR"(bigint, bigint, bigint, timestamp without time zone, character varying, bigint, character varying, character varying, character varying, character varying, character varying, bigint, character, character varying, character varying, character varying, character varying, character varying, bigint, bigint, character varying, integer, character varying);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_SOLICITUD_CREAR"(
     IN    "HV_ID_Catalogo_Sede"         BIGINT,
     IN    "HV_ID_Catalogo_Tipo_Acceso"  BIGINT,
     IN    "HV_ID_Personal_Responsable"  BIGINT,
+    IN    "HV_Responsable_Manual"       VARCHAR(300),
     IN    "HV_Fecha_Hora_Prevista"      TIMESTAMP,
     IN    "HV_Empresa_Visitante"        VARCHAR(500),
     IN    "HV_ID_Catalogo_Motivo_Visita" BIGINT,
@@ -67,6 +70,7 @@ CREATE OR REPLACE PROCEDURE "ERP_CAF_SOLICITUD_CREAR"(
 LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_n       INT := 0;
+    lv_manual  VARCHAR(300);
     lv_otro    CHAR(1);
     lv_disp    CHAR(1);
     lv_req     CHAR(1);
@@ -131,12 +135,24 @@ BEGIN
             "HV_Mensaje" := CASE WHEN lv_tcod = 'CONTRATISTA' THEN 'La empresa contratista es obligatoria.' ELSE 'La empresa o procedencia es obligatoria.' END; RETURN;
         END IF;
         -- D-227: el responsable de atención es opcional para el contratista (si se indica, se valida)
-        IF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
+        -- F5b: responsable de atención = personal activo de ESTA sede (lista) o escrito a mano (sin verificar; Coordinación puede observar o rechazar)
+        lv_manual := NULLIF(UPPER(TRIM(COALESCE("HV_Responsable_Manual", ''))), '');
+        IF lv_manual IS NOT NULL AND "HV_ID_Personal_Responsable" IS NOT NULL THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
+        END IF;
+        IF lv_manual IS NOT NULL THEN
+            IF LENGTH(lv_manual) < 5 THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Escriba el nombre completo del responsable de atención y su cargo o área.'; RETURN;
+            END IF;
+        ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR
               JOIN "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" PX ON PX."ID_Personal" = PR."ID_Personal"
              WHERE PR."ID_Personal" = "HV_ID_Personal_Responsable" AND PR."Eliminado" = 'N' AND PX."Activo" = 'Y';
             IF lv_n = 0 THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El responsable de atención no existe o está inactivo.'; RETURN;
+            END IF;
+            IF "ERP_CAF_FN_PERSONAL_PERTENECE_SEDE"("HV_ID_Personal_Responsable", "HV_ID_Catalogo_Sede") <> 'Y' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El responsable de atención debe pertenecer a la sede de la visita. Si no figura en la lista, escríbalo a mano.'; RETURN;
             END IF;
         END IF;
 
@@ -225,11 +241,11 @@ BEGIN
 
         lv_detalle := CASE WHEN lv_tcod = 'CONTRATISTA' THEN TRIM("HV_Motivo_Detalle") WHEN lv_otro = 'Y' THEN UPPER(TRIM("HV_Motivo_Detalle")) ELSE NULL END;   -- D-286
 
-        INSERT INTO "CAF_Solicitud" ("ID_Catalogo_Sede","ID_Catalogo_Tipo_Acceso","ID_Usuario_Solicitante","ID_Personal_Responsable",
+        INSERT INTO "CAF_Solicitud" ("ID_Catalogo_Sede","ID_Catalogo_Tipo_Acceso","ID_Usuario_Solicitante","ID_Personal_Responsable","Responsable_Manual",
                                      "Fecha_Hora_Prevista","Empresa_Visitante","ID_Catalogo_Motivo_Visita","Motivo_Detalle","Observaciones",
                                      "Exige_SCTR","Exige_EPP","Estado","Version","Fecha_Envio","ID_Solicitud_Origen",
                                      "Requiere_Cochera","Placa_Vehiculo","Area_Detalle","Contacto_Nombre","Contacto_Telefonos","Contacto_Correos","UsuarioID_Create")
-        VALUES ("HV_ID_Catalogo_Sede", "HV_ID_Catalogo_Tipo_Acceso", "HV_UsuarioID", "HV_ID_Personal_Responsable",
+        VALUES ("HV_ID_Catalogo_Sede", "HV_ID_Catalogo_Tipo_Acceso", "HV_UsuarioID", "HV_ID_Personal_Responsable", lv_manual,
                 "HV_Fecha_Hora_Prevista", UPPER(TRIM("HV_Empresa_Visitante")), lv_motid, lv_detalle, NULLIF(TRIM("HV_Observaciones"), ''),
                 lv_sctr, lv_epp, 'PENDIENTE', 1, CURRENT_TIMESTAMP, "HV_ID_Solicitud_Origen",
                 lv_coch, lv_placa, NULLIF(UPPER(TRIM("HV_Area_Detalle")), ''),
@@ -302,11 +318,14 @@ $$;
 -- -----------------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_EDITAR_DATOS"(BIGINT, TIMESTAMP, VARCHAR, BIGINT, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, CHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, CHAR, INT, VARCHAR);
 DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_EDITAR_DATOS"(BIGINT, TIMESTAMP, VARCHAR, BIGINT, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, CHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, CHAR, INT, VARCHAR);
+-- F5b: se agrega HV_Responsable_Manual (firma anterior)
+DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_EDITAR_DATOS"(bigint, timestamp without time zone, character varying, bigint, bigint, character varying, character varying, character varying, character varying, character, character varying, character varying, character varying, character varying, character varying, bigint, character, integer, character varying);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_SOLICITUD_EDITAR_DATOS"(
     IN    "HV_ID_Solicitud"             BIGINT,
     IN    "HV_Fecha_Hora_Prevista"      TIMESTAMP,
     IN    "HV_Empresa_Visitante"        VARCHAR(500),
     IN    "HV_ID_Personal_Responsable"  BIGINT,
+    IN    "HV_Responsable_Manual"       VARCHAR(300),
     IN    "HV_ID_Catalogo_Motivo_Visita" BIGINT,
     IN    "HV_Motivo_Detalle"           VARCHAR(500),
     IN    "HV_Observaciones"            VARCHAR(2000),
@@ -326,6 +345,8 @@ CREATE OR REPLACE PROCEDURE "ERP_CAF_SOLICITUD_EDITAR_DATOS"(
 LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_n        INT := 0;
+    lv_manual   VARCHAR(300);
+    lv_manual_old VARCHAR(300);
     lv_n2       INT := 0;
     lv_sede     BIGINT;
     lv_tipo     BIGINT;
@@ -428,12 +449,24 @@ BEGIN
             "HV_Mensaje" := CASE WHEN lv_tcod = 'CONTRATISTA' THEN 'La empresa contratista es obligatoria.' ELSE 'La empresa o procedencia es obligatoria.' END; RETURN;
         END IF;
         -- D-227: el responsable de atención es opcional para el contratista (si se indica, se valida)
-        IF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
+        -- F5b: responsable de atención = personal activo de ESTA sede (lista) o escrito a mano (sin verificar; Coordinación puede observar o rechazar)
+        lv_manual := NULLIF(UPPER(TRIM(COALESCE("HV_Responsable_Manual", ''))), '');
+        IF lv_manual IS NOT NULL AND "HV_ID_Personal_Responsable" IS NOT NULL THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
+        END IF;
+        IF lv_manual IS NOT NULL THEN
+            IF LENGTH(lv_manual) < 5 THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Escriba el nombre completo del responsable de atención y su cargo o área.'; RETURN;
+            END IF;
+        ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR
               JOIN "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" PX ON PX."ID_Personal" = PR."ID_Personal"
              WHERE PR."ID_Personal" = "HV_ID_Personal_Responsable" AND PR."Eliminado" = 'N' AND PX."Activo" = 'Y';
             IF lv_n = 0 THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El responsable de atención no existe o está inactivo.'; RETURN;
+            END IF;
+            IF "HV_ID_Personal_Responsable" IS DISTINCT FROM lv_resp_old AND "ERP_CAF_FN_PERSONAL_PERTENECE_SEDE"("HV_ID_Personal_Responsable", lv_sede) <> 'Y' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El responsable de atención debe pertenecer a la sede de la visita. Si no figura en la lista, escríbalo a mano.'; RETURN;
             END IF;
         END IF;
         -- El tipo de ingreso no se cambia al editar; el motivo del contratista es fijo
@@ -505,7 +538,8 @@ BEGIN
         IF lv_n > 0 OR lv_n2 > 0 THEN
             lv_cambia := 'Y'; lv_desc := lv_desc || 'Zonas modificadas. ';
         END IF;
-        IF "HV_ID_Personal_Responsable" IS DISTINCT FROM lv_resp_old THEN
+        SELECT "Responsable_Manual" INTO lv_manual_old FROM "CAF_Solicitud" WHERE "ID_Solicitud" = "HV_ID_Solicitud";
+        IF "HV_ID_Personal_Responsable" IS DISTINCT FROM lv_resp_old OR lv_manual IS DISTINCT FROM lv_manual_old THEN
             lv_desc := lv_desc || 'Responsable de atención cambiado. ';
         END IF;
         -- Cochera, placa, detalle del área y contacto: se registran pero no obligan a volver a aprobar
@@ -541,7 +575,7 @@ BEGIN
 
         UPDATE "CAF_Solicitud"
            SET "Fecha_Hora_Prevista" = "HV_Fecha_Hora_Prevista", "Empresa_Visitante" = UPPER(TRIM("HV_Empresa_Visitante")),
-               "ID_Personal_Responsable" = "HV_ID_Personal_Responsable", "ID_Catalogo_Motivo_Visita" = lv_motid,
+               "ID_Personal_Responsable" = "HV_ID_Personal_Responsable", "Responsable_Manual" = lv_manual, "ID_Catalogo_Motivo_Visita" = lv_motid,
                "Motivo_Detalle" = lv_detalle, "Observaciones" = NULLIF(TRIM("HV_Observaciones"), ''),
                "Exige_SCTR" = lv_sctr, "Exige_EPP" = lv_epp,
                "Requiere_Cochera" = lv_coch, "Placa_Vehiculo" = lv_placa,

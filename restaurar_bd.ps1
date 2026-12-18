@@ -190,4 +190,4 @@ $sqlRes = "SELECT n.nspname || ': ' || (SELECT count(*) FROM information_schema.
 Write-Host "`n== Resultado ==" -ForegroundColor Green
 Write-Host (Invoke-Sql $Database $sqlRes)
 Write-Host ("Base '{0}' lista en {1:N0} s." -f $Database, ((Get-Date) - $t0).TotalSeconds) -ForegroundColor Green
-Write-Host "Esperado (F5a): 49 tablas; pruebas en OK: HITO0 61/61, HITO1 143/143, CORREO_ALIAS 48/48 (REENVIO), PERMISOS 45/45, ROLES 30/30, PERSONAS 409/409, HITO2_LECTURA 215/215, HITO2_VENCIDA 94/94, HITO3 ESCRITURA 140 y LECTURA 100, HITO4 ESCRITURA 151 y LECTURA 115, SEDE_CONTROL 32, VISITANTE_INTERNO 25."
+Write-Host "Esperado (F5a): 49 tablas; pruebas en OK: HITO0 61/61, HITO1 143/143, CORREO_ALIAS 48/48 (REENVIO), PERMISOS 45/45, ROLES 30/30, PERSONAS 409/409, HITO2_LECTURA 215/215, HITO2_VENCIDA 94/94, HITO3 ESCRITURA 140 y LECTURA 100, HITO4 ESCRITURA 151 y LECTURA 115, SEDE_CONTROL 32, VISITANTE_INTERNO 30."

@@ -77,9 +77,12 @@ $$;
 --    El responsable de atención es OPCIONAL para el contratista. Todo lo demás lo valida ERP_CAF_SOLICITUD_CREAR.
 --    400 validación | 101 sin permiso (lo decide CREAR) | 500 error. Todo o nada.
 -- -----------------------------------------------------------------------------
+-- F5b: se agrega HV_Responsable_Manual (firma anterior)
+DROP PROCEDURE IF EXISTS "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(bigint, bigint, character varying, character varying, character varying, character varying, character varying, character varying, bigint, character, character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, bigint, bigint, character varying, integer, character varying);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(
     IN    "HV_ID_Catalogo_Sede"         BIGINT,
     IN    "HV_ID_Personal_Responsable"  BIGINT,
+    IN    "HV_Responsable_Manual"       VARCHAR(300),
     IN    "HV_Empresa_Visitante"        VARCHAR(500),
     IN    "HV_Motivo_Detalle"           VARCHAR(500),
     IN    "HV_Observaciones"            VARCHAR(2000),
@@ -168,7 +171,7 @@ BEGIN
         END LOOP;
         lv_prev := CAST(lv_min AS TIMESTAMP) + COALESCE(CAST(lv_desde AS INTERVAL), INTERVAL '0 hours');
 
-        CALL "ERP_CAF_SOLICITUD_CREAR"("HV_ID_Catalogo_Sede", lv_tipo, "HV_ID_Personal_Responsable", lv_prev, "HV_Empresa_Visitante", NULL,
+        CALL "ERP_CAF_SOLICITUD_CREAR"("HV_ID_Catalogo_Sede", lv_tipo, "HV_ID_Personal_Responsable", "HV_Responsable_Manual", lv_prev, "HV_Empresa_Visitante", NULL,
                                        "HV_Motivo_Detalle", "HV_Observaciones", "HV_IDs_Zona", "HV_IDs_Persona_Externa", "HV_Copias",
                                        "HV_ID_Solicitud_Origen", "HV_Requiere_Cochera", "HV_Placa_Vehiculo", "HV_Area_Detalle",
                                        "HV_Contacto_Nombre", "HV_Contacto_Telefonos", "HV_Contacto_Correos",

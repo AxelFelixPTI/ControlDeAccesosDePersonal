@@ -52,6 +52,12 @@ public sealed class Srv_SedeControl : ISrv_SedeControl
         catch (Exception ex) { _logger.LogError(ex, "VISITANTE_INTERNO_BUSCAR Sede={Sede} ERROR", idSede); return Result<List<Dto_VisitanteInterno>>.Fail(MensajesError.Inesperado); }
     }
 
+    public async Task<Result<List<Dto_VisitanteInterno>>> ResponsableBuscarAsync(long idSede, string? texto, CancellationToken ct = default)
+    {
+        try { return await _repo.ResponsableBuscarAsync(idSede, (texto ?? string.Empty).Trim(), ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "RESPONSABLE_BUSCAR Sede={Sede} ERROR", idSede); return Result<List<Dto_VisitanteInterno>>.Fail(MensajesError.Inesperado); }
+    }
+
     public async Task<Result<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default)
     {
         try

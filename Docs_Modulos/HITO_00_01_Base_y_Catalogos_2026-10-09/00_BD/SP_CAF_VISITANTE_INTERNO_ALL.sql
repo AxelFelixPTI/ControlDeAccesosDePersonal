@@ -118,3 +118,38 @@ BEGIN
     END;
 END;
 $$;
+
+-- 4 ---------------------------------------------------------------------------
+-- Buscador del responsable de atención (D-028): personal ACTIVO que pertenece a la sede visitada (principal o adicional), desde 2 letras.
+DROP FUNCTION IF EXISTS "ERP_CAF_RESPONSABLE_BUSCAR"(BIGINT, VARCHAR);
+CREATE OR REPLACE FUNCTION "ERP_CAF_RESPONSABLE_BUSCAR"("HV_ID_Catalogo_Sede" BIGINT, "HV_Texto" VARCHAR)
+RETURNS TABLE ("ID_Personal" BIGINT, "Documento" VARCHAR, "Nombre_Completo" VARCHAR, "Area" VARCHAR, "Cargo" VARCHAR, "Empresa" VARCHAR, "Sedes" VARCHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+#variable_conflict use_column
+DECLARE
+    lv_q VARCHAR(200);
+BEGIN
+    -- V1.0 2026-12-18
+    lv_q := UPPER(TRIM(COALESCE("HV_Texto", '')));
+    IF LENGTH(lv_q) < 2 THEN RETURN; END IF;
+    RETURN QUERY
+    SELECT P."ID_Personal", CAST(P."DNI" AS VARCHAR),
+           CAST(P."Apellido_Paterno" || COALESCE(' ' || P."Apellido_Materno", '') || ', ' || P."Nombres" AS VARCHAR),
+           CAST(A."Descripcion" AS VARCHAR), CAST(COALESCE(CG."Descripcion", '') AS VARCHAR), CAST(E."Descripcion" AS VARCHAR),
+           CAST((SELECT STRING_AGG(S."Codigo", ' + ' ORDER BY (S."ID_Catalogo_Sede" <> X."ID_Catalogo_Sede"), S."Codigo")
+                   FROM "CAF_GOVERNANCE"."Catalogo_Sede" S
+                  WHERE S."ID_Catalogo_Sede" = X."ID_Catalogo_Sede"
+                     OR S."ID_Catalogo_Sede" IN (SELECT AD."ID_Catalogo_Sede" FROM "CAF_Personal_Sede_Adicional" AD WHERE AD."ID_Personal" = P."ID_Personal" AND AD."Eliminado" = 'N')) AS VARCHAR)
+      FROM "CAF_GOVERNANCE"."Personal" P
+      JOIN "CAF_Personal_Extension" X ON X."ID_Personal" = P."ID_Personal" AND X."Activo" = 'Y'
+      JOIN "CAF_GOVERNANCE"."Catalogo_Area" A ON A."ID_Area" = P."ID_Area"
+      JOIN "CAF_GOVERNANCE"."Catalogo_Empresa_Grupo" E ON E."ID_Empresa" = P."ID_Empresa"
+      LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Cargo" CG ON CG."ID_Cargo" = P."ID_Cargo"
+     WHERE P."Eliminado" = 'N'
+       AND "ERP_CAF_FN_PERSONAL_PERTENECE_SEDE"(P."ID_Personal", "HV_ID_Catalogo_Sede") = 'Y'
+       AND (UPPER(P."Apellido_Paterno" || ' ' || COALESCE(P."Apellido_Materno", '') || ' ' || P."Nombres") LIKE '%' || lv_q || '%'
+            OR UPPER(P."DNI") LIKE '%' || lv_q || '%')
+     ORDER BY P."Apellido_Paterno", P."Apellido_Materno", P."Nombres"
+     LIMIT 8;
+END;
+$$;

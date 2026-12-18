@@ -90,6 +90,8 @@ public sealed class SolicitudGuardarVM
     private string? _empresa;
     public string? Empresa { get => _empresa; set => _empresa = Mayus.De(value); }
     public long ResponsableId { get; set; }
+    /// <summary>F5b: responsable escrito a mano (personal aún no registrado); excluye a ResponsableId.</summary>
+    public string? ResponsableManual { get; set; }
     public long? MotivoId { get; set; }
     public string? MotivoDetalle { get; set; }
     public string? Observaciones { get; set; }

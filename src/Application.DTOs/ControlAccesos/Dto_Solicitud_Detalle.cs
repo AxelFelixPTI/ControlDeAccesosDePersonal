@@ -28,6 +28,8 @@ public sealed class Dto_Solicitud_Detalle
     public string? Responsable_Nombre { get; set; }
     public string? Responsable_Correo { get; set; }
     public string? Responsable_Area { get; set; }
+    /// <summary>F5b: texto del responsable escrito a mano (sin verificar); nulo si se eligió de la lista.</summary>
+    public string? Responsable_Manual { get; set; }
     public long? ID_Catalogo_Motivo_Visita { get; set; }
     public string? Motivo { get; set; }
     public string? Motivo_Detalle { get; set; }

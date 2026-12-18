@@ -90,7 +90,7 @@
         if (c) filas.push(['Actividad(es)', v.motivoDetalle], ['Área de trabajo', zonas + (v.areaDetalle ? ' — ' + v.areaDetalle : '')],
             ['Contacto', v.contactoNombre + ' · ' + v.contactoTelefonos], ['Correos de contacto', v.contactoCorreos || '—']);
         else filas.push(['Motivo', motivo + (v.motivoDetalle ? ' — ' + v.motivoDetalle : '')], ['Zonas', zonas]);
-        if (v.responsable || !c) filas.push([c ? 'Responsable designado del área usuaria' : 'Responsable de atención', v.responsable]);
+        if (v.responsable || !c) filas.push([c ? 'Responsable designado del área usuaria' : 'Responsable de atención', v.responsable + (v.responsableManual ? ' (escrito a mano, sin verificar)' : '')]);
         if (v.cochera) filas.push(['Cochera', 'Sí · placa ' + v.placa]);
         filas.push(['Detalles adicionales', v.observaciones || '—'], ['Correos en copia', v.copias || '—']);
         filas.filter(Boolean)
@@ -155,7 +155,7 @@
         CAF.pedir(d.urlDatos + '?id=' + origen).then(function (r) {
             var s = r.success ? r.data : {};
             formDatos = SOL.formDatos(op, d.urlResponsables, {
-                empresa: s.empresa, responsableId: s.responsableId, responsable: s.responsable, motivoId: s.motivoId, motivoDetalle: s.motivoDetalle,
+                empresa: s.empresa, responsableId: s.responsableId, responsable: s.responsable, responsableManual: s.responsableManual, motivoId: s.motivoId, motivoDetalle: s.motivoDetalle,
                 observaciones: s.observaciones, zonasIds: s.zonasIds, copias: s.copias,
                 tipoId: s.tipoId, sedeId: s.sedeId, cochera: s.cochera, placa: s.placa, areaDetalle: s.areaDetalle,
                 contactoNombre: s.contactoNombre, contactoTelefonos: s.contactoTelefonos, contactoCorreos: s.contactoCorreos,

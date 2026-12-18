@@ -42,7 +42,7 @@ BEGIN
     RETURN QUERY
     SELECT S."ID_Solicitud", S."Codigo", S."Estado", S."Fecha_Hora_Prevista",
            SE."Descripcion", TA."Descripcion", S."Empresa_Visitante",
-           CAST(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres" AS VARCHAR),
+           CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            R."Email", AR."Descripcion",
            MV."Descripcion", S."Motivo_Detalle", S."Observaciones",
            CAST((SELECT STRING_AGG(ZA."Descripcion", ', ' ORDER BY ZA."Orden", ZA."ID_Catalogo_Zona_Acceso")

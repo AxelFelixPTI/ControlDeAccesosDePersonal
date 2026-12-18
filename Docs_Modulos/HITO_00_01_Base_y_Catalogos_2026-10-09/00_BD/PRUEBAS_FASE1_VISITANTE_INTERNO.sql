@@ -42,6 +42,12 @@ BEGIN
     PERFORM pg_temp.chk('Buscar para VES: no aparece personal de VES', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''salas'')'));
     PERFORM pg_temp.chk('Buscar para VES: no aparece quien tiene VES como sede adicional (Mateo)', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''vidal'')'));
     PERFORM pg_temp.chk('Buscar por documento', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''90000102'')'));
+    -- Responsable de atención (D-028): solo personal de la sede visitada, desde 2 letras
+    PERFORM pg_temp.chk('Responsable en VES «sa»: aparece Salas (VES)', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''salas'')'));
+    PERFORM pg_temp.chk('Responsable en VES: no aparece personal solo de MAG', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''quispe'')'));
+    PERFORM pg_temp.chk('Responsable en VES: sí aparece quien tiene VES como adicional (Mateo)', '1|MAG + VES', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''vidal'')') || '|' || pg_temp.q('SELECT MIN("Sedes") FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''vidal'')'));
+    PERFORM pg_temp.chk('Responsable en MAG: aparece Quispe', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_mag || ',''quispe'')'));
+    PERFORM pg_temp.chk('Responsable: una sola letra no busca', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''s'')'));
     PERFORM pg_temp.chk('Buscar con menos de 3 letras no devuelve nada', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''ma'')'));
     PERFORM pg_temp.chk('Buscar para MAG «salas»: aparece Vicente, de VES', '1|VES', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_mag || ',''salas'')') || '|' || pg_temp.q('SELECT MIN("Sedes") FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_mag || ',''salas'')'));
     PERFORM pg_temp.chk('Buscar para MAG: Mateo (MAG + VES) no aparece; Vicente sí; Mateo para VES tampoco', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_mag || ',''vidal'')'));
@@ -66,22 +72,22 @@ BEGIN
     PERFORM pg_temp.chk('Registrar: usuario sin permiso de solicitar', '101', v_cod::TEXT, v_msg);
 
     -- ---------- SOLICITUD
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_ext1::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, NULL, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_ext1::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
     PERFORM pg_temp.chk('Crear: solicitud de interno visitante con Mariana', '100|PENDIENTE', v_cod || '|' || pg_temp.q('SELECT "Estado" FROM "CAF_Solicitud" WHERE "ID_Solicitud" = ' || COALESCE(v_sol, 0)), v_msg);
 
     INSERT INTO "CAF_Persona_Externa" ("ID_Tipo_Documento","Numero_Documento","Apellido_Paterno","Nombres","UsuarioID_Create") VALUES (v_dni, '70099999', 'PRUEBA', 'SIN VINCULO', 0) RETURNING "ID_Persona_Externa" INTO v_extx;
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_extx::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, NULL, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_extx::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
     PERFORM pg_temp.chk('Crear: persona externa común en un ingreso interno se rechaza', '400', v_cod::TEXT, v_msg);
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t1, v_resp, v_fut, 'EMPRESA X', v_mot, NULL, NULL, v_zona::TEXT, v_extx::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t1, v_resp, NULL, v_fut, 'EMPRESA X', v_mot, NULL, NULL, v_zona::TEXT, v_extx::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
     PERFORM pg_temp.chk('Crear: la misma persona sí vale en visita externa', '100', v_cod::TEXT, v_msg);
 
     -- un trabajador de VES vinculado a la fuerza (simula un dato viejo) también se rechaza
     INSERT INTO "CAF_Persona_Externa" ("ID_Tipo_Documento","Numero_Documento","Apellido_Paterno","Nombres","ID_Personal","UsuarioID_Create") VALUES (v_dni, '90000111', 'SALAS', 'VICENTE', v_vic, 0) RETURNING "ID_Persona_Externa" INTO v_extv;
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, v_fut, 'TRIANON', v_mot, NULL, NULL, v_zona::TEXT, v_extv::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, NULL, v_fut, 'TRIANON', v_mot, NULL, NULL, v_zona::TEXT, v_extv::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
     PERFORM pg_temp.chk('Crear: trabajador de la sede visitada se rechaza', '400', v_cod::TEXT, v_msg);
 
     -- agregar personas a una solicitud interna ya creada
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_ext1::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_t4, v_resp, NULL, v_fut, 'TRIANON MAGDALENA', v_mot, NULL, NULL, v_zona::TEXT, v_ext1::TEXT, NULL, NULL, 'N', NULL, NULL, NULL, NULL, NULL, v_usu, v_sol, v_codsol, v_cod, v_msg);
     CALL "ERP_CAF_SOLICITUD_PERSONA_AGREGAR"(v_sol, v_extx, v_usu, v_sp, v_cod, v_msg);
     PERFORM pg_temp.chk('Agregar: persona sin vínculo a una solicitud interna se rechaza', '400', v_cod::TEXT, v_msg);
     CALL "ERP_CAF_SOLICITUD_PERSONA_AGREGAR"(v_sol, v_extv, v_usu, v_sp, v_cod, v_msg);

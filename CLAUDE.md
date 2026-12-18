@@ -8,7 +8,7 @@ Este repositorio (`AxelFelixPTI/ControlDeAccesosDePersonal`, privado, rama `main
 
 - **Alcance:** solo personas (visitante externo, contratista, visitante interno y personal interno de la sede). **No existe** lo de mercadería: proveedor, despacho, almacén, exclusa, cupos, transporte ni el espejo `TRIANONSATELITAL_DESPACHOS_PRODD`. No reintroducirlo.
 - **Se mantienen** los nombres `CAF_` y `TRIANONSATELITAL_CAF_PRODD`. Sin «rol atómico» ni permisos más finos por ahora (quedan 6 roles y 15 licencias).
-- **BD:** nace de `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql` y `03_SEED_DEMO_USUARIOS.sql` (47 tablas) más `04_F5A_SEDES_MODO_ORIGEN.sql` (49), `05_F5B_VISITANTE_INTERNO.sql` y `06_SEED_DEMO_PERSONAL_SEDES.sql` en `Docs_Modulos/HITO_00_01_*/00_BD/`; la numeración de scripts nuevos continúa desde `07_`. Rutinas `SP_*.sql` re-aplicables. Suites `PRUEBAS_FASE1_*.sql` (16 en verde; ver `ESTADO_PROYECTO.md`).
+- **BD:** nace de `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql` y `03_SEED_DEMO_USUARIOS.sql` (47 tablas) más `04_F5A_SEDES_MODO_ORIGEN.sql` (49), `05_F5B_VISITANTE_INTERNO.sql`, `06_SEED_DEMO_PERSONAL_SEDES.sql` y `07_F5B_RESPONSABLE_MANUAL.sql` (columna `CAF_Solicitud.Responsable_Manual`) en `Docs_Modulos/HITO_00_01_*/00_BD/`; la numeración de scripts nuevos continúa desde `08_`. Rutinas `SP_*.sql` re-aplicables. Suites `PRUEBAS_FASE1_*.sql` (16 en verde; ver `ESTADO_PROYECTO.md`).
 - **Fase F5 (no antes de validar el recorrido con Vigilancia y la Coordinadora):** sede de pertenencia del personal, modo de control del personal interno por sede (1 solo casos especiales, 2 registro de todos, 3 apagado), visitante interno con búsqueda, registro rápido, control de equipos y herramientas, ingreso fuera de horario, origen del registro (hoy «manual»; sin integraciones con biométricos).
 - **No hacer sin confirmación:** `git push`, cambios en Render/Neon/Resend, borrados fuera de bases de prueba locales. Nunca crear ni tocar objetos en HANA.
 - **Documentos:** este archivo ya está depurado para «solo personas» (2026-12-17). Los históricos (`DECISIONES_ARRANQUE.md`, `PENDIENTES_VALIDACION.md`, `Docs_Cerebro/HISTORIAL_SISTEMA_COMPLETO.md`, `Docs_Auditoria/`, `LEEME_ENTREGA_HISTORIAL/`) describen el sistema completo anterior: no mandan; manda `ESTADO_PROYECTO.md` y el código.
@@ -71,7 +71,7 @@ Base de datos y documentación:
 - `_DETALLE` repite el SELECT de `_LISTAR` (D-27); `search_path` por rutina (D-28).
 - **Compatibilidad HANA:** sin sobrecargas ni parámetros por defecto; al cambiar una firma, `DROP` de la firma anterior antes del `CREATE`; usar `UPPER(x) LIKE`; sin triggers nuevos (existen 3 de integridad como excepción documentada, D-290); sin construcciones exclusivas de PostgreSQL sin dejar nota en `EQUIVALENCIAS_POSTGRESQL_HANA.md`.
 - El ejecutor .NET **enlaza los parámetros por POSICIÓN**: cambiar el orden o la cantidad de parámetros de un SP exige cambiar Repo/DTO a la vez.
-- Scripts `NN_*.sql` (ALTER/seed): **idempotentes**, numeración consecutiva (último: 06; el siguiente es `07_`), una sola ejecución por base. Rutinas: re-aplicables con `restaurar_bd.ps1 -SoloRutinas`.
+- Scripts `NN_*.sql` (ALTER/seed): **idempotentes**, numeración consecutiva (último: 07; el siguiente es `08_`), una sola ejecución por base. Rutinas: re-aplicables con `restaurar_bd.ps1 -SoloRutinas`.
 - Parámetros de negocio en `CAF_Parametro` (Clave VARCHAR(60), Valor VARCHAR(200)); validación por clave en `ERP_CAF_PARAMETRO_GUARDAR`.
 
 **.NET**

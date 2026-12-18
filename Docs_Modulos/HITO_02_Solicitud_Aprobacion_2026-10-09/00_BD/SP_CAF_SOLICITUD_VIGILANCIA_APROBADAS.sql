@@ -26,7 +26,7 @@ BEGIN
     RETURN QUERY
     SELECT P."ID_Solicitud_Persona", S."ID_Solicitud", S."Codigo", S."ID_Catalogo_Sede",
            S."Fecha_Hora_Prevista", S."Empresa_Visitante",
-           CAST(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres" AS VARCHAR),
+           CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_FN_ETIQUETA_DOCUMENTO"(TD."ID_Tipo_Documento"), PE."Numero_Documento",
            CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
            P."Estado",

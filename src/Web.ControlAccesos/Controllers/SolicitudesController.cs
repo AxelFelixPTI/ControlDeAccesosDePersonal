@@ -121,18 +121,18 @@ public sealed class SolicitudesController : Controller
         });
     }
 
-    /// <summary>Buscador del responsable de atención (desde 2 letras): solo personal activo.</summary>
+    /// <summary>Buscador del responsable de atención (desde 2 letras): personal activo de la sede visitada (principal o adicional).</summary>
     [HttpGet]
-    public async Task<IActionResult> Responsables(string? q, CancellationToken ct)
+    public async Task<IActionResult> Responsables(string? q, long sedeId, CancellationToken ct)
     {
         q = (q ?? string.Empty).Trim();
-        if (q.Length < 2) return Json(new { success = true, data = Array.Empty<object>() });
-        var r = await _personal.ListarAsync(q, null, null, false, ct);
+        if (q.Length < 2 || sedeId <= 0) return Json(new { success = true, data = Array.Empty<object>() });
+        var r = await _sedeControl.ResponsableBuscarAsync(sedeId, q, ct);
         if (!r.Success) return Falla(r.Message);
         return Json(new
         {
             success = true,
-            data = r.Data!.Where(p => p.Activo == "Y").Take(8).Select(p => new { id = p.ID_Personal, nombre = p.Nombre_Completo, area = p.Area, cargo = p.Cargo }),
+            data = r.Data!.Select(p => new { id = p.ID_Personal, nombre = p.Nombre_Completo, area = p.Area, cargo = p.Cargo, sedes = p.Sedes }),
         });
     }
 
@@ -231,7 +231,7 @@ public sealed class SolicitudesController : Controller
 
         var r = await _sol.CrearAsync(new Dto_Solicitud_Crear
         {
-            ID_Catalogo_Sede = m.SedeId, ID_Catalogo_Tipo_Acceso = m.TipoId, ID_Personal_Responsable = m.ResponsableId > 0 ? m.ResponsableId : null,
+            ID_Catalogo_Sede = m.SedeId, ID_Catalogo_Tipo_Acceso = m.TipoId, ID_Personal_Responsable = m.ResponsableId > 0 ? m.ResponsableId : null, Responsable_Manual = Vacio(m.ResponsableManual),
             Fecha_Hora_Prevista = fh.Value, Empresa_Visitante = Vacio(m.Empresa), ID_Catalogo_Motivo_Visita = m.MotivoId is > 0 ? m.MotivoId : null,
             Motivo_Detalle = Vacio(m.MotivoDetalle), Observaciones = Vacio(m.Observaciones), IDs_Zona = m.ZonasIds ?? new(),
             IDs_Persona_Externa = m.PersonasIds ?? new(), Copias = Vacio(m.Copias), ID_Solicitud_Origen = m.OrigenId is > 0 ? m.OrigenId : null,
@@ -252,7 +252,7 @@ public sealed class SolicitudesController : Controller
         if (fh is null) return Falla("Indique la fecha y la hora de la visita.");
         var r = await _sol.EditarDatosAsync(id, new Dto_Solicitud_Editar
         {
-            Fecha_Hora_Prevista = fh.Value, Empresa_Visitante = Vacio(m.Empresa), ID_Personal_Responsable = m.ResponsableId > 0 ? m.ResponsableId : null,
+            Fecha_Hora_Prevista = fh.Value, Empresa_Visitante = Vacio(m.Empresa), ID_Personal_Responsable = m.ResponsableId > 0 ? m.ResponsableId : null, Responsable_Manual = Vacio(m.ResponsableManual),
             ID_Catalogo_Motivo_Visita = m.MotivoId is > 0 ? m.MotivoId : null, Motivo_Detalle = Vacio(m.MotivoDetalle),
             Observaciones = Vacio(m.Observaciones), IDs_Zona = m.ZonasIds ?? new(), Copias = Vacio(m.Copias),
             Requiere_Cochera = m.Cochera, Placa_Vehiculo = Vacio(m.Placa), Area_Detalle = Vacio(m.AreaDetalle),
@@ -297,7 +297,7 @@ public sealed class SolicitudesController : Controller
                 tipoCodigo = s.Tipo_Acceso_Codigo, cochera = s.Requiere_Cochera, placa = s.Placa_Vehiculo, areaDetalle = s.Area_Detalle,
                 contactoNombre = s.Contacto_Nombre, contactoTelefonos = s.Contacto_Telefonos, contactoCorreos = s.Contacto_Correos, estado = s.Estado, avance = s.Avance,
                 fecha = s.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = s.Fecha_Hora_Prevista.ToString("HH:mm"), empresa = s.Empresa_Visitante,
-                responsableId = s.ID_Personal_Responsable, responsable = s.Responsable_Nombre, responsableArea = s.Responsable_Area,
+                responsableId = s.ID_Personal_Responsable, responsable = s.Responsable_Nombre, responsableManual = s.Responsable_Manual, responsableArea = s.Responsable_Area,
                 motivoId = s.ID_Catalogo_Motivo_Visita, motivo = s.Motivo, motivoDetalle = s.Motivo_Detalle, observaciones = s.Observaciones,
                 exigeSctr = s.Exige_SCTR, exigeEpp = s.Exige_EPP, zonasIds = ListaIds(s.Zonas_IDs), zonas = s.Zonas_Nombres, copias = s.Copias,
                 observacionCoordinador = s.Observacion_Coordinador, motivoCancelacion = s.Motivo_Cancelacion, codigoOrigen = s.Codigo_Origen,

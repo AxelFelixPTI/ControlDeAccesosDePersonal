@@ -320,7 +320,7 @@ BEGIN
            S."ID_Catalogo_Tipo_Acceso", TA."Descripcion", S."Fecha_Hora_Prevista",
            S."Empresa_Visitante", S."Estado", I."Avance",
            I."Total_Personas", I."Autorizadas", I."Observadas", I."Pendientes", I."Rechazadas", I."Retiradas",
-           CAST(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres" AS VARCHAR),
+           CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            O."Codigo", S."Fecha_Envio", S."CreateDate",
            I."Editar_Datos", I."Motivo_Editar_Datos", I."Modificar_Personal", I."Motivo_Modificar_Personal",
            I."Cancelar", I."Motivo_Cancelar", CAST('Y' AS CHAR(1)),
@@ -527,7 +527,7 @@ RETURNS TABLE ("ID_Solicitud" BIGINT, "Codigo" VARCHAR, "ID_Catalogo_Sede" BIGIN
                "Tipo_Acceso_Codigo" VARCHAR, "Requiere_Cochera" CHAR(1), "Placa_Vehiculo" VARCHAR, "Area_Detalle" VARCHAR,
                "Contacto_Nombre" VARCHAR, "Contacto_Telefonos" VARCHAR, "Contacto_Correos" VARCHAR,
                "Hora_Hasta_Prevista" VARCHAR,
-               "Dias_Atraso" INT, "Franja_Sin_Aprobar" INT, "Correo_Estado" VARCHAR)
+               "Dias_Atraso" INT, "Franja_Sin_Aprobar" INT, "Correo_Estado" VARCHAR, "Responsable_Manual" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 DECLARE
@@ -544,7 +544,7 @@ BEGIN
            S."ID_Catalogo_Tipo_Acceso", TA."Descripcion", S."Fecha_Hora_Prevista",
            S."Empresa_Visitante",
            S."ID_Personal_Responsable",
-           CAST(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres" AS VARCHAR),
+           CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            R."Email", AR."Descripcion",
            S."ID_Catalogo_Motivo_Visita", MV."Descripcion", S."Motivo_Detalle", S."Observaciones",
            S."Exige_SCTR", S."Exige_EPP",
@@ -593,7 +593,8 @@ BEGIN
            TA."Codigo", S."Requiere_Cochera", S."Placa_Vehiculo", S."Area_Detalle",
            S."Contacto_Nombre", S."Contacto_Telefonos", S."Contacto_Correos",
            CAST(TO_CHAR(S."Hora_Hasta_Prevista", 'HH24:MI') AS VARCHAR),
-           I."Dias_Atraso", I."Franja_Sin_Aprobar", "ERP_CAF_FN_SOLICITUD_CORREO_ESTADO"(S."ID_Solicitud")
+           I."Dias_Atraso", I."Franja_Sin_Aprobar", "ERP_CAF_FN_SOLICITUD_CORREO_ESTADO"(S."ID_Solicitud"),
+           CAST(S."Responsable_Manual" AS VARCHAR)
       FROM "CAF_Solicitud" S
       JOIN "ERP_CAF_SOLICITUD_INDICADORES"("HV_ID_Solicitud") I ON I."ID_Solicitud" = S."ID_Solicitud"
       LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Sede" SE ON SE."ID_Catalogo_Sede" = S."ID_Catalogo_Sede"
@@ -853,7 +854,7 @@ BEGIN
     RETURN QUERY
     SELECT P."ID_Solicitud_Persona", S."ID_Solicitud", S."Codigo", S."ID_Catalogo_Sede",
            S."Fecha_Hora_Prevista", S."Empresa_Visitante",
-           CAST(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres" AS VARCHAR),
+           CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_FN_ETIQUETA_DOCUMENTO"(TD."ID_Tipo_Documento"), PE."Numero_Documento",
            CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
            P."Estado",

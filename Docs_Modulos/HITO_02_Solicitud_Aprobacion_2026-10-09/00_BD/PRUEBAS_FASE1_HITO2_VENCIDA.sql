@@ -83,23 +83,23 @@ INSERT INTO "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" ("ID_Personal"
     -- A: visita externa de AYER sin decidir (vence)          B: visita de HOY sin decidir (dentro de plazo)
     -- C: visita en 2 días                                    H: visita de hace 2 días OBSERVADA (vence)
     -- FC: franja contratista EN CURSO (anteayer, ayer, hoy, mañana)   FT: franja contratista TERMINADA (último día = ayer)
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, v_fut, 'A S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sa, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, NULL, v_fut, 'A S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sa, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Prep: A creada', '100', v_cod::TEXT, v_msg);
     UPDATE "CAF_Solicitud" SET "Fecha_Hora_Prevista" = CAST(CURRENT_DATE - 1 AS TIMESTAMP) + INTERVAL '9 hours' WHERE "ID_Solicitud" = v_sa;
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, v_hoy, 'B S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e2::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sb, v_cs, v_cod, v_msg);
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, v_fut, 'C S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e3::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sc, v_cs, v_cod, v_msg);
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, v_fut, 'H S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e4::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sh, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, NULL, v_hoy, 'B S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e2::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sb, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, NULL, v_fut, 'C S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e3::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sc, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, NULL, v_fut, 'H S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e4::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sh, v_cs, v_cod, v_msg);
     CALL "ERP_CAF_SOLICITUD_DECIDIR"(v_sh, v_paso_ext, 'OBSERVADA', 'Falta el DNI', pg_temp.sp(v_sh, v_e4)::TEXT, v_u_coo, v_n, v_cod, v_msg);
     PERFORM pg_temp.chk('Prep: H observada por el Coordinador', 'OBSERVADA', pg_temp.q('SELECT "Estado" FROM "CAF_Solicitud" WHERE "ID_Solicitud" = ' || v_sh), v_msg);
     UPDATE "CAF_Solicitud" SET "Fecha_Hora_Prevista" = CAST(CURRENT_DATE - 2 AS TIMESTAMP) + INTERVAL '9 hours' WHERE "ID_Solicitud" = v_sh;
 
     SELECT P."ID_Tipo_Acceso_Paso_Aprobacion" INTO v_paso_con FROM "Tipo_Acceso_Paso_Aprobacion" P JOIN "Catalogo_Tipo_Acceso" T ON T."ID_Catalogo_Tipo_Acceso" = P."ID_Catalogo_Tipo_Acceso" WHERE T."Codigo" = 'CONTRATISTA' ORDER BY P."Orden" LIMIT 1;
     v_dias := TO_CHAR(CURRENT_DATE + 1, 'YYYY-MM-DD') || ',' || TO_CHAR(CURRENT_DATE + 2, 'YYYY-MM-DD') || ',' || TO_CHAR(CURRENT_DATE + 3, 'YYYY-MM-DD') || ',' || TO_CHAR(CURRENT_DATE + 4, 'YYYY-MM-DD');
-    CALL "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(v_ves, NULL, 'Franja en curso S.A.C.', 'Cambio de tablero', NULL, v_z_adm::TEXT, v_e5::TEXT, NULL, NULL, NULL, NULL, 'Sala', 'Juan Pérez', '999 888 777', 'juan@franja.pe', v_dias, NULL, NULL, v_u_sol, v_fc, v_cx, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(v_ves, NULL, NULL, 'Franja en curso S.A.C.', 'Cambio de tablero', NULL, v_z_adm::TEXT, v_e5::TEXT, NULL, NULL, NULL, NULL, 'Sala', 'Juan Pérez', '999 888 777', 'juan@franja.pe', v_dias, NULL, NULL, v_u_sol, v_fc, v_cx, v_cod, v_msg);
     PERFORM pg_temp.chk('Prep: franja en curso creada', '100', v_cod::TEXT, v_msg);
     UPDATE "CAF_Solicitud_Dia" SET "Fecha" = "Fecha" - 3 WHERE "ID_Solicitud" = v_fc;
     UPDATE "CAF_Solicitud" SET "Fecha_Hora_Prevista" = "Fecha_Hora_Prevista" - INTERVAL '3 days' WHERE "ID_Solicitud" = v_fc;
-    CALL "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(v_ves, NULL, 'Franja terminada S.A.C.', 'Cambio de tablero', NULL, v_z_adm::TEXT, v_e6::TEXT, NULL, NULL, NULL, NULL, 'Sala', 'Juan Pérez', '999 888 777', 'juan@franja.pe', v_dias, NULL, NULL, v_u_sol, v_ft, v_cx, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR_CONTRATISTA"(v_ves, NULL, NULL, 'Franja terminada S.A.C.', 'Cambio de tablero', NULL, v_z_adm::TEXT, v_e6::TEXT, NULL, NULL, NULL, NULL, 'Sala', 'Juan Pérez', '999 888 777', 'juan@franja.pe', v_dias, NULL, NULL, v_u_sol, v_ft, v_cx, v_cod, v_msg);
     PERFORM pg_temp.chk('Prep: franja terminada creada', '100', v_cod::TEXT, v_msg);
     UPDATE "CAF_Solicitud_Dia" SET "Fecha" = "Fecha" - 5 WHERE "ID_Solicitud" = v_ft;
     UPDATE "CAF_Solicitud" SET "Fecha_Hora_Prevista" = "Fecha_Hora_Prevista" - INTERVAL '5 days' WHERE "ID_Solicitud" = v_ft;

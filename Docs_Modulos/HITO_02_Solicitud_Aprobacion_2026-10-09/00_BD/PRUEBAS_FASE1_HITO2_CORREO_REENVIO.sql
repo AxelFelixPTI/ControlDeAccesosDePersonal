@@ -78,7 +78,7 @@ INSERT INTO "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" ("ID_Personal"
     CALL "ERP_CAF_PERSONA_EXTERNA_CREAR"(v_dni,'71000006','Arias','Mejía','Daniel',0, v_e6, v_cod, v_msg);
 
     -- ===================================================== ESCENARIO
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, v_fut, 'R S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sa, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_ves, v_ext, v_per, NULL, v_fut, 'R S.A.', v_mot, NULL, NULL, v_z_adm::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_sa, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Prep: solicitud creada', '100', v_cod::TEXT, v_msg);
     INSERT INTO "CAF_Correo_Pendiente" ("Tipo","ID_Solicitud","Destinatarios","Copia","Asunto","Cuerpo","Estado","Intentos","Ultimo_Error","Fecha_Envio","UsuarioID_Create")
     VALUES ('SOLICITUD_NUEVA', v_sa, 'roberto@ejemplo.pe', 'copia@ejemplo.pe', 'a', 'b', 'ENVIADO', 1, NULL, CURRENT_TIMESTAMP, v_u_sol),

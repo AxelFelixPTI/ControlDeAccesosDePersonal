@@ -357,6 +357,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
                 AddLongReq(p, "HV_ID_Catalogo_Sede", dto.ID_Catalogo_Sede);
                 AddLongReq(p, "HV_ID_Catalogo_Tipo_Acceso", dto.ID_Catalogo_Tipo_Acceso);
                 AddLong(p, "HV_ID_Personal_Responsable", dto.ID_Personal_Responsable);
+                AddStr(p, "HV_Responsable_Manual", dto.Responsable_Manual);
                 AddTimestamp(p, "HV_Fecha_Hora_Prevista", dto.Fecha_Hora_Prevista);
                 AddStr(p, "HV_Empresa_Visitante", dto.Empresa_Visitante);
                 AddLong(p, "HV_ID_Catalogo_Motivo_Visita", dto.ID_Catalogo_Motivo_Visita);
@@ -394,6 +395,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
             {
                 AddLongReq(p, "HV_ID_Catalogo_Sede", dto.ID_Catalogo_Sede);
                 AddLong(p, "HV_ID_Personal_Responsable", dto.ID_Personal_Responsable);
+                AddStr(p, "HV_Responsable_Manual", dto.Responsable_Manual);
                 AddStr(p, "HV_Empresa_Visitante", dto.Empresa_Visitante);
                 AddStr(p, "HV_Motivo_Detalle", dto.Motivo_Detalle);
                 AddStr(p, "HV_Observaciones", dto.Observaciones);
@@ -525,6 +527,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
                 AddTimestamp(p, "HV_Fecha_Hora_Prevista", dto.Fecha_Hora_Prevista);
                 AddStr(p, "HV_Empresa_Visitante", dto.Empresa_Visitante);
                 AddLong(p, "HV_ID_Personal_Responsable", dto.ID_Personal_Responsable);
+                AddStr(p, "HV_Responsable_Manual", dto.Responsable_Manual);
                 AddLong(p, "HV_ID_Catalogo_Motivo_Visita", dto.ID_Catalogo_Motivo_Visita);
                 AddStr(p, "HV_Motivo_Detalle", dto.Motivo_Detalle);
                 AddStr(p, "HV_Observaciones", dto.Observaciones);
@@ -656,6 +659,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
         Responsable_Nombre           = RdStrN(rd, "Responsable_Nombre"),
         Responsable_Correo           = RdStrN(rd, "Responsable_Correo"),
         Responsable_Area             = RdStrN(rd, "Responsable_Area"),
+        Responsable_Manual           = RdStrN(rd, "Responsable_Manual"),
         ID_Catalogo_Motivo_Visita    = RdLongN(rd, "ID_Catalogo_Motivo_Visita"),
         Motivo                       = RdStrN(rd, "Motivo"),
         Motivo_Detalle               = RdStrN(rd, "Motivo_Detalle"),

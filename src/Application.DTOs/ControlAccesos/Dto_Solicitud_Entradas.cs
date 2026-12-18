@@ -27,6 +27,9 @@ public sealed class Dto_Solicitud_Crear
     /// <summary>Responsable de atención. Opcional para el contratista.</summary>
     public long? ID_Personal_Responsable { get; set; }
 
+    /// <summary>F5b: responsable escrito a mano (personal aún no registrado); queda sin verificar. Excluye a ID_Personal_Responsable.</summary>
+    public string? Responsable_Manual { get; set; }
+
     public DateTime Fecha_Hora_Prevista { get; set; }
 
     [StringLength(250, ErrorMessage = "La empresa no puede superar 250 caracteres.")]
@@ -84,6 +87,9 @@ public sealed class Dto_Solicitud_Editar
 
     /// <summary>Responsable de atención. Nulo solo para proveedores (la rutina lo exige en los demás tipos).</summary>
     public long? ID_Personal_Responsable { get; set; }
+
+    /// <summary>F5b: responsable escrito a mano (sin verificar).</summary>
+    public string? Responsable_Manual { get; set; }
 
     public long? ID_Catalogo_Motivo_Visita { get; set; }
     public string? Motivo_Detalle { get; set; }
