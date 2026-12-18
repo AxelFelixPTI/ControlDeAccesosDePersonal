@@ -4,9 +4,9 @@ Actualizado: 2026-12-17 (cierre de sesión) · rama de trabajo `Develop` (base `
 
 ## 1. Dónde estamos
 
-- **Mudanza a «solo personas»: F0 a F4 y el cierre de poda (F6) están hechos.** Compila con 0 errores; las 14 suites SQL están en verde sobre una base nueva; recorrido en navegador del flujo principal verificado (solicitud → aprobación → ingreso → salida). Detalle y qué no se probó: `ESTADO_PROYECTO.md` §3 y §5.
+- **Mudanza a «solo personas»: F0 a F4 y el cierre de poda (F6) están hechos.** Compila con 0 errores; las 15 suites SQL están en verde sobre una base nueva; recorrido en navegador del flujo principal verificado (solicitud → aprobación → ingreso → salida). Detalle y qué no se probó: `ESTADO_PROYECTO.md` §3 y §5.
 - **Validación del recorrido hecha con el usuario (17-12-2026):** los 10 puntos de la sección 8 de `Docs_Documentacion/RECORRIDO_PROCESO_ACCESO_PERSONAS.md` tienen respuesta. Decisiones **D-012 a D-022** en `DECISIONES_MUDANZA.md`.
-- **Siguiente fase: F5 (construir).** Alcance cerrado en la sección 2 de este archivo. Aún no se tocó código de F5.
+- **F5 en marcha.** **F5a hecha (2026-12-18):** `04_F5A_SEDES_MODO_ORIGEN.sql`, `SP_CAF_SEDE_CONTROL_ALL.sql`, `PRUEBAS_FASE1_SEDE_CONTROL.sql` (30/30), capa .NET `SedeControl`, pantallas en Catálogos y Personal; D-023 a D-025. Sin probar en navegador. **Siguiente: F5b** (interno visitante con búsqueda; usará `ERP_CAF_FN_PERSONAL_PERTENECE_SEDE`). **El registro rápido (F5g) va al final y puede descartarse: no hay tablas suyas todavía; si se hace, script y tablas aparte (D-025).**
 - **Nada publicado:** `Develop` existe solo en local; ver sección 4 para el `push`.
 
 ## 2. Alcance de F5 (lo acordado, listo para planificar)
@@ -38,7 +38,7 @@ Orden sugerido (de base de datos hacia la web: tablas → SP → .NET → web; c
 1. `git fetch` y `git checkout Develop` (tras el `push`; ver abajo).
 2. Requisitos: .NET 10 SDK, PostgreSQL 18 con `psql`, Node, Chrome o Edge (solo para PDF), Python 3 (solo para regenerar `tecnica.js`).
 3. Clave de PostgreSQL: variable de entorno `PGPASSWORD` definida **antes** de abrir la app de Claude (Windows no se la pasa a procesos ya abiertos). Nunca en archivos del repo.
-4. Base local de pruebas: `.\restaurar_bd.ps1 -Database accesos_personas_dev -Crear` (14 suites; debe terminar «Pruebas: todas en OK»). Una base ya usada se rechaza: usar otro nombre.
+4. Base local de pruebas: `.\restaurar_bd.ps1 -Database accesos_personas_dev -Crear` (15 suites; debe terminar «Pruebas: todas en OK»). Una base ya usada se rechaza: usar otro nombre.
 5. Levantar la app (desde `src/Web.ControlAccesos`), con variables de entorno: `CAF_DB_BASE_TEST=<base>`, `CAF_DB_USUARIO=postgres`, `CAF_DB_CLAVE=<la clave>`, `Correo__Modo=Simulado`; `dotnet run --no-launch-profile --urls http://localhost:5081`.
 6. Usuarios demo (solo local, ver cabecera de `03_SEED_DEMO_USUARIOS.sql`): administrador, coordinador, 3 vigilantes y 3 solicitantes; la clave de cada rol está en esa cabecera.
 7. PDF de un `.md`: `.\Docs_Cerebro\herramientas\md_a_pdf.ps1 -Entrada <archivo.md>`. Ayuda técnica: `python Docs_Cerebro/herramientas/generar_ayuda_tecnica.py`.

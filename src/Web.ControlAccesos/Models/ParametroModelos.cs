@@ -20,3 +20,17 @@ public sealed class GrupoPorteriaVM
     public List<long> ConEquiposIds { get; set; } = new();
     public List<long> ConHerramientasIds { get; set; } = new();
 }
+
+/// <summary>F5a: cambiar el modo de control del personal interno de una sede.</summary>
+public sealed class SedeModoGuardarVM
+{
+    public long SedeId { get; set; }
+    public string? Modo { get; set; }
+}
+
+/// <summary>F5a: sedes adicionales de un trabajador (la principal no se envía).</summary>
+public sealed class PersonalSedesVM
+{
+    public long PersonalId { get; set; }
+    public List<long> Sedes { get; set; } = new();
+}

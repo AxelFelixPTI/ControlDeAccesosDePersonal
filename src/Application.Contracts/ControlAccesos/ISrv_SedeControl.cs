@@ -1,0 +1,12 @@
+using Application.DTOs.ControlAccesos;
+using Shared.Results;
+
+namespace Application.Contracts.ControlAccesos;
+
+public interface ISrv_SedeControl
+{
+    Task<Result<List<Dto_SedeConfig>>> ListarConfigAsync(CancellationToken ct = default);
+    Task<Result> GuardarModoAsync(long idSede, string? modo, long usuarioId, CancellationToken ct = default);
+    Task<Result<List<Dto_PersonalSede>>> SedesDePersonalAsync(long idPersonal, CancellationToken ct = default);
+    Task<Result> AsignarSedesAsync(long idPersonal, IEnumerable<long> sedes, long usuarioId, CancellationToken ct = default);
+}

@@ -26,10 +26,12 @@ public sealed class PersonalController : Controller
     private readonly ISrv_Catalogo_Area _areas;
     private readonly ISrv_Catalogo_Cargo _cargos;
     private readonly ISrv_Catalogo_Empresa_Grupo _empresas;
+    private readonly ISrv_SedeControl _sedeControl;
 
     public PersonalController(ISrv_Personal personal, ISrv_Usuario usuarios, ISrv_Catalogo_Sede sedes, ISrv_Catalogo_Tipo_Documento tiposDoc,
-        ISrv_Catalogo_Area areas, ISrv_Catalogo_Cargo cargos, ISrv_Catalogo_Empresa_Grupo empresas)
+        ISrv_Catalogo_Area areas, ISrv_Catalogo_Cargo cargos, ISrv_Catalogo_Empresa_Grupo empresas, ISrv_SedeControl sedeControl)
     {
+        _sedeControl = sedeControl;
         _personal = personal; _usuarios = usuarios; _sedes = sedes; _tiposDoc = tiposDoc; _areas = areas; _cargos = cargos; _empresas = empresas;
     }
 
@@ -117,6 +119,32 @@ public sealed class PersonalController : Controller
                 return Json(new { success = true, message = "Personal guardado, pero no se pudo actualizar su cuenta de usuario: " + u.Message });
         }
         return Json(new { success = true, message = a.Message });
+    }
+
+    /// <summary>F5a: sedes de un trabajador (principal + adicionales) y todas las sedes disponibles.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Sedes(long id, CancellationToken ct)
+    {
+        var r = await _sedeControl.SedesDePersonalAsync(id, ct);
+        var todas = await _sedes.ListarAsync(false, ct);
+        if (!r.Success || !todas.Success) return Falla(r.Success ? todas.Message : r.Message);
+        return Json(new
+        {
+            success = true,
+            data = new
+            {
+                disponibles = todas.Data!.Where(x => x.Activo == "Y").Select(x => new { id = x.ID_Catalogo, codigo = x.Codigo, texto = x.Descripcion }),
+                principalId = r.Data!.FirstOrDefault(x => x.Es_Principal)?.ID_Catalogo_Sede,
+                adicionales = r.Data!.Where(x => !x.Es_Principal).Select(x => x.ID_Catalogo_Sede),
+            }
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SedesGuardar([FromBody] PersonalSedesVM m, CancellationToken ct)
+    {
+        var r = await _sedeControl.AsignarSedesAsync(m.PersonalId, m.Sedes ?? new List<long>(), User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
     }
 
     // ── apoyo ──────────────────────────────────────────────────────────────────────────────────

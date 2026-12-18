@@ -4,7 +4,7 @@
     var raiz = document.getElementById('caf-personal');
     if (!raiz) return;
     var el = CAF.el;
-    var url = { listar: raiz.dataset.urlListar, opciones: raiz.dataset.urlOpciones, guardar: raiz.dataset.urlGuardar };
+    var url = { listar: raiz.dataset.urlListar, opciones: raiz.dataset.urlOpciones, guardar: raiz.dataset.urlGuardar, sedes: raiz.dataset.urlSedes, sedesGuardar: raiz.dataset.urlSedesGuardar };
     var filas = [], op = { tiposDoc: [], areas: [], cargos: [], empresas: [] };
     var cuerpo = document.getElementById('t-filas'), buscar = document.getElementById('t-buscar'), selArea = document.getElementById('t-area');
 
@@ -56,11 +56,29 @@
         var correo = texto(p && p.correo, 500, 'nombre@grupotrianon.com');
         var chk = el('input', { type: 'checkbox' }); chk.checked = p ? p.activo : true;
         var error = el('p', { class: 'field-e' });
+        // F5a: sedes adicionales (la sede principal es la del trabajador; aquí se marcan las otras donde también trabaja)
+        var cajaSedes = el('div', { class: 'stack' }), marcas = [];
+        if (p) {
+            cajaSedes.appendChild(el('span', { class: 'muted small', text: 'Cargando sedes...' }));
+            CAF.pedir(url.sedes + '?id=' + p.id).then(function (r) {
+                cajaSedes.textContent = '';
+                if (!r.success) { cajaSedes.appendChild(el('span', { class: 'field-e', text: r.message || 'No se pudieron cargar las sedes.' })); return; }
+                r.data.disponibles.forEach(function (s) {
+                    var c = el('input', { type: 'checkbox' });
+                    var esPrincipal = s.id === r.data.principalId;
+                    c.checked = esPrincipal || r.data.adicionales.indexOf(s.id) >= 0; c.disabled = esPrincipal;
+                    if (!esPrincipal) marcas.push({ id: s.id, c: c });
+                    cajaSedes.appendChild(el('label', { class: 'chk' }, [c, s.codigo + ' · ' + s.texto + (esPrincipal ? ' (sede principal)' : '')]));
+                });
+                marcas.cargadas = true;
+            });
+        } else cajaSedes.appendChild(el('span', { class: 'muted small', text: 'Se asigna a la sede principal (VES). Para marcar otras sedes, guarde primero y luego edite.' }));
         var cuerpoForm = el('div', { class: 'stack' }, [
             el('div', { class: 'grid g3' }, [campo('Apellido paterno *', apPat), campo('Apellido materno', apMat), campo('Nombres *', nombres)]),
             el('div', { class: 'grid g3' }, [campo('Tipo de documento', tipoDoc), campo('Número *', doc), campo('Anexo', anexo)]),
             el('div', { class: 'grid g3' }, [campo('Área', area), campo('Cargo', cargo), campo('Empresa', empresa)]),
             campo('Correo', correo),
+            el('div', { class: 'stack' }, [el('span', { class: 'field-l', text: 'Sedes donde trabaja' }), cajaSedes]),
             el('label', { class: 'chk' }, [chk, 'Activo (se ofrece como responsable de atención)']),
             error
         ]);
@@ -80,9 +98,19 @@
                             var det = (r.errors || []).map(function (e) { return e.message; }).filter(Boolean);
                             error.textContent = det.length ? det.join(' ') : (r.message || 'No se pudo guardar.'); return;
                         }
+                        function terminar() {
                         cerrar();
                         CAF.aviso(r.message && r.message.indexOf('pero') >= 0 ? r.message : (p ? 'Datos actualizados.' : 'Persona agregada. Ya aparece como responsable de atención.'), r.message && r.message.indexOf('pero') >= 0 ? 'warn' : 'ok');
                         cargar();
+                        }
+                        // F5a: si se está editando y las sedes ya cargaron, se guardan las adicionales marcadas
+                        if (p && marcas.cargadas) {
+                            var ids = marcas.filter(function (m) { return m.c.checked; }).map(function (m) { return m.id; });
+                            CAF.pedir(url.sedesGuardar, { method: 'POST', body: { personalId: p.id, sedes: ids } }).then(function (q) {
+                                if (!q.success) CAF.aviso('Datos guardados, pero no se pudieron guardar las sedes: ' + (q.message || ''), 'warn');
+                                terminar();
+                            });
+                        } else terminar();
                     });
                 }
             }

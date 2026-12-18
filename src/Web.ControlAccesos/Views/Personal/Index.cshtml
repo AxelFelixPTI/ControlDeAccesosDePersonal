@@ -1,5 +1,5 @@
 @{ ViewData["Titulo"] = "Personal"; ViewData["Migas"] = "Administración"; }
-<div class="stack" id="caf-personal" data-url-listar="@Url.Action("Listar", "Personal")" data-url-opciones="@Url.Action("Opciones", "Personal")" data-url-guardar="@Url.Action("Guardar", "Personal")">
+<div class="stack" id="caf-personal" data-url-listar="@Url.Action("Listar", "Personal")" data-url-opciones="@Url.Action("Opciones", "Personal")" data-url-guardar="@Url.Action("Guardar", "Personal")" data-url-sedes="@Url.Action("Sedes", "Personal")" data-url-sedes-guardar="@Url.Action("SedesGuardar", "Personal")">
     @Html.AntiForgeryToken()
     <div class="row-sp">
         <p class="lead">Catálogo del personal del grupo: de aquí sale el responsable de atención. Estar aquí no da acceso al sistema.</p>

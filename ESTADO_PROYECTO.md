@@ -14,9 +14,12 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 | F2 | Web y .NET: menú, pantallas, JS, controladores, servicios, repositorios y DTO de mercadería fuera. |
 | F3 | Rutinas compartidas recortadas, 104 rutinas borradas, script de poda probado, Repo/DTO/controladores alineados. Inventario en `Docs_Documentacion/F3_INVENTARIO_PODA_BD.md`. |
 | F4 | Línea base nueva: `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql`, `03_SEED_DEMO_USUARIOS.sql` (47 tablas). |
+| F5a | (2026-12-18) Script `04_F5A_SEDES_MODO_ORIGEN.sql` (+2 tablas: `CAF_Sede_Config`, `CAF_Personal_Sede_Adicional`; columna `Origen_Registro`; 49 tablas), rutinas `SP_CAF_SEDE_CONTROL_ALL.sql`, suite `PRUEBAS_FASE1_SEDE_CONTROL.sql` (30/30), capa .NET `*_SedeControl`, sección «Control del personal interno por sede» en Catálogos y «Sedes donde trabaja» en Personal. Decisiones D-023 a D-025. **Falta probar en navegador y que algo lea el modo** (F5b, F5g). |
 | Docs | `Docs_BD/` regenerado desde la base limpia. |
 
 ## 3. Verificado (honestidad)
+
+- **F5a (2026-12-18):** base nueva con `restaurar_bd.ps1`: 15 suites en verde (las 14 anteriores + SEDE_CONTROL 30/30); `dotnet build` 0 errores; `node --check` de los JS nuevos. **No probado en navegador** (pantallas de Catálogos y Personal) ni `Docs_BD/` regenerado.
 
 - `dotnet build`: 0 errores, 0 advertencias.
 - `restaurar_bd.ps1 -Crear` en PostgreSQL 18: sin errores; 13 suites en verde: HITO0 61/61, HITO1 143/143, CORREO_ALIAS 18/18, HITO2_CORREO_REENVIO 48/48, PERMISOS 45/45, ROLES 30/30, PERSONAS 409/409 (nueva), HITO2_LECTURA 215/215, HITO2_VENCIDA 94/94, HITO3 ESCRITURA 140/140 y LECTURA 100/100, HITO4 ESCRITURA 151/151 y LECTURA 115/115.
