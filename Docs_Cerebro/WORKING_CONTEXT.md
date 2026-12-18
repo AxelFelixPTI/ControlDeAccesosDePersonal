@@ -48,3 +48,5 @@ Orden sugerido (de base de datos hacia la web: tablas → SP → .NET → web; c
 ## 5. Commits de esta sesión (en `Develop`, sin publicar)
 
 Cierre de poda (suite de checklist, documentos, índice) · ayuda técnica regenerada · recorrido en navegador y hallazgos · recorrido actualizado con la sección «2 bis» y PDF · hoja de reunión · respuestas de la validación (D-012 a D-022) · herramienta `md_a_pdf`.
+
+- **F5c horario (D-030), 2026-12-18:** hechos los pasos 1 y 2 (tablas, precarga, licencia, rutinas y validación al crear y editar). Falta la pantalla del coordinador con importación `.ics` (paso 3) y el cierre (paso 4). Horario y feriados precargados son de ejemplo.

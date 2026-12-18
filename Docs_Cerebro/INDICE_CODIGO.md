@@ -421,3 +421,5 @@ _HITO_04_Incidencias_Reporte_Correos_2026-10-09_
 - `ERP_CAF_REPORTE_AUTORIZADOS_POR_ZONA` (FUNCTION)
 - `ERP_CAF_REPORTE_RESUMEN_DIARIO` (FUNCTION)
 
+## F5c horario y feriados (D-030) · `SP_CAF_HORARIO_FERIADOS_ALL.sql`
+`ERP_CAF_FN_TIENE_PERMISO_ALGUNA_SEDE`, `ERP_CAF_FN_ES_FUERA_HORARIO` (feriado activo, día no laborable o fuera de las horas del día), `ERP_CAF_HORARIO_DIA` (texto para mostrar), `ERP_CAF_HORARIO_SEDES`, `ERP_CAF_HORARIO_LISTAR`, `ERP_CAF_HORARIO_GUARDAR`, `ERP_CAF_FERIADO_LISTAR`, `ERP_CAF_FERIADO_GUARDAR`. Cambios en `ERP_CAF_SOLICITUD_CREAR`/`EDITAR_DATOS` (validación de horario) y `ERP_CAF_FN_PERMISO_TIPO` (licencia de jefe de área para el tipo fuera de horario).

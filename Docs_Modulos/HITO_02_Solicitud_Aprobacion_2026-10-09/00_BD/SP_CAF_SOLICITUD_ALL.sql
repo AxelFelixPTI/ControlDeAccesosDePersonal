@@ -135,6 +135,11 @@ BEGIN
         IF CAST("HV_Fecha_Hora_Prevista" AS DATE) < CURRENT_DATE THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La fecha de la visita no puede ser anterior a hoy.'; RETURN;
         END IF;
+        -- F5c (D-030): el ingreso fuera de horario debe caer fuera del horario regular de la sede o en feriado
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO' AND "ERP_CAF_FN_ES_FUERA_HORARIO"("HV_ID_Catalogo_Sede", "HV_Fecha_Hora_Prevista") <> 'Y' THEN
+            "HV_Codigo_Resp" := 400;
+            "HV_Mensaje" := 'La fecha y hora caen dentro del horario regular. ' || "ERP_CAF_HORARIO_DIA"("HV_ID_Catalogo_Sede", CAST("HV_Fecha_Hora_Prevista" AS DATE)) || '. Elija una hora fuera de horario o un día no laborable.'; RETURN;
+        END IF;
         IF "HV_Empresa_Visitante" IS NULL OR LENGTH(TRIM("HV_Empresa_Visitante")) = 0 THEN
             "HV_Codigo_Resp" := 400;
             "HV_Mensaje" := CASE WHEN lv_tcod = 'CONTRATISTA' THEN 'La empresa contratista es obligatoria.' ELSE 'La empresa o procedencia es obligatoria.' END; RETURN;
@@ -453,6 +458,10 @@ BEGIN
         -- Validación de los valores nuevos (mismas reglas que al crear)
         IF "HV_Fecha_Hora_Prevista" IS NULL OR CAST("HV_Fecha_Hora_Prevista" AS DATE) < CURRENT_DATE THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique una fecha y hora de visita que no sea anterior a hoy.'; RETURN;
+        END IF;
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO' AND "ERP_CAF_FN_ES_FUERA_HORARIO"(lv_sede, "HV_Fecha_Hora_Prevista") <> 'Y' THEN
+            "HV_Codigo_Resp" := 400;
+            "HV_Mensaje" := 'La fecha y hora caen dentro del horario regular. ' || "ERP_CAF_HORARIO_DIA"(lv_sede, CAST("HV_Fecha_Hora_Prevista" AS DATE)) || '. Elija una hora fuera de horario o un día no laborable.'; RETURN;
         END IF;
         IF "HV_Empresa_Visitante" IS NULL OR LENGTH(TRIM("HV_Empresa_Visitante")) = 0 THEN
             "HV_Codigo_Resp" := 400;

@@ -17,7 +17,7 @@ DO $$
 DECLARE
     v_cod INT; v_msg VARCHAR(250); v_ves BIGINT; v_t5 BIGINT; v_usu BIGINT; v_usu2 BIGINT; v_resp BIGINT; v_zona BIGINT; v_mot BIGINT; v_rol BIGINT;
     v_mar BIGINT; v_vic BIGINT; v_dni BIGINT; v_ext1 BIGINT; v_ext2 BIGINT; v_extx BIGINT;
-    v_sol BIGINT; v_codsol VARCHAR(20); v_sp BIGINT; v_fut TIMESTAMP := CURRENT_DATE + INTERVAL '2 days 10 hours';
+    v_sol BIGINT; v_codsol VARCHAR(20); v_sp BIGINT; v_fut TIMESTAMP := CURRENT_DATE + INTERVAL '2 days 23 hours';   -- 23:00: siempre fuera del horario regular
 BEGIN
     SELECT "ID_Catalogo_Sede" INTO v_ves FROM "Catalogo_Sede" WHERE "Codigo" = 'VES';
     SELECT "ID_Catalogo_Tipo_Acceso" INTO v_t5 FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = 'INGRESO_FUERA_HORARIO';

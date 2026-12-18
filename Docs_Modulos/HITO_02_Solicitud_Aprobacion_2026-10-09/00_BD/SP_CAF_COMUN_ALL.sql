@@ -21,7 +21,12 @@ CREATE OR REPLACE FUNCTION "ERP_CAF_FN_PERMISO_TIPO"("HV_UsuarioID" BIGINT, "HV_
 RETURNS CHAR(1)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 BEGIN
+    -- V2.1 F5c: el ingreso fuera de horario pide además la licencia de jefe de área (D-029)
     -- V2.0 mudanza: todos los tipos de ingreso de personas se piden con la misma licencia
+    IF "HV_Tipo_Codigo" = 'INGRESO_FUERA_HORARIO'
+       AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_FUERA_HORARIO', "HV_ID_Catalogo_Sede") <> 'Y' THEN
+        RETURN 'N';
+    END IF;
     RETURN "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_PROPIA', "HV_ID_Catalogo_Sede");
 END;
 $$;
