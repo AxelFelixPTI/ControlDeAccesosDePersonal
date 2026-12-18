@@ -99,6 +99,12 @@ BEGIN
         IF lv_n = 0 THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La persona no está registrada.'; RETURN;
         END IF;
+        -- F5b: en una solicitud de personal interno visitante solo se agregan trabajadores de otra sede
+        IF (SELECT T."Codigo" FROM "CAF_Solicitud" S JOIN "Catalogo_Tipo_Acceso" T ON T."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
+             WHERE S."ID_Solicitud" = "HV_ID_Solicitud") = 'INTERNO_VISITANTE' THEN
+            lv_nom := "ERP_CAF_FN_VISITANTE_INTERNO_VALIDAR"(lv_sede, CAST("HV_ID_Persona_Externa" AS VARCHAR));
+            IF lv_nom <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_nom; RETURN; END IF;
+        END IF;
 
         SELECT COUNT(*), MAX("ID_Solicitud_Persona"), MAX("Aprobacion") INTO lv_n, lv_sp, lv_apr
           FROM "CAF_Solicitud_Persona"

@@ -32,11 +32,13 @@ public sealed class SolicitudesController : Controller
     private readonly ISrv_Catalogo_Tipo_Documento _tiposDoc;
     private readonly ISrv_Catalogo_Empresa_Grupo _empresasGrupo;
     private readonly ISrv_Parametro _parametros;
+    private readonly ISrv_SedeControl _sedeControl;
 
     public SolicitudesController(ISrv_Solicitud sol, ISrv_Solicitud_Persona solPer, ISrv_Persona_Externa externas, ISrv_Personal personal,
         ISrv_Catalogo_Sede sedes, ISrv_Catalogo_Tipo_Acceso tipos, ISrv_Catalogo_Motivo_Visita motivos, ISrv_Catalogo_Zona_Acceso zonas,
-        ISrv_Catalogo_Tipo_Documento tiposDoc, ISrv_Catalogo_Empresa_Grupo empresasGrupo, ISrv_Parametro parametros)
+        ISrv_Catalogo_Tipo_Documento tiposDoc, ISrv_Catalogo_Empresa_Grupo empresasGrupo, ISrv_Parametro parametros, ISrv_SedeControl sedeControl)
     {
+        _sedeControl = sedeControl;
         _sol = sol; _solPer = solPer; _externas = externas; _personal = personal; _sedes = sedes; _tipos = tipos; _motivos = motivos;
         _zonas = zonas; _tiposDoc = tiposDoc; _empresasGrupo = empresasGrupo; _parametros = parametros;
     }
@@ -159,6 +161,25 @@ public sealed class SolicitudesController : Controller
         var r = await _externas.BuscarAsync(q ?? string.Empty, ct);
         if (!r.Success) return Falla(r.Message);
         return Json(new { success = true, data = r.Data!.Select(p => new { id = p.ID_Persona_Externa, tipoDocId = p.ID_Tipo_Documento, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento, apellidoPaterno = p.Apellido_Paterno, apellidoMaterno = p.Apellido_Materno, nombres = p.Nombres, nombreCompleto = p.Nombre_Completo }) });
+    }
+
+    // ── Personal interno visitante (F5b) ───────────────────────────────────────────────────────
+    /// <summary>Busca trabajadores del grupo que NO pertenecen a la sede visitada; devuelve también sus sedes para verificar el filtro.</summary>
+    [HttpGet]
+    public async Task<IActionResult> VisitanteInternoBuscar(long sedeId, string? q, CancellationToken ct)
+    {
+        var r = await _sedeControl.VisitanteInternoBuscarAsync(sedeId, q, ct);
+        if (!r.Success) return Falla(r.Message);
+        return Json(new { success = true, data = r.Data!.Select(p => new { personalId = p.ID_Personal, doc = p.Documento, nombreCompleto = p.Nombre_Completo, area = p.Area, cargo = p.Cargo, empresa = p.Empresa, sedes = p.Sedes }) });
+    }
+
+    /// <summary>Deja al trabajador elegido como persona de la solicitud (crea o reutiliza su registro) y devuelve su id.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> VisitanteInternoRegistrar([FromBody] VisitanteInternoVM m, CancellationToken ct)
+    {
+        var r = await _sedeControl.VisitanteInternoRegistrarAsync(m.PersonalId, m.SedeId, User.UsuarioId(), ct);
+        if (!r.Success) return Falla(r.Message);
+        return Json(new { success = true, data = new { id = r.Data, nombreCompleto = m.Nombre, doc = m.Doc } });
     }
 
     // ── Personas externas ──────────────────────────────────────────────────────────────────────

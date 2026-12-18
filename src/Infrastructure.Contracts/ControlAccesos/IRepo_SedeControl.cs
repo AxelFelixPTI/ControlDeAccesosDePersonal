@@ -9,4 +9,7 @@ public interface IRepo_SedeControl
     Task<ResultSp> GuardarModoAsync(long idSede, string modo, long usuarioId, CancellationToken ct = default);
     Task<Result<List<Dto_PersonalSede>>> SedesDePersonalAsync(long idPersonal, CancellationToken ct = default);
     Task<ResultSp> AsignarSedesAsync(long idPersonal, string sedes, long usuarioId, CancellationToken ct = default);
+    // F5b: personal interno visitante
+    Task<Result<List<Dto_VisitanteInterno>>> VisitanteInternoBuscarAsync(long idSede, string texto, CancellationToken ct = default);
+    Task<ResultSp<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default);
 }

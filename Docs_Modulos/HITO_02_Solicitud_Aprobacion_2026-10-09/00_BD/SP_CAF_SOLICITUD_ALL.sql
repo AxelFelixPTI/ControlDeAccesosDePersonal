@@ -201,6 +201,11 @@ BEGIN
         IF lv_n <> lv_cntP THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Alguna persona no está registrada o está repetida.'; RETURN;
         END IF;
+        -- F5b: el personal interno visitante solo admite trabajadores del grupo que no pertenecen a la sede visitada
+        IF lv_tcod = 'INTERNO_VISITANTE' THEN
+            lv_err := "ERP_CAF_FN_VISITANTE_INTERNO_VALIDAR"("HV_ID_Catalogo_Sede", lv_p);
+            IF lv_err <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_err; RETURN; END IF;
+        END IF;
 
         -- Origen («Reutilizar»): debe ser una solicitud del mismo usuario
         IF "HV_ID_Solicitud_Origen" IS NOT NULL THEN

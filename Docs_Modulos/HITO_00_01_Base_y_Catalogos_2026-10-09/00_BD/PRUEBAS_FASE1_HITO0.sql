@@ -34,6 +34,7 @@ BEGIN
     BEGIN
         DELETE FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Usuario_Rol";
         DELETE FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Usuario_Sesion"; DELETE FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Usuario_Externo"; DELETE FROM "Usuario";
+        DELETE FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Sede_Adicional"; UPDATE "TRIANONSATELITAL_CAF_PRODD"."CAF_Persona_Externa" SET "ID_Personal" = NULL;   -- F5a/F5b
         DELETE FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension"; DELETE FROM "Personal";
     EXCEPTION WHEN foreign_key_violation THEN
         RAISE NOTICE 'No se pudieron retirar los datos demo (estan en uso): algunas pruebas pueden marcar FALLA.';

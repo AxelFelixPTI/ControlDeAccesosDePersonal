@@ -30,6 +30,12 @@
         if (paso === 3) CAF.rotular(sigue, 'reenviar', 'Enviar solicitud'); else CAF.rotular(sigue, 'continuar', 'Continuar');
     }
 
+    // F5b: en «Personal interno visitante» las personas se buscan entre los trabajadores de otras sedes
+    function nuevoFormPersona() {
+        var v = formDatos.leer();
+        return v && v.tipoCodigo === 'INTERNO_VISITANTE' ? SOL.formPersonaInterna(v.sedeId, d.urlViBuscar, d.urlViRegistrar) : SOL.formPersona(op, d.urlBuscar, d.urlPersona);
+    }
+
     function paso2() {
         var lista = el('ul', { class: 'plist' }), titulo = el('h3');
         function pintarLista() {
@@ -52,7 +58,7 @@
             rolSel.value = String((subs.filter(function (x) { return x.predeterminado; })[0] || subs[0]).id);
         }
         function rolActual() { return rolSel ? subs.filter(function (x) { return String(x.id) === rolSel.value; })[0] : null; }
-        formPer = SOL.formPersona(op, d.urlBuscar, d.urlPersona);
+        formPer = nuevoFormPersona();
         var agregar = CAF.btn({ icono: 'persona-mas', texto: 'Agregar persona', modo: 'texto', clase: 'btn-sm' });
         agregar.addEventListener('click', function () {
             error.textContent = '';
@@ -61,7 +67,7 @@
                 if (personas.some(function (p) { return p.id === r.data.id; })) { error.textContent = 'Esa persona ya está en la lista.'; return; }
                 var rol = rolActual();
                 personas.push({ id: r.data.id, nombre: r.data.nombreCompleto, doc: r.data.doc, subtipoId: rol ? rol.id : null, subtipoTexto: rol ? rol.texto : '' });
-                formPer = SOL.formPersona(op, d.urlBuscar, d.urlPersona);   // formulario limpio para la siguiente
+                formPer = nuevoFormPersona();   // formulario limpio para la siguiente
                 caja.textContent = ''; caja.appendChild(formPer.nodo);
                 pintarLista();
             });

@@ -627,6 +627,31 @@ var SOL = (function () {
         return { nodo: nodo, guardar: listo };
     }
 
+    // F5b: «Personal interno visitante». En vez de escribir los datos, se busca al trabajador del grupo por nombre o documento.
+    // Solo aparecen quienes NO pertenecen a la sede visitada, y cada resultado muestra su(s) sede(s) para poder verificar el filtro.
+    function formPersonaInterna(sedeId, urlBuscar, urlRegistrar) {
+        var q = texto('', 100, 'Escriba nombre, apellido o documento (mínimo 3 caracteres)');
+        var elegido = null, nota = el('p', { class: 'field-h' }), ficha = el('div');
+        function mostrar() {
+            ficha.textContent = '';
+            if (!elegido) return;
+            ficha.appendChild(el('div', { class: 'aviso a-info' }, [el('b', { text: elegido.nombreCompleto }),
+                el('div', { class: 'field-h', text: 'Documento ' + elegido.doc + ' · Sede: ' + elegido.sedes + ' · ' + [elegido.area, elegido.cargo, elegido.empresa].filter(Boolean).join(' · ') })]));
+        }
+        var sug = sugerencias(q, 3, function (t) {
+            return CAF.pedir(urlBuscar + '?sedeId=' + encodeURIComponent(sedeId) + '&q=' + encodeURIComponent(t)).then(function (r) {
+                if (r.success && !r.data.length) nota.textContent = 'Nadie coincide. Solo se ofrece personal que no pertenece a esta sede.'; else nota.textContent = '';
+                return r.success ? r.data.map(function (p) { return { t: p.nombreCompleto, s: p.doc + ' · Sede: ' + p.sedes, v: p }; }) : [];
+            });
+        }, function (p) { elegido = p; q.value = ''; nota.textContent = ''; mostrar(); });
+        var nodo = el('div', { class: 'stack pform' }, [campo('Buscar trabajador del grupo *', el('div', { class: 'sug-wrap' }, [q, sug]), 'Solo personal de otra sede: quien pertenece a la sede visitada no se ofrece.'), nota, ficha]);
+        function guardar() {
+            if (!elegido) return Promise.resolve({ success: false, message: 'Busque y elija al trabajador.' });
+            return CAF.pedir(urlRegistrar, { method: 'POST', body: { personalId: elegido.personalId, sedeId: sedeId, nombre: elegido.nombreCompleto, doc: elegido.doc } });
+        }
+        return { nodo: nodo, guardar: guardar };
+    }
+
     // Filtro por tipo de solicitud (solo en pantalla; las consultas al servidor no cambian). Muestra una casilla por cada tipo
     // que llegó en los datos, así que cada persona ve solo los tipos que su licencia le permite. Con un solo tipo no se muestra.
     // clave: nombre de la pantalla (recuerda la elección en este navegador). Marcado = se ve; no se puede quitar el último.
@@ -830,5 +855,5 @@ var SOL = (function () {
     }
 
     return { mayus: mayus, chipsCorreo: chipsCorreo, celdaHorario: celdaHorario, panelCorreos: panelCorreos, reenviarCorreo: reenviarCorreo, notaCorreo: notaCorreo, chipTipo: chipTipo, personasLista: personasLista, textoHoras: textoHoras, selectorDias: selectorDias, nombreDia: nombreDia, filtroTipos: filtroTipos, chipEstado: chipEstado, estadoNodo: estadoNodo, avisoPlazo: avisoPlazo, chipPersona: chipPersona, textoIngreso: textoIngreso, hoy: hoy, fechaLarga: fechaLarga, campo: campo, fila: fila, w: w, opcional: opcional,
-             errores: errores, cargarOpciones: cargarOpciones, placaObligatoria: function () { return placaObl; }, formDatos: formDatos, formPersona: formPersona };
+             errores: errores, cargarOpciones: cargarOpciones, placaObligatoria: function () { return placaObl; }, formDatos: formDatos, formPersona: formPersona, formPersonaInterna: formPersonaInterna };
 })();

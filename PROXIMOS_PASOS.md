@@ -3,7 +3,7 @@
 Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro/WORKING_CONTEXT.md` (alcance de F5 y receta para retomar en otra PC).
 
 1. **Publicar lo hecho** (lo hace el usuario o lo confirma): `git push -u origin Develop`. Hoy `Develop` solo existe en local.
-2. **F5a hecha en local (2026-12-18, sin commit de push):** sede de pertenencia, modo por sede y origen del registro; falta probarla en navegador. Siguiente: **F5b** (interno visitante con búsqueda). El registro diario de personal (F5g) va al final y puede descartarse (D-025).
+2. **F5a hecha en local (2026-12-18, sin commit de push):** sede de pertenencia, modo por sede y origen del registro; falta probarla en navegador. **F5b hecha (2026-12-18):** interno visitante con búsqueda por sede; falta recorrer aprobación y portería con ese tipo. Siguiente: **F5c** (ingreso fuera de horario). El registro diario de personal (F5g) va al final y puede descartarse (D-025).
    Plan original de F5 (ya con F5a): (la validación del recorrido ya está hecha: decisiones D-012 a D-022). Proponer el plan al usuario antes de tocar código; sugerido por pasos, cada uno con su suite en verde:
    sede de pertenencia y modo de control por sede (VES en modo 1) → visitante interno con búsqueda → registro rápido → ingreso fuera de horario (licencia de jefes; Coordinación decide igual) → control de equipos y herramientas → ayudas por zona sin rastreo → cierre forzado para todos los tipos → origen del registro.
 3. **Pendientes técnicos menores:** decidir la rama de `render.yaml`; probar en navegador lo que no se recorrió (contratista, observar y rechazar, grupos, desviaciones, incidencias, reportes); probar PostgreSQL 14 a 16 y el correo real.

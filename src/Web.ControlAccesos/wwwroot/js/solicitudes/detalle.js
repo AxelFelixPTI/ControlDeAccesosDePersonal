@@ -101,7 +101,7 @@
     function agregar() {
         opciones().then(function (o) {
             if (!o) return;
-            var f = SOL.formPersona(o, d.urlBuscar, d.urlPersona), error = el('p', { class: 'field-e' });
+            var f = s.tipoCodigo === 'INTERNO_VISITANTE' ? SOL.formPersonaInterna(s.sedeId, d.urlViBuscar, d.urlViRegistrar) : SOL.formPersona(o, d.urlBuscar, d.urlPersona), error = el('p', { class: 'field-e' });
             CAF.modal('Agregar persona', el('div', { class: 'stack' }, [
                 el('p', { class: 'field-h', text: 'La persona nueva quedará pendiente de aprobación.' }), f.nodo, error]), [
                 { texto: 'Cancelar', onclick: function (c) { c(); } },

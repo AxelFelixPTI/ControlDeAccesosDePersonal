@@ -9,4 +9,7 @@ public interface ISrv_SedeControl
     Task<Result> GuardarModoAsync(long idSede, string? modo, long usuarioId, CancellationToken ct = default);
     Task<Result<List<Dto_PersonalSede>>> SedesDePersonalAsync(long idPersonal, CancellationToken ct = default);
     Task<Result> AsignarSedesAsync(long idPersonal, IEnumerable<long> sedes, long usuarioId, CancellationToken ct = default);
+    // F5b: personal interno visitante
+    Task<Result<List<Dto_VisitanteInterno>>> VisitanteInternoBuscarAsync(long idSede, string? texto, CancellationToken ct = default);
+    Task<Result<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default);
 }

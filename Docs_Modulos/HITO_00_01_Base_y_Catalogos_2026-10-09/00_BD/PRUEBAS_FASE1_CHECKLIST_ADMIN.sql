@@ -27,7 +27,7 @@ BEGIN
     -- ---------- LISTAR
     SELECT COUNT(*) INTO v_n0 FROM "Catalogo_Item_Checklist" WHERE "Eliminado" = 'N';
     PERFORM pg_temp.chk('Listar: trae todos los ítems no eliminados', v_n0::TEXT, pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"()'));
-    PERFORM pg_temp.chk('Listar: la identidad es de ingreso y aplica a visita externa y contratista', 'INGRESO|2',
+    PERFORM pg_temp.chk('Listar: la identidad es de ingreso y aplica a visita externa, contratista e interno visitante', 'INGRESO|3',
         pg_temp.q('SELECT "Etapa" || ''|'' || (SELECT COUNT(DISTINCT SPLIT_PART(x, '':'', 1)) FROM UNNEST(STRING_TO_ARRAY("Tipos_IDs", '','')) x) FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"() WHERE "Codigo" = ''ING_IDENTIDAD'''));
     PERFORM pg_temp.chk('Listar: INGRESO va antes que SALIDA', 'INGRESO',
         pg_temp.q('SELECT "Etapa" FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"() LIMIT 1'));
@@ -89,7 +89,7 @@ BEGIN
     CALL "ERP_CAF_ITEM_CHECKLIST_ASIGNAR_TIPOS"(v_id, v_t2::TEXT, 0, v_cod, v_msg);
     PERFORM pg_temp.chk('Asignar: reemplaza (solo contratista)', '100|' || v_t2, v_cod || '|' || pg_temp.tp(v_id), v_msg);
     CALL "ERP_CAF_ITEM_CHECKLIST_ASIGNAR_TIPOS"(v_id, v_tn || ', ' || v_t2, 0, v_cod, v_msg);
-    PERFORM pg_temp.chk('Asignar: acepta espacios y reactiva sin duplicar filas (4 filas: visita externa con borrado lógico, contratista y una por subtipo del tipo de prueba)', '100|' || LEAST(v_t2, v_tn) || ',' || GREATEST(v_t2, v_tn) || '|4', v_cod || '|' || pg_temp.tp(v_id) || '|' || pg_temp.q('SELECT COUNT(*) FROM "Tipo_Acceso_Item_Checklist" WHERE "ID_Catalogo_Item_Checklist" = ' || v_id), v_msg);
+    PERFORM pg_temp.chk('Asignar: acepta espacios y reactiva sin duplicar filas (4 filas: visita externa con borrado lógico, contratista y una por subtipo del tipo de prueba)', '100|' || (SELECT STRING_AGG(x::TEXT, ',' ORDER BY x::TEXT) FROM UNNEST(ARRAY[v_t2, v_tn]) x) || '|4', v_cod || '|' || pg_temp.tp(v_id) || '|' || pg_temp.q('SELECT COUNT(*) FROM "Tipo_Acceso_Item_Checklist" WHERE "ID_Catalogo_Item_Checklist" = ' || v_id), v_msg);
     CALL "ERP_CAF_ITEM_CHECKLIST_ASIGNAR_TIPOS"(v_id, '', 0, v_cod, v_msg);
     PERFORM pg_temp.chk('Asignar: lista vacía = ningún tipo (ya no se ofrece a nadie)', '100|(nulo)', v_cod || '|' || COALESCE(pg_temp.tp(v_id), '(nulo)'), v_msg);
     CALL "ERP_CAF_ITEM_CHECKLIST_ASIGNAR_TIPOS"(v_id, 'a,b', 0, v_cod, v_msg);

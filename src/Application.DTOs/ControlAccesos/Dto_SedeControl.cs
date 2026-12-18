@@ -18,3 +18,15 @@ public sealed class Dto_PersonalSede
     public string Descripcion { get; set; } = string.Empty;
     public bool Es_Principal { get; set; }
 }
+
+/// <summary>F5b: trabajador encontrado como posible personal interno visitante; Sedes = sus sedes (p. ej. «MAG» o «MAG + VES»).</summary>
+public sealed class Dto_VisitanteInterno
+{
+    public long ID_Personal { get; set; }
+    public string Documento { get; set; } = string.Empty;
+    public string Nombre_Completo { get; set; } = string.Empty;
+    public string Area { get; set; } = string.Empty;
+    public string Cargo { get; set; } = string.Empty;
+    public string Empresa { get; set; } = string.Empty;
+    public string Sedes { get; set; } = string.Empty;
+}

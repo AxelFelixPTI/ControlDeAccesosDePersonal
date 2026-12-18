@@ -34,3 +34,12 @@ public sealed class PersonalSedesVM
     public long PersonalId { get; set; }
     public List<long> Sedes { get; set; } = new();
 }
+
+/// <summary>F5b: elegir a un trabajador como personal interno visitante (nombre y documento solo se devuelven para pintarlo).</summary>
+public sealed class VisitanteInternoVM
+{
+    public long PersonalId { get; set; }
+    public long SedeId { get; set; }
+    public string? Nombre { get; set; }
+    public string? Doc { get; set; }
+}

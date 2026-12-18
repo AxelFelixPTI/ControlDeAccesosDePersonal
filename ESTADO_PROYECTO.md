@@ -15,9 +15,12 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 | F3 | Rutinas compartidas recortadas, 104 rutinas borradas, script de poda probado, Repo/DTO/controladores alineados. Inventario en `Docs_Documentacion/F3_INVENTARIO_PODA_BD.md`. |
 | F4 | Línea base nueva: `01_ESQUEMA_BASE.sql`, `02_SEED_BASE.sql`, `03_SEED_DEMO_USUARIOS.sql` (47 tablas). |
 | F5a | (2026-12-18) Script `04_F5A_SEDES_MODO_ORIGEN.sql` (+2 tablas: `CAF_Sede_Config`, `CAF_Personal_Sede_Adicional`; columna `Origen_Registro`; 49 tablas), rutinas `SP_CAF_SEDE_CONTROL_ALL.sql`, suite `PRUEBAS_FASE1_SEDE_CONTROL.sql` (30/30), capa .NET `*_SedeControl`, sección «Control del personal interno por sede» en Catálogos y «Sedes donde trabaja» en Personal. Decisiones D-023 a D-025. **Falta probar en navegador y que algo lea el modo** (F5b, F5g). |
+| F5b | (2026-12-18) Tipo «Personal interno visitante» activo: `05_F5B_VISITANTE_INTERNO.sql` (vínculo `ID_Personal` en `CAF_Persona_Externa`, flujo y checklist copiados), `06_SEED_DEMO_PERSONAL_SEDES.sql` (6 trabajadores ficticios VES/MAG), rutinas `SP_CAF_VISITANTE_INTERNO_ALL.sql`, regla en `ERP_CAF_SOLICITUD_CREAR` y `_PERSONA_AGREGAR`, suite `PRUEBAS_FASE1_VISITANTE_INTERNO.sql` (25/25), buscador en «Nueva solicitud» y en el detalle. D-026 y D-027. Probado en navegador la creación y el agregar persona; **falta** aprobar y recorrer portería con este tipo. |
 | Docs | `Docs_BD/` regenerado desde la base limpia. |
 
 ## 3. Verificado (honestidad)
+
+- **F5b (2026-12-18):** base nueva con `restaurar_bd.ps1`: «Pruebas: todas en OK» (16 suites); `dotnet build` 0 errores. Navegador (solicitante demo): el tipo aparece, la búsqueda de «mar» ofrece solo a las 3 de Magdalena con su sede, «salas» (VES) y «vidal» (MAG + VES) no salen, se creó SOL-00046 y se probó «Agregar persona» en su detalle. **No probado:** aprobación por Coordinación y portería con este tipo; la edición de la persona vinculada (muestra el formulario normal).
 
 - **F5a (2026-12-18):** base nueva con `restaurar_bd.ps1`: 15 suites en verde (las 14 anteriores + SEDE_CONTROL 30/30); `dotnet build` 0 errores; `node --check` de los JS nuevos. **No probado en navegador** (pantallas de Catálogos y Personal) ni `Docs_BD/` regenerado.
 

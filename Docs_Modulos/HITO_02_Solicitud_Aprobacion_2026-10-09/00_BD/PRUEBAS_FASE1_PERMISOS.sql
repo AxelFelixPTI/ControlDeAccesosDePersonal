@@ -30,7 +30,7 @@ BEGIN
     SELECT "ID_Rol" INTO v_lic_vig FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Rol" WHERE "Codigo" = 'ROL_CAF_VIGILANCIA';
     SELECT "ID_Rol" INTO v_lic_adm FROM "TRIANONSATELITAL_CAF_PRODD"."CAF_Rol" WHERE "Codigo" = 'ROL_CAF_ADMIN';
     SELECT "ID_Catalogo_Tipo_Acceso" INTO v_tipo_ext FROM "TRIANONSATELITAL_CAF_PRODD"."Catalogo_Tipo_Acceso" WHERE "Codigo" = 'VISITA_EXTERNA';
-    SELECT "ID_Catalogo_Tipo_Acceso" INTO v_tipo_con FROM "TRIANONSATELITAL_CAF_PRODD"."Catalogo_Tipo_Acceso" WHERE "Codigo" = 'INTERNO_VISITANTE';
+    INSERT INTO "TRIANONSATELITAL_CAF_PRODD"."Catalogo_Tipo_Acceso" ("Codigo","Descripcion","Requiere_Aprobacion","Disponible","Orden","Activo","UsuarioID_Create") VALUES ('PRB_TIPO3','Tipo de prueba (3 pasos)','Y','N',9,'N',0) RETURNING "ID_Catalogo_Tipo_Acceso" INTO v_tipo_con;
 
     -- ===================================================== CARGA INICIAL
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."Catalogo_Licencia" WHERE "Eliminado" = 'N';

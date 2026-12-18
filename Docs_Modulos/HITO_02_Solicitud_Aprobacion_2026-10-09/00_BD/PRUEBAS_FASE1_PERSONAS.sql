@@ -73,13 +73,15 @@ BEGIN
     SELECT "ID_Catalogo_Motivo_Visita" INTO v_mot FROM "Catalogo_Motivo_Visita" WHERE "Codigo" = 'REUNION_COORDINACION';
     SELECT "ID_Catalogo_Motivo_Visita" INTO v_mot_otro FROM "Catalogo_Motivo_Visita" WHERE "Codigo" = 'OTRO';
     SELECT "ID_Catalogo_Tipo_Acceso" INTO v_ext FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = 'VISITA_EXTERNA';
-    SELECT "ID_Catalogo_Tipo_Acceso" INTO v_con FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = 'INTERNO_VISITANTE';
-    SELECT "ID_Catalogo_Tipo_Acceso" INTO v_int FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = 'INTERNO_VISITANTE';
+    -- F5b: «Personal interno visitante» ya es un tipo real; estas pruebas usan su propio tipo de prueba con flujo de 3 pasos
+    INSERT INTO "Catalogo_Tipo_Acceso" ("Codigo","Descripcion","Requiere_Aprobacion","Disponible","Orden","Activo","UsuarioID_Create") VALUES ('PRB_TIPO3','Tipo de prueba (3 pasos)','Y','N',9,'N',0) RETURNING "ID_Catalogo_Tipo_Acceso" INTO v_con;
+    -- F5b: tipo de prueba sin aprobación (el interno visitante real sí tiene flujo)
+    INSERT INTO "Catalogo_Tipo_Acceso" ("Codigo","Descripcion","Requiere_Aprobacion","Disponible","Orden","Activo","UsuarioID_Create") VALUES ('PRB_TIPO_SIN_APROB','Tipo de prueba sin aprobación','N','N',8,'N',0) RETURNING "ID_Catalogo_Tipo_Acceso" INTO v_int;
     SELECT "ID_Catalogo_Tipo_Acceso" INTO v_ctr FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = 'CONTRATISTA';
     SELECT "ID_Catalogo_Sede" INTO v_mag FROM "Catalogo_Sede" WHERE "Codigo" = 'MAG';
     SELECT "ID_Catalogo_Zona_Acceso" INTO v_zmag FROM "Catalogo_Zona_Acceso" WHERE "Codigo" = 'OFICINAS_ADM' AND "ID_Catalogo_Sede" = v_mag;
     -- Estado de fábrica de los tipos de ingreso (script 16), antes de que otras secciones los cambien
-    PERFORM pg_temp.chk('Tipos: «Personal interno visitante» queda oculto (Activo = N)', 'N', pg_temp.q('SELECT "Activo" FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = ''INTERNO_VISITANTE'''), '');
+    PERFORM pg_temp.chk('Tipos: «Personal interno visitante» queda disponible y activo desde F5b', 'Y|Y', pg_temp.q('SELECT "Activo" || ''|'' || "Disponible" FROM "Catalogo_Tipo_Acceso" WHERE "Codigo" = ''INTERNO_VISITANTE'''), '');
     SELECT "ID_Tipo_Acceso_Paso_Aprobacion" INTO v_paso_ext FROM "Tipo_Acceso_Paso_Aprobacion" WHERE "ID_Catalogo_Tipo_Acceso" = v_ext LIMIT 1;
 
     v_fut := CURRENT_TIMESTAMP + INTERVAL '2 days';

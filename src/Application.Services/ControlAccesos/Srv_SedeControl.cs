@@ -45,4 +45,20 @@ public sealed class Srv_SedeControl : ISrv_SedeControl
         }
         catch (Exception ex) { _logger.LogError(ex, "PERSONAL_SEDES_ASIGNAR Personal={P} ERROR", idPersonal); return Result.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<List<Dto_VisitanteInterno>>> VisitanteInternoBuscarAsync(long idSede, string? texto, CancellationToken ct = default)
+    {
+        try { return await _repo.VisitanteInternoBuscarAsync(idSede, (texto ?? string.Empty).Trim(), ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "VISITANTE_INTERNO_BUSCAR Sede={Sede} ERROR", idSede); return Result<List<Dto_VisitanteInterno>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var sp = await _repo.VisitanteInternoRegistrarAsync(idPersonal, idSede, usuarioId, ct).ConfigureAwait(false);
+            return sp.Ok ? Result<long>.Ok(sp.Data, sp.Mensaje) : Result<long>.Fail(sp.Mensaje, MapeoSp.Codigo(sp.Codigo));
+        }
+        catch (Exception ex) { _logger.LogError(ex, "VISITANTE_INTERNO_REGISTRAR Personal={P} ERROR", idPersonal); return Result<long>.Fail(MensajesError.Inesperado); }
+    }
 }
