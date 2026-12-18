@@ -34,11 +34,11 @@ BEGIN
 
     -- ===================================================== CARGA INICIAL
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."Catalogo_Licencia" WHERE "Eliminado" = 'N';
-    INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Carga: 15 permisos (mudanza a solo personas: sin los de proveedor, despacho y cupos)', '15', v_n::TEXT, '');
+    INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Carga: 16 permisos (15 de la mudanza a solo personas + fuera de horario F5c)', '16', v_n::TEXT, '');
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."TEST_LICENCIA_PERMISO_LISTAR_POR_PADRE"(v_lic_coo) WHERE "Asignado" = 'Y';
     INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Carga: Coordinador con 7 permisos', '7', v_n::TEXT, '');
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."TEST_LICENCIA_PERMISO_LISTAR_POR_PADRE"(v_lic_coo);
-    INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Pantalla de roles: lista los 15 con su marca', '15', v_n::TEXT, 'asignados y no asignados');
+    INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Pantalla de roles: lista los 16 con su marca', '16', v_n::TEXT, 'asignados y no asignados');
     SELECT COUNT(*) INTO v_n FROM "CAF_GOVERNANCE"."TEST_LICENCIA_PERMISO_LISTAR_POR_PADRE"(v_lic_vig) WHERE "Asignado" = 'Y';
     INSERT INTO pruebas (prueba,esperado,obtenido,detalle) VALUES ('Carga: Vigilancia con 4 permisos', '4', v_n::TEXT, '');
     SELECT COUNT(*) INTO v_n FROM "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_TIPO_ACCESO_PASO_LISTAR_POR_PADRE"(v_tipo_ext);

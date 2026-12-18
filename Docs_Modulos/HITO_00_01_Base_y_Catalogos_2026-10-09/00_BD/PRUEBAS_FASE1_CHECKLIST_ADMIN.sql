@@ -27,7 +27,7 @@ BEGIN
     -- ---------- LISTAR
     SELECT COUNT(*) INTO v_n0 FROM "Catalogo_Item_Checklist" WHERE "Eliminado" = 'N';
     PERFORM pg_temp.chk('Listar: trae todos los ítems no eliminados', v_n0::TEXT, pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"()'));
-    PERFORM pg_temp.chk('Listar: la identidad es de ingreso y aplica a visita externa, contratista e interno visitante', 'INGRESO|3',
+    PERFORM pg_temp.chk('Listar: la identidad es de ingreso y aplica a visita externa, contratista, interno visitante e ingreso fuera de horario', 'INGRESO|4',
         pg_temp.q('SELECT "Etapa" || ''|'' || (SELECT COUNT(DISTINCT SPLIT_PART(x, '':'', 1)) FROM UNNEST(STRING_TO_ARRAY("Tipos_IDs", '','')) x) FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"() WHERE "Codigo" = ''ING_IDENTIDAD'''));
     PERFORM pg_temp.chk('Listar: INGRESO va antes que SALIDA', 'INGRESO',
         pg_temp.q('SELECT "Etapa" FROM "ERP_CAF_ITEM_CHECKLIST_ADMIN_LISTAR"() LIMIT 1'));

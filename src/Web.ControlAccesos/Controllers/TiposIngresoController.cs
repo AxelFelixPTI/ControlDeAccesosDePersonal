@@ -23,7 +23,7 @@ namespace Web.ControlAccesos.Controllers;
 public sealed class TiposIngresoController : Controller
 {
     // Tipos con flujo propio en el código: su código y si requieren aprobación no se tocan desde la pantalla.
-    private static readonly string[] Propios = { "VISITA_EXTERNA", "CONTRATISTA", "INTERNO_VISITANTE" };
+    private static readonly string[] Propios = { "VISITA_EXTERNA", "CONTRATISTA", "INTERNO_VISITANTE", "INGRESO_FUERA_HORARIO" };
 
     private readonly ISrv_Catalogo_Tipo_Acceso _tipos;
 

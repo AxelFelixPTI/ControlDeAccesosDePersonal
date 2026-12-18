@@ -113,6 +113,11 @@ BEGIN
            CAST(CASE WHEN T."Disponible" = 'Y' THEN NULL ELSE 'Próximamente: pendiente de definición' END AS VARCHAR)
       FROM "Catalogo_Tipo_Acceso" T
      WHERE T."Eliminado" = 'N' AND T."Activo" = 'Y'
+       -- F5c (D-029): el ingreso fuera de horario solo se ofrece a quien tiene la licencia de jefe de área en alguna sede
+       AND (T."Codigo" <> 'INGRESO_FUERA_HORARIO'
+            OR EXISTS (SELECT 1 FROM "CAF_GOVERNANCE"."Catalogo_Sede" S3
+                        WHERE S3."Eliminado" = 'N' AND S3."Activo" = 'Y'
+                          AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_FUERA_HORARIO', S3."ID_Catalogo_Sede") = 'Y'))
        AND EXISTS (SELECT 1 FROM "CAF_GOVERNANCE"."Catalogo_Sede" S2
                     WHERE S2."Eliminado" = 'N' AND S2."Activo" = 'Y'
                       AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_PROPIA', S2."ID_Catalogo_Sede") = 'Y')

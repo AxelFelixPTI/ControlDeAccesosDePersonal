@@ -88,6 +88,27 @@ public sealed class Repo_SedeControl : RepoHelpers, IRepo_SedeControl
         => _exec.EjecutarEscrituraConIdAsync(Conn, "ERP_CAF_VISITANTE_INTERNO_REGISTRAR", "HV_ID_Persona_Externa",
             p => { AddLongReq(p, "HV_ID_Personal", idPersonal); AddLongReq(p, "HV_ID_Catalogo_Sede", idSede); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
 
+    // ── F5c: ingreso fuera de horario ─────────────────────────────────────────
+    public async Task<Result<List<Dto_VisitanteInterno>>> FueraHorarioBuscarAsync(string texto, CancellationToken ct = default)
+    {
+        try
+        {
+            var lista = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_FUERA_HORARIO_BUSCAR",
+                p => { AddStr(p, "HV_Texto", texto); },
+                rd => new Dto_VisitanteInterno
+                {
+                    ID_Personal = RdLong(rd, "ID_Personal"), Documento = RdStr(rd, "Documento"), Nombre_Completo = RdStr(rd, "Nombre_Completo"),
+                    Area = RdStr(rd, "Area"), Cargo = RdStr(rd, "Cargo"), Empresa = RdStr(rd, "Empresa"), Sedes = RdStr(rd, "Sedes"),
+                }, ct);
+            return Result<List<Dto_VisitanteInterno>>.Ok(lista);
+        }
+        catch (Exception) { return Result<List<Dto_VisitanteInterno>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public Task<ResultSp<long>> FueraHorarioRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraConIdAsync(Conn, "ERP_CAF_FUERA_HORARIO_REGISTRAR", "HV_ID_Persona_Externa",
+            p => { AddLongReq(p, "HV_ID_Personal", idPersonal); AddLongReq(p, "HV_ID_Catalogo_Sede", idSede); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
     public async Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default)
     {
         try

@@ -68,6 +68,22 @@ public sealed class Srv_SedeControl : ISrv_SedeControl
         catch (Exception ex) { _logger.LogError(ex, "VISITANTE_INTERNO_REGISTRAR Personal={P} ERROR", idPersonal); return Result<long>.Fail(MensajesError.Inesperado); }
     }
 
+    public async Task<Result<List<Dto_VisitanteInterno>>> FueraHorarioBuscarAsync(string? texto, CancellationToken ct = default)
+    {
+        try { return await _repo.FueraHorarioBuscarAsync((texto ?? string.Empty).Trim(), ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "FUERA_HORARIO_BUSCAR ERROR"); return Result<List<Dto_VisitanteInterno>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<long>> FueraHorarioRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var sp = await _repo.FueraHorarioRegistrarAsync(idPersonal, idSede, usuarioId, ct).ConfigureAwait(false);
+            return sp.Ok ? Result<long>.Ok(sp.Data, sp.Mensaje) : Result<long>.Fail(sp.Mensaje, MapeoSp.Codigo(sp.Codigo));
+        }
+        catch (Exception ex) { _logger.LogError(ex, "FUERA_HORARIO_REGISTRAR Personal={P} ERROR", idPersonal); return Result<long>.Fail(MensajesError.Inesperado); }
+    }
+
     public async Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default)
     {
         try { return await _repo.SedesResumenAsync(ct).ConfigureAwait(false); }

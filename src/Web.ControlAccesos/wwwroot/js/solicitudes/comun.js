@@ -390,7 +390,7 @@ var SOL = (function () {
             if (!hay) empresaSel.appendChild(el('option', { value: v.empresa, text: v.empresa }));
             empresaSel.value = hay ? hay.texto : v.empresa;
         })();
-        function esInterno() { return tipoActual().codigo === 'INTERNO_VISITANTE'; }
+        function esInterno() { var c = tipoActual().codigo; return c === 'INTERNO_VISITANTE' || c === 'INGRESO_FUERA_HORARIO'; }
         var motivo = el('select'); motivo.appendChild(el('option', { value: '', text: 'Elija el motivo' }));
         op.motivos.forEach(function (m) { motivo.appendChild(el('option', { value: String(m.id), text: m.texto })); });
         motivo.value = v.motivoId && op.motivos.some(function (m) { return m.id === v.motivoId; }) ? String(v.motivoId) : '';
@@ -670,7 +670,7 @@ var SOL = (function () {
 
     // F5b: «Personal interno visitante». En vez de escribir los datos, se busca al trabajador del grupo por nombre o documento.
     // Solo aparecen quienes NO pertenecen a la sede visitada, y cada resultado muestra su(s) sede(s) para poder verificar el filtro.
-    function formPersonaInterna(sedeId, urlBuscar, urlRegistrar) {
+    function formPersonaInterna(sedeId, urlBuscar, urlRegistrar, cualquierSede) {
         var q = texto('', 100, 'Escriba nombre, apellido o documento (mínimo 3 caracteres)');
         var elegido = null, nota = el('p', { class: 'field-h' }), ficha = el('div');
         function lineaFicha(p) { return 'Documento ' + p.doc + ' · Sede: ' + p.sedes + ' · ' + [p.area, p.cargo, p.empresa].filter(Boolean).join(' · '); }
@@ -682,11 +682,11 @@ var SOL = (function () {
         }
         var sug = sugerencias(q, 3, function (t) {
             return CAF.pedir(urlBuscar + '?sedeId=' + encodeURIComponent(sedeId) + '&q=' + encodeURIComponent(t)).then(function (r) {
-                if (r.success && !r.data.length) nota.textContent = 'Nadie coincide. Solo se ofrece personal que no pertenece a esta sede.'; else nota.textContent = '';
+                if (r.success && !r.data.length) nota.textContent = cualquierSede ? 'Nadie coincide. Pruebe con otro nombre o con el documento.' : 'Nadie coincide. Solo se ofrece personal que no pertenece a esta sede.'; else nota.textContent = '';
                 return r.success ? r.data.map(function (p) { return { t: p.nombreCompleto, s: p.doc + ' · Sede: ' + p.sedes + ' · ' + [p.area, p.cargo, p.empresa].filter(Boolean).join(' · '), v: p }; }) : [];
             });
         }, function (p) { elegido = p; q.value = ''; nota.textContent = ''; mostrar(); });
-        var nodo = el('div', { class: 'stack pform' }, [campo('Buscar trabajador del grupo *', el('div', { class: 'sug-wrap' }, [q, sug]), 'Solo personal de otra sede: quien pertenece a la sede visitada no se ofrece.'), nota, ficha]);
+        var nodo = el('div', { class: 'stack pform' }, [campo('Buscar trabajador del grupo *', el('div', { class: 'sug-wrap' }, [q, sug]), cualquierSede ? 'Personal activo de cualquier sede del grupo.' : 'Solo personal de otra sede: quien pertenece a la sede visitada no se ofrece.'), nota, ficha]);
         function guardar() {
             if (!elegido) return Promise.resolve({ success: false, message: 'Busque y elija al trabajador.' });
             var fichaElegido = lineaFicha(elegido);

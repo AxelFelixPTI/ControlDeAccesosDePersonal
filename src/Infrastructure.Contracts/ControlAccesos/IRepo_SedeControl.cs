@@ -14,6 +14,8 @@ public interface IRepo_SedeControl
     /// <summary>Personal activo de la sede (principal o adicional) para elegir al responsable de atención.</summary>
     Task<Result<List<Dto_VisitanteInterno>>> ResponsableBuscarAsync(long idSede, string texto, CancellationToken ct = default);
     Task<ResultSp<long>> VisitanteInternoRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default);
+    Task<Result<List<Dto_VisitanteInterno>>> FueraHorarioBuscarAsync(string texto, CancellationToken ct = default);
+    Task<ResultSp<long>> FueraHorarioRegistrarAsync(long idPersonal, long idSede, long usuarioId, CancellationToken ct = default);
 
     Task<Result<List<Dto_PersonalSedesResumen>>> SedesResumenAsync(CancellationToken ct = default);
 }

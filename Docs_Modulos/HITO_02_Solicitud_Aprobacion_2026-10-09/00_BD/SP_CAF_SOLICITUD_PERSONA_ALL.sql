@@ -105,6 +105,11 @@ BEGIN
             lv_nom := "ERP_CAF_FN_VISITANTE_INTERNO_VALIDAR"(lv_sede, CAST("HV_ID_Persona_Externa" AS VARCHAR));
             IF lv_nom <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_nom; RETURN; END IF;
         END IF;
+        IF (SELECT T."Codigo" FROM "CAF_Solicitud" S JOIN "Catalogo_Tipo_Acceso" T ON T."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
+             WHERE S."ID_Solicitud" = "HV_ID_Solicitud") = 'INGRESO_FUERA_HORARIO' THEN
+            lv_nom := "ERP_CAF_FN_FUERA_HORARIO_VALIDAR"(CAST("HV_ID_Persona_Externa" AS VARCHAR));
+            IF lv_nom <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_nom; RETURN; END IF;
+        END IF;
 
         SELECT COUNT(*), MAX("ID_Solicitud_Persona"), MAX("Aprobacion") INTO lv_n, lv_sp, lv_apr
           FROM "CAF_Solicitud_Persona"

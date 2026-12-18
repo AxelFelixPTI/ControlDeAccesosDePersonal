@@ -116,6 +116,11 @@ BEGIN
         IF lv_disp <> 'Y' THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Ese tipo de acceso todavía no está disponible.'; RETURN;
         END IF;
+        -- F5c: el ingreso fuera de horario solo lo solicita quien tiene la licencia de jefe de área en esa sede (D-029)
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO'
+           AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_FUERA_HORARIO', "HV_ID_Catalogo_Sede") <> 'Y' THEN
+            "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para solicitar ingresos fuera de horario en esta sede.'; RETURN;
+        END IF;
         IF lv_req = 'Y' THEN
             SELECT COUNT(*) INTO lv_n FROM "Tipo_Acceso_Paso_Aprobacion"
              WHERE "ID_Catalogo_Tipo_Acceso" = "HV_ID_Catalogo_Tipo_Acceso" AND "Eliminado" = 'N' AND "Activo" = 'Y' AND "Obligatorio" = 'Y';
@@ -221,6 +226,10 @@ BEGIN
         -- F5b: el personal interno visitante solo admite trabajadores del grupo que no pertenecen a la sede visitada
         IF lv_tcod = 'INTERNO_VISITANTE' THEN
             lv_err := "ERP_CAF_FN_VISITANTE_INTERNO_VALIDAR"("HV_ID_Catalogo_Sede", lv_p);
+            IF lv_err <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_err; RETURN; END IF;
+        END IF;
+        IF lv_tcod = 'INGRESO_FUERA_HORARIO' THEN
+            lv_err := "ERP_CAF_FN_FUERA_HORARIO_VALIDAR"(lv_p);
             IF lv_err <> '' THEN "HV_Codigo_Resp" := 400; "HV_Mensaje" := lv_err; RETURN; END IF;
         END IF;
 

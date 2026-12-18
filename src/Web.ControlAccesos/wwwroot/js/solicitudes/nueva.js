@@ -33,7 +33,7 @@
     // F5b: en «Personal interno visitante» las personas se buscan entre los trabajadores de otras sedes
     function nuevoFormPersona() {
         var v = formDatos.leer();
-        return v && v.tipoCodigo === 'INTERNO_VISITANTE' ? SOL.formPersonaInterna(v.sedeId, d.urlViBuscar, d.urlViRegistrar) : SOL.formPersona(op, d.urlBuscar, d.urlPersona);
+        return v && v.tipoCodigo === 'INGRESO_FUERA_HORARIO' ? SOL.formPersonaInterna(v.sedeId, d.urlFhBuscar, d.urlFhRegistrar, true) : v && v.tipoCodigo === 'INTERNO_VISITANTE' ? SOL.formPersonaInterna(v.sedeId, d.urlViBuscar, d.urlViRegistrar) : SOL.formPersona(op, d.urlBuscar, d.urlPersona);
     }
 
     function paso2() {

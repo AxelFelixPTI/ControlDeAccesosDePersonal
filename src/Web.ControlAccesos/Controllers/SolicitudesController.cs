@@ -182,6 +182,24 @@ public sealed class SolicitudesController : Controller
         return Json(new { success = true, data = new { id = r.Data, nombreCompleto = m.Nombre, doc = m.Doc } });
     }
 
+    // ── Ingreso fuera de horario (F5c) ─────────────────────────────────────────────────────
+    /// <summary>Busca trabajadores activos del grupo de cualquier sede (el jefe puede pedir también a gente de su propia sede).</summary>
+    [HttpGet]
+    public async Task<IActionResult> FueraHorarioBuscar(long sedeId, string? q, CancellationToken ct)
+    {
+        var r = await _sedeControl.FueraHorarioBuscarAsync(q, ct);
+        if (!r.Success) return Falla(r.Message);
+        return Json(new { success = true, data = r.Data!.Select(p => new { personalId = p.ID_Personal, doc = p.Documento, nombreCompleto = p.Nombre_Completo, area = p.Area, cargo = p.Cargo, empresa = p.Empresa, sedes = p.Sedes }) });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> FueraHorarioRegistrar([FromBody] VisitanteInternoVM m, CancellationToken ct)
+    {
+        var r = await _sedeControl.FueraHorarioRegistrarAsync(m.PersonalId, m.SedeId, User.UsuarioId(), ct);
+        if (!r.Success) return Falla(r.Message);
+        return Json(new { success = true, data = new { id = r.Data, nombreCompleto = m.Nombre, doc = m.Doc } });
+    }
+
     // ── Personas externas ──────────────────────────────────────────────────────────────────────
     [HttpGet]
     public async Task<IActionResult> PersonaPorDocumento(long tipoDocId, string? doc, CancellationToken ct)
