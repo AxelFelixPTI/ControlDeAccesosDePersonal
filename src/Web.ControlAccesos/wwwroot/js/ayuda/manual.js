@@ -14,12 +14,22 @@ window.CAF_AYUDA_MAN = {
     'Solicitudes/Nueva': {
         titulo: 'Nueva solicitud',
         sirve: 'Crea una solicitud de ingreso en tres pasos: datos de la visita, personas que ingresan y revisión final antes de enviarla a Coordinación.',
-        funciona: ['Paso 1: elija el tipo de ingreso y complete los datos de la visita.', 'Paso 2: agregue a cada persona (al escribir tres letras del apellido se sugieren personas ya registradas) y, si desea, adjunte documentos de respaldo.', 'Paso 3: revise todo y pulse Enviar solicitud. Se avisa por correo a los involucrados.'],
+        funciona: ['Paso 1: elija el tipo de ingreso y complete los datos de la visita.', 'Paso 2: agregue a cada persona (al escribir tres letras del apellido se sugieren personas ya registradas) y, si desea, adjunte documentos de respaldo.', 'Paso 3: revise todo y pulse Enviar solicitud. Se avisa por correo a los involucrados.', 'Ingreso fuera de horario: es para personal del grupo que trabajará fuera del horario regular de la sede o en un feriado. Al elegir la fecha y la hora, la pantalla avisa si caen dentro del horario (en ese caso el sistema no admite este tipo). No pide responsable de atención.', 'La hora indicada es referencial: la regla solo se revisa al crear o editar la solicitud, no cuando la persona llega. Si llega un poco antes o después, Vigilancia lo registra igual.'],
         campos: [['Tipo de documento y Número', 'Documento de la persona que ingresa; el sistema reconoce a quien ya fue registrado.'], ['Apellidos y Nombres', 'Se escriben en mayúsculas.'], ['Documentos de respaldo', 'Opcionales: hasta 10 archivos de 5 MB (20 MB en total) en PDF, Word o Excel.']],
         columnas: [],
         botones: [['continuar', 'Continuar', 'Pasa al siguiente paso.'], ['atras', 'Atrás', 'Vuelve al paso anterior sin perder lo escrito.'], ['persona-mas', 'Agregar persona', 'Suma a la persona a la lista de la visita.'], ['persona-menos', 'Quitar', 'Quita a la persona de la lista.'], ['adjunto', 'Adjuntar documento', 'Elige un archivo de respaldo.'], ['reenviar', 'Enviar solicitud', 'Crea la solicitud y la envía a Coordinación.']],
         estados: [],
         noHace: ['No guarda borradores: si sale antes de enviar, se pierde lo escrito.', 'No autoriza el ingreso: la decisión es de Coordinación.']
+    },
+    'Horario/Index': {
+        titulo: 'Horario y feriados',
+        sirve: 'Aquí el Coordinador define el horario regular de cada sede y los feriados. Con esto el sistema sabe cuándo una hora es «fuera de horario» y valida las solicitudes de ese tipo.',
+        funciona: ['En «Horario regular» elija la sede y, para cada día de la semana, marque si es laborable y escriba la hora de inicio y de fin. Pulse Guardar.', 'Una sede sin horario configurado se considera siempre fuera de horario.', 'En «Feriados» se ven los de todos los años cargados. Puede agregar uno a mano, cambiar su nombre o desactivarlo; un feriado desactivado deja de contar.', 'Con «Importar calendario (.ics)» suba el archivo de un calendario de feriados (por ejemplo el de Google): se muestra una vista previa con lo NUEVO y lo que CAMBIA, y solo entra lo que usted deje marcado.', 'Un feriado vale para todas las sedes. Los feriados precargados deben contrastarse con el calendario oficial.'],
+        campos: [['Sede', 'Sede cuyo horario se muestra o se edita.'], ['Laborable', 'Si el día cuenta como día de trabajo normal.'], ['Inicio / Fin', 'Horas del horario regular. Antes del inicio o desde el fin es fuera de horario.'], ['Fecha y nombre del feriado', 'Día no laborable en todas las sedes.']],
+        columnas: [['Fecha', 'Día del feriado.'], ['Nombre', 'Descripción del feriado.'], ['Origen', 'Precargado, importado (.ics) o manual.'], ['Activo', 'Si está desactivado no cuenta como feriado.']],
+        botones: [['guardar', 'Guardar', 'Guarda el horario de la sede.'], ['agregar', 'Agregar feriado', 'Registra un feriado a mano.'], ['importar', 'Importar .ics', 'Lee un calendario, muestra la vista previa y carga lo marcado.']],
+        estados: [['Precargado', 'Viene con el sistema.'], ['Importado', 'Cargado desde un archivo .ics.'], ['Manual', 'Agregado por un usuario.']],
+        noHace: ['No impide que alguien llegue a una hora distinta de la solicitada: la hora es referencial.', 'No cambia solicitudes que ya fueron creadas.']
     },
     'Coordinacion/Index': {
         titulo: 'Bandeja del Coordinador',
