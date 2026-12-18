@@ -48,11 +48,11 @@
         } else {
             filas.push(['Motivo', (s.motivo || '—') + (s.motivoDetalle ? ' — ' + s.motivoDetalle : '')], ['Zonas', s.zonas || '—']);
         }
-        filas.push([s.tipoCodigo === 'CONTRATISTA' ? 'Responsable designado del área usuaria' : 'Responsable de atención', (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
+        filas.push([s.tipoCodigo === 'CONTRATISTA' ? 'Responsable designado del área usuaria' : 'Responsable de atención', s.responsableFicha ? [s.responsable, s.responsableFicha] : (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
         if (s.cochera) filas.push(['Cochera', 'Sí · placa ' + (s.placa || '—')]);
         filas.push(['Detalles adicionales', s.observaciones || '—'], ['Correos en copia', s.copias || '—']);
         filas
-            .forEach(function (x) { dl.appendChild(el('dt', { text: x[0] })); dl.appendChild(el('dd', { text: x[1] })); });
+            .forEach(function (x) { dl.appendChild(el('dt', { text: x[0] })); dl.appendChild(Array.isArray(x[1]) ? el('dd', {}, x[1].map(function (t) { return el('div', { text: t }); })) : el('dd', { text: x[1] })); });
         cab.appendChild(dl);
         if (s.exigeSctr || s.exigeEpp) cab.appendChild(el('div', { class: 'aviso a-warn', text: 'Vigilancia verificará ' + [s.exigeSctr ? 'el SCTR' : '', s.exigeEpp ? 'el uso de EPP' : ''].filter(Boolean).join(' y ') + ' al ingreso.' }));
     }

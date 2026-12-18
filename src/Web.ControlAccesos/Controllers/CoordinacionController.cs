@@ -95,7 +95,7 @@ public sealed class CoordinacionController : Controller
                 horaHasta = s.Hora_Hasta_Prevista, contactoCorreos = s.Contacto_Correos,
                 estado = s.Estado, diasAtraso = s.Dias_Atraso, franjaSinAprobar = s.Franja_Sin_Aprobar, correoEstado = s.Correo_Estado, fecha = s.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = s.Fecha_Hora_Prevista.ToString("HH:mm"),   // D-251
                 empresa = s.Empresa_Visitante, motivo = s.Motivo, motivoDetalle = s.Motivo_Detalle, zonas = s.Zonas_Nombres, observaciones = s.Observaciones,
-                responsable = s.Responsable_Nombre, responsableArea = s.Responsable_Area, solicitante = s.Solicitante_Nombre, solicitanteCorreo = s.Solicitante_Correo,
+                responsable = s.Responsable_Nombre, responsableArea = s.Responsable_Area, responsableFicha = s.Responsable_Ficha, solicitante = s.Solicitante_Nombre, solicitanteCorreo = s.Solicitante_Correo,
                 exigeSctr = s.Exige_SCTR, exigeEpp = s.Exige_EPP, motivoCancelacion = s.Motivo_Cancelacion, codigoOrigen = s.Codigo_Origen,
                 puedeDecidir = s.Puede_Decidir,
                 dias = dia.Data!.Select(x => new { fecha = x.Fecha.ToString("yyyy-MM-dd"), desde = x.Hora_Desde, hasta = x.Hora_Hasta, origen = x.Origen }),
@@ -104,7 +104,7 @@ public sealed class CoordinacionController : Controller
                 puedeCorregir = puedeCorregir,
                 personas = per.Data!.Select(p => new
                 {
-                    id = p.ID_Solicitud_Persona, personaId = p.ID_Persona_Externa, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento, nombre = p.Nombre_Completo,
+                    id = p.ID_Solicitud_Persona, personaId = p.ID_Persona_Externa, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento, nombre = p.Nombre_Completo, detalleInterno = p.Detalle_Interno,
                     aprobacion = p.Aprobacion, mensaje = p.Aprobacion_Mensaje, aprobadoPor = p.Aprobado_Por_Nombre, estado = p.Estado, origen = p.Origen,
                     puedeDecidir = p.Puede_Decidir,
                     // Se quita por emergencia a quien está autorizado y aún no ingresó; quien ya ingresó se despide con la salida de Vigilancia.

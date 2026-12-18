@@ -141,11 +141,11 @@
             if (c) filas.push(['Actividad(es)', s.motivoDetalle || '—'], ['Área de trabajo', (s.zonas || '—') + (s.areaDetalle ? ' — ' + s.areaDetalle : '')],
                 ['Contacto', (s.contactoNombre || '—') + ' · ' + (s.contactoTelefonos || '—')], ['Correos de contacto', s.contactoCorreos || '—']);
             else filas.push(['Motivo', (s.motivo || '—') + (s.motivoDetalle ? ' — ' + s.motivoDetalle : '')], ['Zonas', s.zonas || '—']);
-            filas.push(['Responsable de atención', (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
+            filas.push(['Responsable de atención', s.responsableFicha ? [s.responsable, s.responsableFicha] : (s.responsable || '—') + (s.responsableArea ? ' (' + s.responsableArea + ')' : '')]);
             if (s.cochera) filas.push(['Cochera', 'Sí · placa ' + (s.placa || '—')]);
             filas.push(['Solicitante', (s.solicitante || '—') + (s.solicitanteCorreo ? ' · ' + s.solicitanteCorreo : '')], ['Observaciones', s.observaciones || '—']);
             filas
-                .forEach(function (x) { dl.appendChild(el('dt', { text: x[0] })); dl.appendChild(el('dd', { text: x[1] })); });
+                .forEach(function (x) { dl.appendChild(el('dt', { text: x[0] })); dl.appendChild(Array.isArray(x[1]) ? el('dd', {}, x[1].map(function (t) { return el('div', { text: t }); })) : el('dd', { text: x[1] })); });
             cont.appendChild(dl);
             cont.appendChild(ADJ.panel({ solicitudId: id, urlListar: d.urlAdj, puedeAdjuntar: false }).nodo);
             cont.appendChild(SOL.panelCorreos({ solicitudId: id, urlListar: d.urlCorreos, urlReenviar: d.urlReenviar, urlSugerir: d.urlSugerir }).nodo);   // D-252
@@ -195,7 +195,7 @@
                     chk ? el('label', { class: 'chk' }, [chk]) : null,
                     el('div', { class: 'plist-m' }, [
                         el('div', { class: 'plist-n' }, [el('span', { class: 'pn', text: p.nombre }), SOL.chipPersona(p), p.subtipo ? el('span', { class: 'chip c-line', text: p.subtipo }) : null, p.origen === 'AGREGADA_COORDINADOR' ? el('span', { class: 'chip c-line', text: 'Agregada por coordinación' }) : null]),
-                        el('div', { class: 'field-h', text: (p.tipoDoc ? p.tipoDoc + ' ' : '') + p.doc }),
+                        el('div', { class: 'field-h', text: p.detalleInterno ? 'Documento ' + p.doc + ' · ' + p.detalleInterno : (p.tipoDoc ? p.tipoDoc + ' ' : '') + p.doc }),
                         nota(p) ? el('div', { class: 'field-h', text: nota(p) }) : null,
                         yaIngreso ? el('div', { class: 'field-h', text: 'Ya ingresó: no se quita. Vigilancia registra su salida con una observación.' }) : null
                     ]),

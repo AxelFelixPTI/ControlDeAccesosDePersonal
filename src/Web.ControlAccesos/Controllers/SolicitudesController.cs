@@ -297,7 +297,7 @@ public sealed class SolicitudesController : Controller
                 tipoCodigo = s.Tipo_Acceso_Codigo, cochera = s.Requiere_Cochera, placa = s.Placa_Vehiculo, areaDetalle = s.Area_Detalle,
                 contactoNombre = s.Contacto_Nombre, contactoTelefonos = s.Contacto_Telefonos, contactoCorreos = s.Contacto_Correos, estado = s.Estado, avance = s.Avance,
                 fecha = s.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = s.Fecha_Hora_Prevista.ToString("HH:mm"), empresa = s.Empresa_Visitante,
-                responsableId = s.ID_Personal_Responsable, responsable = s.Responsable_Nombre, responsableManual = s.Responsable_Manual, responsableArea = s.Responsable_Area,
+                responsableId = s.ID_Personal_Responsable, responsable = s.Responsable_Nombre, responsableManual = s.Responsable_Manual, responsableArea = s.Responsable_Area, responsableFicha = s.Responsable_Ficha,
                 motivoId = s.ID_Catalogo_Motivo_Visita, motivo = s.Motivo, motivoDetalle = s.Motivo_Detalle, observaciones = s.Observaciones,
                 exigeSctr = s.Exige_SCTR, exigeEpp = s.Exige_EPP, zonasIds = ListaIds(s.Zonas_IDs), zonas = s.Zonas_Nombres, copias = s.Copias,
                 observacionCoordinador = s.Observacion_Coordinador, motivoCancelacion = s.Motivo_Cancelacion, codigoOrigen = s.Codigo_Origen,

@@ -660,6 +660,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
         Responsable_Correo           = RdStrN(rd, "Responsable_Correo"),
         Responsable_Area             = RdStrN(rd, "Responsable_Area"),
         Responsable_Manual           = RdStrN(rd, "Responsable_Manual"),
+        Responsable_Ficha            = RdStrN(rd, "Responsable_Ficha"),
         ID_Catalogo_Motivo_Visita    = RdLongN(rd, "ID_Catalogo_Motivo_Visita"),
         Motivo                       = RdStrN(rd, "Motivo"),
         Motivo_Detalle               = RdStrN(rd, "Motivo_Detalle"),

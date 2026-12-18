@@ -527,7 +527,7 @@ RETURNS TABLE ("ID_Solicitud" BIGINT, "Codigo" VARCHAR, "ID_Catalogo_Sede" BIGIN
                "Tipo_Acceso_Codigo" VARCHAR, "Requiere_Cochera" CHAR(1), "Placa_Vehiculo" VARCHAR, "Area_Detalle" VARCHAR,
                "Contacto_Nombre" VARCHAR, "Contacto_Telefonos" VARCHAR, "Contacto_Correos" VARCHAR,
                "Hora_Hasta_Prevista" VARCHAR,
-               "Dias_Atraso" INT, "Franja_Sin_Aprobar" INT, "Correo_Estado" VARCHAR, "Responsable_Manual" VARCHAR)
+               "Dias_Atraso" INT, "Franja_Sin_Aprobar" INT, "Correo_Estado" VARCHAR, "Responsable_Manual" VARCHAR, "Responsable_Ficha" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 DECLARE
@@ -594,7 +594,8 @@ BEGIN
            S."Contacto_Nombre", S."Contacto_Telefonos", S."Contacto_Correos",
            CAST(TO_CHAR(S."Hora_Hasta_Prevista", 'HH24:MI') AS VARCHAR),
            I."Dias_Atraso", I."Franja_Sin_Aprobar", "ERP_CAF_FN_SOLICITUD_CORREO_ESTADO"(S."ID_Solicitud"),
-           CAST(S."Responsable_Manual" AS VARCHAR)
+           CAST(S."Responsable_Manual" AS VARCHAR),
+           CASE WHEN R."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(R."ID_Personal") END   -- ficha del responsable: sede, área, cargo, empresa
       FROM "CAF_Solicitud" S
       JOIN "ERP_CAF_SOLICITUD_INDICADORES"("HV_ID_Solicitud") I ON I."ID_Solicitud" = S."ID_Solicitud"
       LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Sede" SE ON SE."ID_Catalogo_Sede" = S."ID_Catalogo_Sede"
