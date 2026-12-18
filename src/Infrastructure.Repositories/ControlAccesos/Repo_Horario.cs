@@ -59,6 +59,19 @@ public sealed class Repo_Horario : RepoHelpers, IRepo_Horario
         catch (Exception) { return Result<List<Dto_Feriado>>.Fail(MensajesError.Inesperado); }
     }
 
+    public async Task<Result<string>> CierreHoraAsync(long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_CIERRE_HORA_VER", p => AddLongReq(p, "HV_UsuarioID", usuarioId), rd => RdStr(rd, "Hora"), ct).ConfigureAwait(false);
+            return Result<string>.Ok(l.FirstOrDefault() ?? string.Empty);
+        }
+        catch (Exception) { return Result<string>.Fail(MensajesError.Inesperado); }
+    }
+
+    public Task<ResultSp> GuardarCierreHoraAsync(long usuarioId, string? hora, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_CIERRE_HORA_GUARDAR", p => { AddLongReq(p, "HV_UsuarioID", usuarioId); AddStr(p, "HV_Hora", hora); }, ct);
+
     public Task<ResultSp> GuardarFeriadoAsync(long usuarioId, DateTime fecha, string? descripcion, string? activo, CancellationToken ct = default)
         => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_FERIADO_GUARDAR",
             p => { AddLongReq(p, "HV_UsuarioID", usuarioId); AddDate(p, "HV_Fecha", fecha); AddStr(p, "HV_Descripcion", descripcion); AddStr(p, "HV_Activo", activo); }, ct);

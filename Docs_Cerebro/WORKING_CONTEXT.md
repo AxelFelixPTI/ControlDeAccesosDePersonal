@@ -51,3 +51,4 @@ Cierre de poda (suite de checklist, documentos, índice) · ayuda técnica regen
 
 - **F5c horario (D-030), 2026-12-18:** hechos los pasos 1 a 3 (tablas, precarga, licencia, rutinas, validación y pantalla del coordinador con importación `.ics`). Falta el cierre (paso 4). Horario y feriados precargados son de ejemplo.
 - **Demo de solicitudes (2026-12-18):** `Docs_Modulos/HITO_00_01_*/00_BD/DEMO_SOLICITUDES.sql`, manual y de una sola vez; requiere 03, 06, 08, 09 y las rutinas. Asigna además el rol de fuera de horario a `solicitante2.demo` y el de horario a `coordinador.demo`.
+- **F5d cierre forzado (2026-12-18, D-032):** hora por parámetro `CIERRE_FORZADO_HORA`, todos los tipos, fuera de horario al día siguiente. Script 10 + rutinas. Siguiente: F5e (equipos y herramientas).

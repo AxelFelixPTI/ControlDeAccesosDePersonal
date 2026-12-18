@@ -86,7 +86,7 @@ LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 BEGIN
     RETURN QUERY
     SELECT CAST(P."Clave" AS VARCHAR), CAST(P."Valor" AS VARCHAR), CAST(COALESCE(P."Descripcion", '') AS VARCHAR)
-      FROM "CAF_Parametro" P WHERE P."Eliminado" = 'N' ORDER BY P."Clave";
+      FROM "CAF_Parametro" P WHERE P."Eliminado" = 'N' AND P."Clave" <> 'CIERRE_FORZADO_HORA' ORDER BY P."Clave";   -- esa hora se edita en «Horario y feriados» (D-032)
 END;
 $$;
 
@@ -111,6 +111,9 @@ BEGIN
         SELECT COUNT(*) INTO lv_n FROM "CAF_Parametro" WHERE "Clave" = "HV_Clave" AND "Eliminado" = 'N';
         IF lv_n = 0 THEN
             "HV_Codigo_Resp" := 404; "HV_Mensaje" := 'El parámetro no existe.'; RETURN;
+        END IF;
+        IF "HV_Clave" = 'CIERRE_FORZADO_HORA' THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La hora de cierre forzado se configura en «Horario y feriados».'; RETURN;
         END IF;
         IF "HV_Clave" IN ('INCIDENCIA_POST_SALIDA','CORREO_ENVIO_AUTOMATICO','DOCUMENTO_INGRESO_OBLIGATORIO','PLACA_OBLIGATORIA') AND COALESCE("HV_Valor", '') NOT IN ('Y','N') THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El valor debe ser Y o N.'; RETURN;

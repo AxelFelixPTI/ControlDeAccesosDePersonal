@@ -148,8 +148,8 @@ BEGIN
               FROM "tmp_vencer" T;
         END IF;
         -- Mudanza: el cierre forzado del día del contratista ya no lo dispara el cierre de proveedores (que salió): lo hace este vencimiento
-        CALL "ERP_CAF_CONTRATISTA_CIERRE_DIA"(lv_dia, "HV_UsuarioID", lv_cer, lv_c, lv_m);
-        IF lv_c <> 100 THEN RAISE EXCEPTION 'contratista: %', lv_m; END IF;
+        CALL "ERP_CAF_CIERRE_FORZADO"("HV_UsuarioID", lv_cer, lv_c, lv_m);   -- F5d (D-032): todos los tipos, hora por parámetro
+        IF lv_c <> 100 THEN RAISE EXCEPTION 'cierre forzado: %', lv_m; END IF;
         "HV_Codigo_Resp" := 100;
         "HV_Mensaje"     := 'Solicitudes vencidas: ' || "HV_Vencidas" || '.';
     EXCEPTION WHEN OTHERS THEN

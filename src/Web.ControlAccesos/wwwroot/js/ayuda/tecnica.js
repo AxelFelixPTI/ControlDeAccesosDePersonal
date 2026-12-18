@@ -455,6 +455,8 @@ window.CAF_AYUDA_TEC = {
    "Srv_Horario"
   ],
   "sps": [
+   "ERP_CAF_CIERRE_HORA_GUARDAR",
+   "ERP_CAF_CIERRE_HORA_VER",
    "ERP_CAF_FERIADO_GUARDAR",
    "ERP_CAF_FERIADO_IMPORTAR",
    "ERP_CAF_FERIADO_LISTAR",
@@ -466,6 +468,7 @@ window.CAF_AYUDA_TEC = {
   "tablas": [
    "CAF_Feriado",
    "CAF_Horario_Regular",
+   "CAF_Parametro",
    "CAF_Rol",
    "CAF_Rol_Licencia",
    "CAF_Usuario_Rol",
@@ -698,6 +701,8 @@ window.CAF_AYUDA_TEC = {
    "Srv_Solicitud_Persona"
   ],
   "sps": [
+   "ERP_CAF_CIERRE_HORA_GUARDAR",
+   "ERP_CAF_CIERRE_HORA_VER",
    "ERP_CAF_CORREO_ALIAS_ELIMINAR",
    "ERP_CAF_CORREO_ALIAS_GUARDAR",
    "ERP_CAF_CORREO_ALIAS_LISTAR",

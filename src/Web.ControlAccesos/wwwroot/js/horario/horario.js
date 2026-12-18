@@ -56,6 +56,21 @@
         });
     }
 
+    // ── Cierre forzado (F5d, D-032) ──
+    var ciHora = document.getElementById('ci-hora'), ciError = document.getElementById('ci-error');
+    function cargarCierre() {
+        CAF.pedir('/Horario/CierreHora').then(function (r) { if (r.success && r.hora) ciHora.value = r.hora; });
+    }
+    function guardarCierre() {
+        ciError.textContent = '';
+        if (!ciHora.value) { ciError.textContent = 'Indique la hora de cierre.'; return; }
+        CAF.pedir('/Horario/CierreHoraGuardar', { method: 'POST', body: { hora: ciHora.value } }).then(function (r) {
+            if (!r.success) { ciError.textContent = r.message || 'No se pudo guardar.'; return; }
+            CAF.aviso(r.message || 'Hora de cierre guardada.'); cargarCierre();
+        });
+    }
+    document.getElementById('ci-guardar').addEventListener('click', guardarCierre);
+
     // ── Feriados ──
     function llenarAnios() {
         var y = new Date().getFullYear();
@@ -168,5 +183,5 @@
     document.getElementById('hr-guardar').addEventListener('click', guardarHorario);
     sedeSel.addEventListener('change', cargarDias);
     anioSel.addEventListener('change', cargarFeriados);
-    llenarAnios(); cargarSedes(); cargarFeriados();
+    llenarAnios(); cargarSedes(); cargarCierre(); cargarFeriados();
 })();

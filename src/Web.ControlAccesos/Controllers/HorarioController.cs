@@ -52,6 +52,20 @@ public sealed class HorarioController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> CierreHora(CancellationToken ct)
+    {
+        var r = await _srv.CierreHoraAsync(User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message, hora = r.Data ?? string.Empty });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CierreHoraGuardar([FromBody] CierreHoraVM m, CancellationToken ct)
+    {
+        var r = await _srv.GuardarCierreHoraAsync(User.UsuarioId(), m.Hora, ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Feriados(int anio, CancellationToken ct)
     {
         var r = await _srv.FeriadosAsync(User.UsuarioId(), anio, ct);

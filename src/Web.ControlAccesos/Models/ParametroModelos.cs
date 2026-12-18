@@ -60,6 +60,8 @@ public sealed class HorarioGuardarVM
     public List<HorarioDiaVM> Dias { get; set; } = new();
 }
 
+public sealed class CierreHoraVM { public string? Hora { get; set; } }
+
 public sealed class FeriadoGuardarVM
 {
     public string? Fecha { get; set; }       // yyyy-MM-dd

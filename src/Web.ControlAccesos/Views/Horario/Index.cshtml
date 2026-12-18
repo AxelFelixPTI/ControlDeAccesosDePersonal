@@ -22,6 +22,20 @@
     <section class="card">
         <div class="card-hd">
             <div>
+                <h3>Cierre forzado</h3>
+                <p class="small muted">Si alguien sigue «dentro» y nadie registró su salida, el sistema registra la salida a esta hora (queda como registro tardío y se avisa por correo). El ingreso fuera de horario se cierra a esta hora del día siguiente, porque entra de noche y sale de mañana.</p>
+            </div>
+        </div>
+        <div class="row-sp">
+            <label class="field"><span class="field-l">Hora de cierre</span><input type="time" id="ci-hora" style="width:130px" /></label>
+            <button type="button" class="btn btn-primary" id="ci-guardar">Guardar hora de cierre</button>
+        </div>
+        <p class="field-e" id="ci-error"></p>
+    </section>
+
+    <section class="card">
+        <div class="card-hd">
+            <div>
                 <h3>Feriados</h3>
                 <p class="small muted">Un feriado cuenta como día fuera de horario. Los de 2026 a 2030 vienen precargados; contrástelos con el calendario oficial. Puede importar un archivo .ics (por ejemplo el calendario «Feriados en Perú» de Google Calendar, exportado), agregar uno a mano o desactivar el que no se aplique.</p>
             </div>

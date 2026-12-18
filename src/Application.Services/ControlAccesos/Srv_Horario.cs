@@ -47,6 +47,22 @@ public sealed class Srv_Horario : ISrv_Horario
         catch (Exception ex) { _logger.LogError(ex, "FERIADO_LISTAR Anio={Anio} ERROR", anio); return Result<List<Dto_Feriado>>.Fail(MensajesError.Inesperado); }
     }
 
+    public async Task<Result<string>> CierreHoraAsync(long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.CierreHoraAsync(usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "CIERRE_HORA_VER ERROR"); return Result<string>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result> GuardarCierreHoraAsync(long usuarioId, string? hora, CancellationToken ct = default)
+    {
+        try
+        {
+            var sp = await _repo.GuardarCierreHoraAsync(usuarioId, hora, ct).ConfigureAwait(false);
+            return sp.Ok ? Result.Ok(sp.Mensaje) : Result.Fail(sp.Mensaje, MapeoSp.Codigo(sp.Codigo));
+        }
+        catch (Exception ex) { _logger.LogError(ex, "CIERRE_HORA_GUARDAR ERROR"); return Result.Fail(MensajesError.Inesperado); }
+    }
+
     public async Task<Result> GuardarFeriadoAsync(long usuarioId, DateTime fecha, string? descripcion, bool activo, CancellationToken ct = default)
     {
         try
