@@ -428,9 +428,20 @@ var SOL = (function () {
         cochera.addEventListener('change', sincCochera); sincCochera();
 
         // ── Responsable de atención: se busca desde 2 letras ──
-        var resp = v.responsableManual ? { id: 0, manual: true, nombre: v.responsableManual } : { id: v.responsableId || 0, nombre: v.responsable || '', manual: false, detalle: v.responsableArea || '' };
+        var resp = v.responsableManual ? Object.assign({ id: 0, manual: true }, descomponerManual(v.responsableManual)) : { id: v.responsableId || 0, nombre: v.responsable || '', manual: false, detalle: v.responsableArea || '' };
         var caja = el('div'), busca = texto('', 80, 'Escriba 2 letras del nombre'), sug = el('div', { class: 'sug' }), temp = null;
         sug.hidden = true;
+        // F5b: responsable escrito a mano = «NOMBRE — CARGO · ÁREA X» (cargo primero; el área lleva el prefijo «ÁREA »)
+        function limpiar(x) { return (x || '').replace(/[—·]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(); }
+        function componerManual(r) {
+            var partes = [limpiar(r.cargo), r.area && limpiar(r.area) ? 'ÁREA ' + limpiar(r.area) : ''].filter(Boolean);
+            return limpiar(r.mNombre) + (partes.length ? ' — ' + partes.join(' · ') : '');
+        }
+        function descomponerManual(t) {
+            var i = t.indexOf(' — '), r = { mNombre: i < 0 ? t : t.slice(0, i), cargo: '', area: '' };
+            (i < 0 ? [] : t.slice(i + 3).split(' · ')).forEach(function (x) { if (x.indexOf('ÁREA ') === 0) r.area = x.slice(5); else r.cargo = x; });
+            r.nombre = t; return r;
+        }
         function fichaResp(p) { return [p.cargo, p.area, p.empresa].filter(Boolean).join(' · ') + (p.sedes ? ' · Sede: ' + p.sedes : ''); }
         function pintarResp() {
             caja.textContent = '';
@@ -439,14 +450,20 @@ var SOL = (function () {
                     el('button', { type: 'button', class: 'btn btn-sm', text: 'Cambiar', onclick: function () { resp = { id: 0, manual: false, nombre: '' }; pintarResp(); } })]));
             } else if (resp.manual) {
                 // F5b: personal que aún no figura en la tabla de Personal. Va bajo responsabilidad de quien solicita; Coordinación puede observar o rechazar.
-                var man = texto(resp.nombre, 300, 'Nombre completo y cargo o área');
-                man.addEventListener('input', function () { resp.nombre = man.value; });
-                caja.appendChild(man);
-                caja.appendChild(el('div', { class: 'aviso a-warn', text: 'Bajo su responsabilidad: este responsable no se verifica contra el registro de Personal. Coordinación puede observar o rechazar la solicitud por usar esta opción.' }));
-                caja.appendChild(el('button', { type: 'button', class: 'btn btn-sm', text: 'Volver a buscar en la lista', onclick: function () { resp = { id: 0, manual: false, nombre: '' }; pintarResp(); } }));
+                var mN = mayus(texto(resp.mNombre, 120, 'Apellidos y nombres')), mC = mayus(texto(resp.cargo, 80, 'Ej.: Jefe de Planta')), mA = mayus(texto(resp.area, 80, 'Ej.: Compras'));
+                function sincM() { resp.mNombre = mN.value; resp.cargo = mC.value; resp.area = mA.value; resp.nombre = componerManual(resp); }
+                [mN, mC, mA].forEach(function (i) { i.addEventListener('input', sincM); });
+                sincM();
+                caja.appendChild(el('div', { class: 'resp-manual' }, [
+                    campo('Nombre completo *', mN),
+                    fila([w('f-m', campo('Cargo', mC)), w('f-m', campo('Área', mA))]),
+                    el('span', { class: 'field-h', text: 'Complete el cargo (preferible) o el área: al menos uno es obligatorio.' }),
+                    el('div', { class: 'aviso a-warn', text: 'Bajo su responsabilidad: este responsable no se verifica contra el registro de Personal. Coordinación puede observar o rechazar la solicitud por usar esta opción.' }),
+                    el('button', { type: 'button', class: 'link-btn', text: 'Volver a buscar en la lista', onclick: function () { resp = { id: 0, manual: false, nombre: '' }; pintarResp(); } })
+                ]));
             } else {
                 caja.appendChild(busca); caja.appendChild(sug);
-                caja.appendChild(el('button', { type: 'button', class: 'btn btn-sm', text: 'No figura en la lista: escribirlo a mano', onclick: function () { resp = { id: 0, manual: true, nombre: '' }; pintarResp(); } }));
+                caja.appendChild(el('button', { type: 'button', class: 'link-btn', text: '¿No figura en la lista? Llenar los datos a mano', onclick: function () { resp = { id: 0, manual: true, nombre: '', mNombre: '', cargo: '', area: '' }; pintarResp(); } }));
             }
         }
         busca.addEventListener('input', function () {
@@ -545,7 +562,7 @@ var SOL = (function () {
                 tipoId: Number(tipoSel.value) || 0, tipoCodigo: tipoActual().codigo, tipoTexto: tipoActual().texto, sedeId: Number(sedeSel.value) || 0, sedeTexto: sedeActual().texto,
                 fecha: usaDias() ? (selDias.dias()[0] || '') : diasFijos ? v.fecha : fecha.value, hora: usaDias() ? '00:00' : diasFijos ? v.hora : hora.value,
                 dias: usaDias() ? selDias.dias() : [], horaDesde: usaDias() ? selDias.horaDesde() : '', horaHasta: usaDias() ? selDias.horaHasta() : '',
-                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableManual: resp.manual ? resp.nombre.trim() : '',
+                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableManual: resp.manual ? componerManual(resp) : '',
                 motivoId: c ? null : (motivo.value ? Number(motivo.value) : null),
                 motivoDetalle: c ? actividades.value : detalle.value, observaciones: obs.value,
                 zonasIds: sedeActual().zonas.filter(function (z) { return zonasSel[z.id]; }).map(function (z) { return z.id; }), copias: copias.value,
@@ -564,7 +581,7 @@ var SOL = (function () {
             } else if (!d.fecha || !d.hora) return c ? 'Indique la fecha y la hora del servicio.' : 'Indique la fecha y la hora de la visita.';
             if (!usaDias() && !diasFijos && d.fecha < hoy()) return c ? 'La fecha del servicio no puede ser anterior a hoy.' : 'La fecha de la visita no puede ser anterior a hoy.';
             if (!d.empresa.trim()) return c ? 'Indique la empresa contratista.' : esInterno() ? 'Elija la empresa a la que pertenece.' : 'Indique la empresa o procedencia.';
-            if (resp.manual) { if (resp.nombre.trim().length < 5) return 'Escriba el nombre completo del responsable y su cargo o área.'; }
+            if (resp.manual) { if (limpiar(resp.mNombre).length < 3) return 'Escriba el nombre completo del responsable.'; if (!limpiar(resp.cargo) && !limpiar(resp.area)) return 'Indique el cargo o el área del responsable.'; }
             else if (!d.responsableId) return c ? 'Elija al responsable designado del área usuaria.' : 'Elija al responsable de atención.';
             if (c) {
                 if (!d.motivoDetalle.trim()) return 'Describa la(s) actividad(es) a realizar.';

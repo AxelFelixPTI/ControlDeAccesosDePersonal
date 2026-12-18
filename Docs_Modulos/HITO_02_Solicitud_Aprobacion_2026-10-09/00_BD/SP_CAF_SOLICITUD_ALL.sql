@@ -141,8 +141,9 @@ BEGIN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
         END IF;
         IF lv_manual IS NOT NULL THEN
-            IF LENGTH(lv_manual) < 5 THEN
-                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Escriba el nombre completo del responsable de atención y su cargo o área.'; RETURN;
+            -- formato «NOMBRE — CARGO · ÁREA X» (lo arma el formulario): nombre y, después, cargo o área
+            IF lv_manual NOT LIKE '_% — _%' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el nombre completo del responsable de atención y su cargo o área.'; RETURN;
             END IF;
         ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR
@@ -455,8 +456,9 @@ BEGIN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el responsable de la lista o escríbalo a mano, no ambos.'; RETURN;
         END IF;
         IF lv_manual IS NOT NULL THEN
-            IF LENGTH(lv_manual) < 5 THEN
-                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Escriba el nombre completo del responsable de atención y su cargo o área.'; RETURN;
+            -- formato «NOMBRE — CARGO · ÁREA X» (lo arma el formulario): nombre y, después, cargo o área
+            IF lv_manual NOT LIKE '_% — _%' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el nombre completo del responsable de atención y su cargo o área.'; RETURN;
             END IF;
         ELSIF NOT (lv_tcod = 'CONTRATISTA' AND "HV_ID_Personal_Responsable" IS NULL) THEN
             SELECT COUNT(*) INTO lv_n FROM "CAF_GOVERNANCE"."Personal" PR

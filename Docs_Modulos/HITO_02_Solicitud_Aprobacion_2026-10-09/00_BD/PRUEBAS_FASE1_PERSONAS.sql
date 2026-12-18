@@ -816,12 +816,14 @@ INSERT INTO "TRIANONSATELITAL_CAF_PRODD"."CAF_Personal_Extension" ("ID_Personal"
     PERFORM pg_temp.chk('Responsable: de la lista y a mano a la vez se rechaza', '400', v_cod::TEXT, v_msg);
     CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, NULL, 'AB', v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Responsable a mano: texto demasiado corto', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, NULL, 'LUIS RAMOS', v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
+    PERFORM pg_temp.chk('Responsable a mano: solo el nombre, sin cargo ni área', '400', v_cod::TEXT, v_msg);
     CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, NULL, NULL, v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Responsable: sin lista ni texto se rechaza (visita externa)', '400', v_cod::TEXT, v_msg);
-    CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, NULL, '  luis ramos, practicante de ti ', v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
+    CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, NULL, '  luis ramos — practicante de ti ', v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Responsable a mano: se crea', '100', v_cod::TEXT, v_msg);
-    PERFORM pg_temp.chk('Responsable a mano: queda en mayúsculas y sin personal vinculado', 'LUIS RAMOS, PRACTICANTE DE TI|nulo', pg_temp.q('SELECT "Responsable_Manual" || ''|'' || COALESCE(CAST("ID_Personal_Responsable" AS VARCHAR), ''nulo'') FROM "CAF_Solicitud" WHERE "ID_Solicitud" = ' || COALESCE(v_dummy, 0)), '');
-    PERFORM pg_temp.chk('Responsable a mano: el detalle lo muestra como sin verificar', 'LUIS RAMOS, PRACTICANTE DE TI (manual, sin verificar)', pg_temp.q('SELECT "Responsable_Nombre" FROM "ERP_CAF_SOLICITUD_DETALLE"(' || v_u_sol2 || ', ' || COALESCE(v_dummy, 0) || ')'), '');
+    PERFORM pg_temp.chk('Responsable a mano: queda en mayúsculas y sin personal vinculado', 'LUIS RAMOS — PRACTICANTE DE TI|nulo', pg_temp.q('SELECT "Responsable_Manual" || ''|'' || COALESCE(CAST("ID_Personal_Responsable" AS VARCHAR), ''nulo'') FROM "CAF_Solicitud" WHERE "ID_Solicitud" = ' || COALESCE(v_dummy, 0)), '');
+    PERFORM pg_temp.chk('Responsable a mano: el detalle lo muestra como sin verificar', 'LUIS RAMOS — PRACTICANTE DE TI (manual, sin verificar)', pg_temp.q('SELECT "Responsable_Nombre" FROM "ERP_CAF_SOLICITUD_DETALLE"(' || v_u_sol2 || ', ' || COALESCE(v_dummy, 0) || ')'), '');
     CALL "ERP_CAF_PERSONAL_SEDES_ASIGNAR"(v_per, v_mag::TEXT, 0, v_cod, v_msg);
     CALL "ERP_CAF_SOLICITUD_CREAR"(v_mag, v_ext, v_per, NULL, v_fut, 'Visitas S.A.', v_mot, NULL, NULL, v_zmag::TEXT, v_e1::TEXT, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol2, v_dummy, v_cs, v_cod, v_msg);
     PERFORM pg_temp.chk('Responsable: con la sede visitada como adicional se acepta', '100', v_cod::TEXT, v_msg);

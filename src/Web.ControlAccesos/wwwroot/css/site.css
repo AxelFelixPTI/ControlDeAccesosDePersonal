@@ -367,3 +367,5 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 
 /* Chip «Hoy»: sin fondo propio para que se lea sobre cualquier color de fila */
 .chip.chip-hoy{background:transparent;border:0;margin-left:8px;padding-left:0;padding-right:0;color:var(--warn-ink,#92400e)}
+.link-btn{background:none;border:0;padding:0;margin:10px 0 4px;font:inherit;font-size:14px;color:var(--teal-ink);text-decoration:underline;cursor:pointer;align-self:flex-start}.link-btn:hover{text-decoration:none}
+.resp-manual{display:flex;flex-direction:column;gap:12px;margin-top:4px}
