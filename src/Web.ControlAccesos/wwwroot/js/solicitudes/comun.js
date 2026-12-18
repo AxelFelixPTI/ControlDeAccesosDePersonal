@@ -380,6 +380,17 @@ var SOL = (function () {
         var selDias = selectorDias(v.dias && !editar ? v.dias.map(function (d) { return d.fecha; }) : [], '', '');
         function usaDias() { return esContratista() && !diasFijos && !(editar && !(v.dias || []).length); }
         var empresa = mayus(texto(v.empresa, 250, ''));
+        // F5b: el personal interno pertenece siempre a una de las empresas del grupo: se elige de la lista, no se escribe
+        var empresaSel = el('select'); empresaSel.appendChild(el('option', { value: '', text: 'Elija la empresa' }));
+        (op.empresasGrupo || []).forEach(function (e) { empresaSel.appendChild(el('option', { value: e.texto, text: e.texto })); });
+        (function () {
+            var ini = (v.empresa || '').trim().toUpperCase();
+            if (!ini) return;
+            var hay = (op.empresasGrupo || []).filter(function (e) { return e.texto.toUpperCase() === ini; })[0];
+            if (!hay) empresaSel.appendChild(el('option', { value: v.empresa, text: v.empresa }));
+            empresaSel.value = hay ? hay.texto : v.empresa;
+        })();
+        function esInterno() { return tipoActual().codigo === 'INTERNO_VISITANTE'; }
         var motivo = el('select'); motivo.appendChild(el('option', { value: '', text: 'Elija el motivo' }));
         op.motivos.forEach(function (m) { motivo.appendChild(el('option', { value: String(m.id), text: m.texto })); });
         motivo.value = v.motivoId && op.motivos.some(function (m) { return m.id === v.motivoId; }) ? String(v.motivoId) : '';
@@ -417,13 +428,14 @@ var SOL = (function () {
         cochera.addEventListener('change', sincCochera); sincCochera();
 
         // ── Responsable de atención: se busca desde 2 letras ──
-        var resp = v.responsableManual ? { id: 0, manual: true, nombre: v.responsableManual } : { id: v.responsableId || 0, nombre: v.responsable || '', manual: false };
+        var resp = v.responsableManual ? { id: 0, manual: true, nombre: v.responsableManual } : { id: v.responsableId || 0, nombre: v.responsable || '', manual: false, detalle: v.responsableArea || '' };
         var caja = el('div'), busca = texto('', 80, 'Escriba 2 letras del nombre'), sug = el('div', { class: 'sug' }), temp = null;
         sug.hidden = true;
+        function fichaResp(p) { return [p.cargo, p.area, p.empresa].filter(Boolean).join(' · ') + (p.sedes ? ' · Sede: ' + p.sedes : ''); }
         function pintarResp() {
             caja.textContent = '';
             if (resp.id) {
-                caja.appendChild(el('div', { class: 'sel-box' }, [el('span', { text: resp.nombre }),
+                caja.appendChild(el('div', { class: 'sel-box' }, [el('span', {}, [el('b', { text: resp.nombre }), resp.detalle ? el('div', { class: 'field-h', text: resp.detalle }) : null]),
                     el('button', { type: 'button', class: 'btn btn-sm', text: 'Cambiar', onclick: function () { resp = { id: 0, manual: false, nombre: '' }; pintarResp(); } })]));
             } else if (resp.manual) {
                 // F5b: personal que aún no figura en la tabla de Personal. Va bajo responsabilidad de quien solicita; Coordinación puede observar o rechazar.
@@ -446,7 +458,7 @@ var SOL = (function () {
                     sug.textContent = ''; sug.hidden = false;
                     if (!r.success || !r.data.length) { sug.appendChild(el('p', { class: 'vacio', text: 'Nadie de esta sede coincide. Si es personal activo que aún no está registrado, escríbalo a mano.' })); return; }
                     r.data.forEach(function (p) {
-                        sug.appendChild(el('button', { type: 'button', text: p.nombre + (p.area ? ' — ' + p.area : '') + (p.sedes ? ' · ' + p.sedes : ''), onclick: function () { resp = { id: p.id, manual: false, nombre: p.nombre }; pintarResp(); } }));
+                        sug.appendChild(el('button', { type: 'button', text: p.nombre + ' — ' + fichaResp(p), onclick: function () { resp = { id: p.id, manual: false, nombre: p.nombre, detalle: fichaResp(p) }; pintarResp(); } }));
                     });
                 });
             }, 250);
@@ -503,7 +515,8 @@ var SOL = (function () {
                 [w('f-s', campo(c ? 'Fecha del servicio *' : 'Fecha de la visita *', fecha)), w('f-s', campo(c ? 'Hora prevista del servicio *' : 'Hora prevista *', hora))].forEach(function (x) { filaTop.appendChild(x); });
             }
             empresa.placeholder = c ? 'Nombre de la empresa contratista' : 'Empresa o procedencia de los visitantes';
-            nodo.appendChild(fila([w('f-l', campo(c ? 'Empresa contratista *' : 'Empresa o procedencia *', el('div', { class: 'sug-wrap' }, [empresa, sugEmpresa])))]));
+            if (esInterno()) nodo.appendChild(fila([w('f-m', campo('Empresa a la que pertenece *', empresaSel, 'Trabajador del grupo: elija una de sus empresas.'))]));
+            else nodo.appendChild(fila([w('f-l', campo(c ? 'Empresa contratista *' : 'Empresa o procedencia *', el('div', { class: 'sug-wrap' }, [empresa, sugEmpresa])))]));
                         // D-268: el contratista también lo pide siempre (antes iba escondido tras «Indicar responsable»); su nombre es «Responsable designado del área usuaria»
             nodo.appendChild(fila([w('f-l', el('div', { class: 'field' }, [el('span', { class: 'field-l', text: c ? 'Responsable designado del área usuaria *' : 'Responsable de atención *' }),
                 caja, c ? el('span', { class: 'field-h', text: 'Persona del área que recibe el servicio y responde por la visita del contratista.' }) : null]))]));
@@ -532,7 +545,7 @@ var SOL = (function () {
                 tipoId: Number(tipoSel.value) || 0, tipoCodigo: tipoActual().codigo, tipoTexto: tipoActual().texto, sedeId: Number(sedeSel.value) || 0, sedeTexto: sedeActual().texto,
                 fecha: usaDias() ? (selDias.dias()[0] || '') : diasFijos ? v.fecha : fecha.value, hora: usaDias() ? '00:00' : diasFijos ? v.hora : hora.value,
                 dias: usaDias() ? selDias.dias() : [], horaDesde: usaDias() ? selDias.horaDesde() : '', horaHasta: usaDias() ? selDias.horaHasta() : '',
-                                empresa: empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableManual: resp.manual ? resp.nombre.trim() : '',
+                                empresa: esInterno() ? empresaSel.value : empresa.value, responsableId: resp.id, responsable: resp.nombre, responsableManual: resp.manual ? resp.nombre.trim() : '',
                 motivoId: c ? null : (motivo.value ? Number(motivo.value) : null),
                 motivoDetalle: c ? actividades.value : detalle.value, observaciones: obs.value,
                 zonasIds: sedeActual().zonas.filter(function (z) { return zonasSel[z.id]; }).map(function (z) { return z.id; }), copias: copias.value,
@@ -550,7 +563,7 @@ var SOL = (function () {
                 if (d.horaDesde && d.horaHasta && d.horaHasta <= d.horaDesde) return 'La hora de salida debe ser posterior a la de ingreso.';
             } else if (!d.fecha || !d.hora) return c ? 'Indique la fecha y la hora del servicio.' : 'Indique la fecha y la hora de la visita.';
             if (!usaDias() && !diasFijos && d.fecha < hoy()) return c ? 'La fecha del servicio no puede ser anterior a hoy.' : 'La fecha de la visita no puede ser anterior a hoy.';
-            if (!d.empresa.trim()) return c ? 'Indique la empresa contratista.' : 'Indique la empresa o procedencia.';
+            if (!d.empresa.trim()) return c ? 'Indique la empresa contratista.' : esInterno() ? 'Elija la empresa a la que pertenece.' : 'Indique la empresa o procedencia.';
             if (resp.manual) { if (resp.nombre.trim().length < 5) return 'Escriba el nombre completo del responsable y su cargo o área.'; }
             else if (!d.responsableId) return c ? 'Elija al responsable designado del área usuaria.' : 'Elija al responsable de atención.';
             if (c) {
@@ -643,22 +656,24 @@ var SOL = (function () {
     function formPersonaInterna(sedeId, urlBuscar, urlRegistrar) {
         var q = texto('', 100, 'Escriba nombre, apellido o documento (mínimo 3 caracteres)');
         var elegido = null, nota = el('p', { class: 'field-h' }), ficha = el('div');
+        function lineaFicha(p) { return 'Documento ' + p.doc + ' · Sede: ' + p.sedes + ' · ' + [p.area, p.cargo, p.empresa].filter(Boolean).join(' · '); }
         function mostrar() {
             ficha.textContent = '';
             if (!elegido) return;
             ficha.appendChild(el('div', { class: 'aviso a-info' }, [el('b', { text: elegido.nombreCompleto }),
-                el('div', { class: 'field-h', text: 'Documento ' + elegido.doc + ' · Sede: ' + elegido.sedes + ' · ' + [elegido.area, elegido.cargo, elegido.empresa].filter(Boolean).join(' · ') })]));
+                el('div', { class: 'field-h', text: lineaFicha(elegido) })]));
         }
         var sug = sugerencias(q, 3, function (t) {
             return CAF.pedir(urlBuscar + '?sedeId=' + encodeURIComponent(sedeId) + '&q=' + encodeURIComponent(t)).then(function (r) {
                 if (r.success && !r.data.length) nota.textContent = 'Nadie coincide. Solo se ofrece personal que no pertenece a esta sede.'; else nota.textContent = '';
-                return r.success ? r.data.map(function (p) { return { t: p.nombreCompleto, s: p.doc + ' · Sede: ' + p.sedes, v: p }; }) : [];
+                return r.success ? r.data.map(function (p) { return { t: p.nombreCompleto, s: p.doc + ' · Sede: ' + p.sedes + ' · ' + [p.area, p.cargo, p.empresa].filter(Boolean).join(' · '), v: p }; }) : [];
             });
         }, function (p) { elegido = p; q.value = ''; nota.textContent = ''; mostrar(); });
         var nodo = el('div', { class: 'stack pform' }, [campo('Buscar trabajador del grupo *', el('div', { class: 'sug-wrap' }, [q, sug]), 'Solo personal de otra sede: quien pertenece a la sede visitada no se ofrece.'), nota, ficha]);
         function guardar() {
             if (!elegido) return Promise.resolve({ success: false, message: 'Busque y elija al trabajador.' });
-            return CAF.pedir(urlRegistrar, { method: 'POST', body: { personalId: elegido.personalId, sedeId: sedeId, nombre: elegido.nombreCompleto, doc: elegido.doc } });
+            var fichaElegido = lineaFicha(elegido);
+            return CAF.pedir(urlRegistrar, { method: 'POST', body: { personalId: elegido.personalId, sedeId: sedeId, nombre: elegido.nombreCompleto, doc: elegido.doc } }).then(function (r) { if (r.success && r.data) r.data.detalle = fichaElegido; return r; });
         }
         return { nodo: nodo, guardar: guardar };
     }

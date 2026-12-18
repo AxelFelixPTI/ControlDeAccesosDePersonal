@@ -132,7 +132,7 @@ public sealed class SolicitudesController : Controller
         return Json(new
         {
             success = true,
-            data = r.Data!.Select(p => new { id = p.ID_Personal, nombre = p.Nombre_Completo, area = p.Area, cargo = p.Cargo, sedes = p.Sedes }),
+            data = r.Data!.Select(p => new { id = p.ID_Personal, nombre = p.Nombre_Completo, area = p.Area, cargo = p.Cargo, empresa = p.Empresa, sedes = p.Sedes }),
         });
     }
 
@@ -313,7 +313,7 @@ public sealed class SolicitudesController : Controller
                     apellidoPaterno = p.Apellido_Paterno, apellidoMaterno = p.Apellido_Materno, nombres = p.Nombres, nombre = p.Nombre_Completo,
                     aprobacion = p.Aprobacion, mensaje = p.Aprobacion_Mensaje, aprobadoPor = p.Aprobado_Por_Nombre, estado = p.Estado,
                     puedeRetirar = p.Puede_Retirar, puedeCorregir = p.Puede_Corregir, puedeReactivar = p.Puede_Reactivar,
-                    subtipoId = p.ID_Tipo_Acceso_Subtipo, subtipo = p.Subtipo,   // D-234: rol de la persona
+                    subtipoId = p.ID_Tipo_Acceso_Subtipo, subtipo = p.Subtipo, detalleInterno = p.Detalle_Interno,   // D-234: rol; F5b: ficha del trabajador
                 }),
                 historial = his.Data!.Select(h => new { fecha = h.Fecha_Evento.ToString("yyyy-MM-dd HH:mm"), texto = h.Accion_Texto, detalle = h.Detalle, usuario = h.Usuario_Nombre }),
             });

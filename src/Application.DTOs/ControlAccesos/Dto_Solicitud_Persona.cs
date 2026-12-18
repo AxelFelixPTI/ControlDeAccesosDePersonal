@@ -43,4 +43,5 @@ public sealed class Dto_Solicitud_Persona
     public string? Pasos_Mis_Decidir { get; set; }
     public long? ID_Tipo_Acceso_Subtipo { get; set; }      // D-234: rol de la persona (nulo si el tipo no tiene subtipos)
     public string? Subtipo { get; set; }                   // D-234: nombre del rol
+    public string? Detalle_Interno { get; set; }           // F5b: ficha del trabajador (sede, área, cargo, empresa); nulo si no es personal interno
 }

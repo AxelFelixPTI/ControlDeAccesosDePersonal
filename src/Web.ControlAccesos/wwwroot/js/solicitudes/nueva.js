@@ -44,7 +44,7 @@
             if (!personas.length) { lista.appendChild(el('li', {}, [el('span', { class: 'vacio', text: 'Aún no agregó personas.' })])); return; }
             personas.forEach(function (p, i) {
                 lista.appendChild(el('li', {}, [
-                    el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: p.nombre }), el('div', { class: 'field-h', text: p.doc + (p.subtipoTexto ? ' · ' + p.subtipoTexto : '') })]),
+                    el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: p.nombre }), el('div', { class: 'field-h', text: p.detalle || (p.doc + (p.subtipoTexto ? ' · ' + p.subtipoTexto : '')) }), p.detalle && p.subtipoTexto ? el('div', { class: 'field-h', text: 'Rol: ' + p.subtipoTexto }) : null]),
                     CAF.btn({ icono: 'persona-menos', texto: 'Quitar', clase: 'btn-sm btn-danger-o', onclick: function () { personas.splice(i, 1); pintarLista(); } })
                 ]));
             });
@@ -59,14 +59,14 @@
         }
         function rolActual() { return rolSel ? subs.filter(function (x) { return String(x.id) === rolSel.value; })[0] : null; }
         formPer = nuevoFormPersona();
-        var agregar = CAF.btn({ icono: 'persona-mas', texto: 'Agregar persona', modo: 'texto', clase: 'btn-sm' });
+        var agregar = CAF.btn({ icono: 'persona-mas', texto: 'Agregar persona', modo: 'texto', clase: 'btn-primary' });
         agregar.addEventListener('click', function () {
             error.textContent = '';
             formPer.guardar().then(function (r) {
                 if (!r.success) { error.textContent = SOL.errores(r); return; }
                 if (personas.some(function (p) { return p.id === r.data.id; })) { error.textContent = 'Esa persona ya está en la lista.'; return; }
                 var rol = rolActual();
-                personas.push({ id: r.data.id, nombre: r.data.nombreCompleto, doc: r.data.doc, subtipoId: rol ? rol.id : null, subtipoTexto: rol ? rol.texto : '' });
+                personas.push({ id: r.data.id, nombre: r.data.nombreCompleto, doc: r.data.doc, detalle: r.data.detalle || '', subtipoId: rol ? rol.id : null, subtipoTexto: rol ? rol.texto : '' });
                 formPer = nuevoFormPersona();   // formulario limpio para la siguiente
                 caja.textContent = ''; caja.appendChild(formPer.nodo);
                 pintarLista();
@@ -76,7 +76,7 @@
         pintarLista();
         if (!adj) adj = ADJ.selector(d.urlAdj);
         var guia = el('div', { class: 'aviso a-info', text: 'Todas las personas necesitan documento y nombres. Si ya la registró antes, se completa sola con su documento.' });
-        return el('div', { class: 'stack' }, [guia, titulo, lista, el('hr'), el('h4', { text: 'Agregar persona' }), caja, SOL.fila([rolSel ? SOL.w('f-m', SOL.campo('Rol de la persona', rolSel)) : null]), error, el('div', { class: 'row-end' }, [agregar]), el('hr'), adj.nodo]);
+        return el('div', { class: 'stack' }, [guia, el('h4', { text: 'Agregar persona' }), caja, SOL.fila([rolSel ? SOL.w('f-m', SOL.campo('Rol de la persona', rolSel)) : null]), error, el('div', { class: 'row-end' }, [agregar]), el('hr'), titulo, lista, el('hr'), adj.nodo]);
     }
 
     function paso3() {

@@ -42,6 +42,8 @@ BEGIN
     PERFORM pg_temp.chk('Buscar para VES: no aparece personal de VES', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''salas'')'));
     PERFORM pg_temp.chk('Buscar para VES: no aparece quien tiene VES como sede adicional (Mateo)', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''vidal'')'));
     PERFORM pg_temp.chk('Buscar por documento', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_VISITANTE_INTERNO_BUSCAR"(' || v_ves || ',''90000102'')'));
+    PERFORM pg_temp.chk('Ficha en una línea: sede, área y empresa', 'Y', CASE WHEN pg_temp.q('SELECT "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(' || v_mar || ')') LIKE 'Sede: MAG · %' THEN 'Y' ELSE 'N' END);
+    PERFORM pg_temp.chk('Ficha en una línea: trabajador inexistente es nulo', 'nulo', COALESCE(pg_temp.q('SELECT "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(999999)'), 'nulo'));
     -- Responsable de atención (D-028): solo personal de la sede visitada, desde 2 letras
     PERFORM pg_temp.chk('Responsable en VES «sa»: aparece Salas (VES)', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''salas'')'));
     PERFORM pg_temp.chk('Responsable en VES: no aparece personal solo de MAG', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_RESPONSABLE_BUSCAR"(' || v_ves || ',''quispe'')'));

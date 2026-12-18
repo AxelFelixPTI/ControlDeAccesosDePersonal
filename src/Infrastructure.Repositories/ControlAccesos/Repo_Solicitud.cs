@@ -741,6 +741,7 @@ public sealed class Repo_Solicitud : RepoHelpers, IRepo_Solicitud
         Pasos_Mis_Decidir          = RdStrN(rd, "Pasos_Mis_Decidir"),
         ID_Tipo_Acceso_Subtipo     = RdLongN(rd, "ID_Tipo_Acceso_Subtipo"),
         Subtipo                    = RdStrN(rd, "Subtipo"),
+        Detalle_Interno            = RdStrN(rd, "Detalle_Interno"),
     };
 
     private static Dto_Solicitud_Paso MapSolicitud_Paso(DbDataReader rd) => new()

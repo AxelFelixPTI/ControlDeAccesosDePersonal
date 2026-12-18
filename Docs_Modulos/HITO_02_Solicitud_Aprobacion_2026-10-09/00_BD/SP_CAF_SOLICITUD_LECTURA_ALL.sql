@@ -620,7 +620,7 @@ $$;
 --      Puede_Decidir    ... quien aprueba, si hay un paso que ahora le toca
 --    Pasos_Mis_Decidir = identificadores de los pasos que puede decidir, en texto con comas.
 -- -----------------------------------------------------------------------------
-DROP FUNCTION IF EXISTS "ERP_CAF_SOLICITUD_PERSONAS_LISTAR"(BIGINT, BIGINT);   -- V1.1: columnas nuevas al final
+DROP FUNCTION IF EXISTS "ERP_CAF_SOLICITUD_PERSONAS_LISTAR"(BIGINT, BIGINT);   -- V1.2 (F5b: + Detalle_Interno): columnas nuevas al final
 CREATE OR REPLACE FUNCTION "ERP_CAF_SOLICITUD_PERSONAS_LISTAR"("HV_UsuarioID" BIGINT, "HV_ID_Solicitud" BIGINT)
 RETURNS TABLE ("ID_Solicitud_Persona" BIGINT, "ID_Persona_Externa" BIGINT, "ID_Tipo_Documento" BIGINT,
                "Tipo_Documento" VARCHAR, "Numero_Documento" VARCHAR,
@@ -630,7 +630,7 @@ RETURNS TABLE ("ID_Solicitud_Persona" BIGINT, "ID_Persona_Externa" BIGINT, "ID_T
                "Fecha_Hora_Ingreso" TIMESTAMP, "Fecha_Hora_Salida" TIMESTAMP,
                "Puede_Retirar" CHAR(1), "Puede_Corregir" CHAR(1), "Puede_Reactivar" CHAR(1),
                "Puede_Decidir" CHAR(1), "Pasos_Mis_Decidir" VARCHAR,
-               "ID_Tipo_Acceso_Subtipo" BIGINT, "Subtipo" VARCHAR)
+               "ID_Tipo_Acceso_Subtipo" BIGINT, "Subtipo" VARCHAR, "Detalle_Interno" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 DECLARE
@@ -669,7 +669,8 @@ BEGIN
            CAST((SELECT STRING_AGG(CAST(X."ID_Tipo_Acceso_Paso_Aprobacion" AS VARCHAR), ',' ORDER BY X."Paso_Orden", X."ID_Tipo_Acceso_Paso_Aprobacion")
                    FROM "ERP_CAF_SOLICITUD_PASOS_DECIDIBLES"("HV_UsuarioID", "HV_ID_Solicitud") X
                   WHERE X."ID_Solicitud_Persona" = P."ID_Solicitud_Persona") AS VARCHAR),
-           P."ID_Tipo_Acceso_Subtipo", CAST(SB."Descripcion" AS VARCHAR)
+           P."ID_Tipo_Acceso_Subtipo", CAST(SB."Descripcion" AS VARCHAR),
+           CASE WHEN PE."ID_Personal" IS NULL THEN NULL ELSE "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(PE."ID_Personal") END   -- F5b: ficha del trabajador (interno visitante)
       FROM "CAF_Solicitud_Persona" P
       JOIN "ERP_CAF_SOLICITUD_INDICADORES"("HV_ID_Solicitud") I ON I."ID_Solicitud" = P."ID_Solicitud"
       LEFT JOIN "Tipo_Acceso_Subtipo" SB ON SB."ID_Tipo_Acceso_Subtipo" = P."ID_Tipo_Acceso_Subtipo"

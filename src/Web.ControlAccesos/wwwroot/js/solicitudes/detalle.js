@@ -160,7 +160,7 @@
             ul.appendChild(el('li', { class: p.aprobacion === 'RETIRADA' ? 'ret' : '' }, [
                 el('div', { class: 'plist-m' }, [
                     el('div', { class: 'plist-n' }, [el('span', { class: 'pn', text: p.nombre }), SOL.chipPersona(p), p.subtipo ? el('span', { class: 'chip c-line', text: p.subtipo }) : null]),
-                    el('div', { class: 'field-h', text: (p.tipoDoc ? p.tipoDoc + ' ' : '') + p.doc }),
+                    el('div', { class: 'field-h', text: p.detalleInterno ? 'Documento ' + p.doc + ' · ' + p.detalleInterno : (p.tipoDoc ? p.tipoDoc + ' ' : '') + p.doc }),
                     nota(p) ? el('div', { class: 'field-h', text: nota(p) }) : null
                 ]),
                 el('div', { class: 'plist-r' }, acc)

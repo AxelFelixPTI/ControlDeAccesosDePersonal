@@ -174,3 +174,31 @@ BEGIN
       FROM "CAF_Personal_Extension" X;
 END;
 $$;
+
+-- 7 ---------------------------------------------------------------------------
+-- Ficha en una línea de un trabajador: «Sede: MAG · Ingeniería · Jefe de Planta · Trianon Ascensores» (cargo solo si tiene).
+-- Para mostrar al interno visitante en las listas de personas de la solicitud. Devuelve NULL si el trabajador no existe.
+DROP FUNCTION IF EXISTS "ERP_CAF_FN_PERSONAL_FICHA_LINEA"(BIGINT);
+CREATE OR REPLACE FUNCTION "ERP_CAF_FN_PERSONAL_FICHA_LINEA"("HV_ID_Personal" BIGINT)
+RETURNS VARCHAR
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_r VARCHAR;
+BEGIN
+    -- V1.0 2026-12-18
+    SELECT CAST('Sede: ' || COALESCE((SELECT STRING_AGG(S."Codigo", ' + ' ORDER BY (S."ID_Catalogo_Sede" <> X."ID_Catalogo_Sede"), S."Codigo")
+                                        FROM "CAF_GOVERNANCE"."Catalogo_Sede" S
+                                       WHERE S."ID_Catalogo_Sede" = X."ID_Catalogo_Sede"
+                                          OR S."ID_Catalogo_Sede" IN (SELECT AD."ID_Catalogo_Sede" FROM "CAF_Personal_Sede_Adicional" AD
+                                                                       WHERE AD."ID_Personal" = P."ID_Personal" AND AD."Eliminado" = 'N')), '')
+                || ' · ' || A."Descripcion" || COALESCE(' · ' || CG."Descripcion", '') || ' · ' || E."Descripcion" AS VARCHAR)
+      INTO lv_r
+      FROM "CAF_GOVERNANCE"."Personal" P
+      JOIN "CAF_Personal_Extension" X ON X."ID_Personal" = P."ID_Personal"
+      JOIN "CAF_GOVERNANCE"."Catalogo_Area" A ON A."ID_Area" = P."ID_Area"
+      JOIN "CAF_GOVERNANCE"."Catalogo_Empresa_Grupo" E ON E."ID_Empresa" = P."ID_Empresa"
+      LEFT JOIN "CAF_GOVERNANCE"."Catalogo_Cargo" CG ON CG."ID_Cargo" = P."ID_Cargo"
+     WHERE P."ID_Personal" = "HV_ID_Personal";
+    RETURN lv_r;
+END;
+$$;
