@@ -17,4 +17,5 @@ public interface ISrv_ItemEquipo
     Task<Result> FirmarAsync(long solicitudPersonaId, string momento, string? firma, long usuarioId, CancellationToken ct = default);
     Task<Result<Dto_ItemPermisos>> PermisosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
     Task<Result<List<Dto_ItemFirma>>> FirmasAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
+    Task<Result<List<Dto_ItemUltimo>>> UltimosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
 }

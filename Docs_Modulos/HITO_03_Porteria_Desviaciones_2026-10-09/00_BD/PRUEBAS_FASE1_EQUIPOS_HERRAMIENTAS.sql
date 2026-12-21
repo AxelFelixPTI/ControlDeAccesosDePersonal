@@ -323,6 +323,19 @@ BEGIN
     CALL "ERP_CAF_PORTERIA_SALIDA_REGISTRAR"(v_p4, pg_temp.items(v_p4, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
     PERFORM pg_temp.chk('Con la firma opcional, la salida no la exige', '100|SALE', v_cod || '|' || COALESCE(v_res, ''), v_msg);
     UPDATE "CAF_Parametro" SET "Valor" = 'Y' WHERE "Clave" = 'ITEMS_FIRMA_REQUERIDA';
+
+    -- ===================================================== K. REPETIR LOS ÍTEMS DE LA ÚLTIMA VISITA Y BUSCAR POR EL FINAL DEL CÓDIGO DE ACTIVO
+    -- Otra visita de la misma persona (se clona su fila en la solicitud de fuera de horario; se deshace con el ROLLBACK).
+    INSERT INTO "CAF_Solicitud_Persona"
+    SELECT (jsonb_populate_record(NULL::"CAF_Solicitud_Persona", to_jsonb(r) || jsonb_build_object('ID_Solicitud_Persona', (SELECT MAX("ID_Solicitud_Persona") + 1 FROM "CAF_Solicitud_Persona"), 'ID_Solicitud', v_sf, 'Estado', 'ESPERADA'))).*
+      FROM "CAF_Solicitud_Persona" r WHERE r."ID_Solicitud_Persona" = v_p4
+    RETURNING "ID_Solicitud_Persona" INTO v_n;
+    PERFORM pg_temp.chk('Última visita: se ofrece lo declarado antes (Vigilancia)', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_ULTIMOS"(' || v_n || ', ' || v_u_vig || ')'));
+    PERFORM pg_temp.chk('Última visita: el coordinador que solo aprueba no la ve', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_ULTIMOS"(' || v_n || ', ' || v_u_coo || ')'));
+    CALL "ERP_CAF_ITEM_DECLARAR"(v_n, 'EQUIPO', 'Laptop', 'Dell Latitude 5420', 'DL778899', 1, NULL, 'GRUPO', NULL, v_u_vig, v_id, v_cod, v_msg);
+    PERFORM pg_temp.chk('Última visita: se repite el equipo con las mismas reglas', '100', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('Última visita: ya no se ofrece lo que ya está declarado', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_ULTIMOS"(' || v_n || ', ' || v_u_vig || ')'));
+    PERFORM pg_temp.chk('Búsqueda por el final del código de activo', 'INVENTARIO', pg_temp.q('SELECT MAX("Fuente") FROM "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(''' || RIGHT(v_inv2_act, 4) || ''', ''EQUIPO'', ' || v_t5 || ', ' || v_ves || ', ' || v_demo_sol || ')'));
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

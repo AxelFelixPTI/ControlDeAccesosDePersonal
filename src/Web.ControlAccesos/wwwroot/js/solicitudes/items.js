@@ -24,6 +24,78 @@ var ITM = (function () {
         return el('li', {}, [el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: it.nombre }), el('div', { class: 'field-h', text: datos })]), estado, el('div', { class: 'plist-r' }, acc)]);
     }
 
+    // «Traer los de su última visita»: si la persona declaró algo en una visita anterior, se ofrece repetirlo (se declara uno a uno con las mismas reglas).
+    // almacen.ultimos(): Promise<[item]> (opcional). alTerminar: vuelve a pintar las listas.
+    function bloqueUltimos(almacen, alTerminar) {
+        var caja = el('div', {});
+        if (!almacen.editable || !almacen.ultimos) return caja;
+        almacen.ultimos().then(function (l) {
+            if (!l.length) return;
+            var resumen = l.map(function (i) { return i.nombre + (i.serie ? ' (' + i.serie + ')' : '') + (i.clase === 'HERRAMIENTA' ? ' ×' + i.cantidad : ''); }).join(', ');
+            var msg = el('p', { class: 'field-e' });
+            var b = CAF.btn({ icono: 'reutilizar', texto: 'Traer estos ' + l.length, modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () {
+                b.disabled = true; msg.textContent = '';
+                var fallos = [], seq = Promise.resolve();
+                l.forEach(function (i) {
+                    seq = seq.then(function () {
+                        return almacen.agregar({ clase: i.clase, nombre: i.nombre, marcaModelo: i.marcaModelo, serie: i.serie, cantidad: i.cantidad, observacion: i.observacion, propietario: i.propietario, inventarioId: 0 })
+                            .then(function (r) { if (!r.success) fallos.push(i.nombre + ': ' + SOL.errores(r)); });
+                    });
+                });
+                seq.then(function () { if (fallos.length) { msg.textContent = 'No se pudo traer: ' + fallos.join('; '); b.disabled = false; } if (!fallos.length || fallos.length < l.length) alTerminar(); });
+            } });
+            caja.appendChild(el('div', { class: 'aviso a-info' }, [el('div', { text: 'En su visita del ' + l[0].fecha + ' trajo: ' + resumen + '.' }), msg, el('div', { class: 'row-end' }, [b])]));
+        });
+        return caja;
+    }
+
+    // Avisos al escribir la serie (no bloquean): muy corta, o IMEI de 15 dígitos con dígito de control incorrecto.
+    function avisoSerie(valor) {
+        var v = (valor || '').trim().toUpperCase();
+        if (!v) return '';
+        if (/^\d{15}$/.test(v)) {
+            var suma = 0;
+            for (var i = 0; i < 15; i++) { var n = Number(v.charAt(14 - i)); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } suma += n; }
+            return suma % 10 === 0 ? '' : 'El IMEI no es válido (dígito de control): revíselo marcando *#06# en el celular.';
+        }
+        if (v.length < 4 || v === 'S/N' || v === 'SN' || /^[-?.\s]+$/.test(v)) return 'La serie parece incompleta o genérica: verifique la etiqueta del equipo.';
+        return '';
+    }
+
+    // ── Lectura de código de barras o QR con la cámara ───────────────────────────
+    // Usa el detector del propio navegador (BarcodeDetector: Chrome en Android y otros); no descarga nada. Si el navegador no lo trae, o no hay cámara
+    // o la página no es segura (https), el botón no aparece y queda el teclado o un lector USB, que escribe en el campo Buscar como un teclado.
+    function puedeEscanear() { return !!(window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext); }
+    function escanear(alLeer) {
+        var video = el('video', { autoplay: '', playsinline: '', muted: '' }); video.muted = true; video.style.cssText = 'width:100%;max-height:60vh;background:#000;border-radius:8px';
+        var msg = el('p', { class: 'field-h', text: 'Apunte al código de barras o QR de la etiqueta. Si no enfoca, acérquelo o aléjelo, use la linterna o escriba la serie a mano.' });
+        var torch = null, stream = null, vivo = true, modalRef = null;
+        function parar() { vivo = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); }
+        var botones = [{ texto: 'Cerrar', onclick: function (c) { parar(); c(); } }];
+        var extra = el('div', { class: 'row-end' });
+        modalRef = CAF.modal('Leer código con la cámara', el('div', { class: 'stack' }, [video, msg, extra]), botones, 'normal');
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }).then(function (st) {
+            stream = st; video.srcObject = st; video.play();
+            var tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+            if (caps.torch) {
+                var enc = false;
+                extra.appendChild(CAF.btn({ icono: 'ver', texto: 'Linterna', modo: 'texto', clase: 'btn-sm', onclick: function () { enc = !enc; tr.applyConstraints({ advanced: [{ torch: enc }] }).catch(function () { /* sin linterna */ }); } }));
+            }
+            var det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'code_93', 'codabar', 'ean_13', 'ean_8', 'itf', 'upc_a', 'upc_e', 'qr_code', 'data_matrix', 'pdf417'] });
+            (function ciclo() {
+                if (!vivo) return;
+                if (!video.isConnected) { parar(); return; }   // se cerró la ventana con la ×
+                det.detect(video).then(function (r) {
+                    if (r && r.length) {
+                        var valor = (r[0].rawValue || '').trim();
+                        if (valor) { parar(); if (modalRef.cerrar) modalRef.cerrar(); alLeer(valor); return; }
+                    }
+                    setTimeout(ciclo, 250);
+                }).catch(function () { setTimeout(ciclo, 500); });
+            })();
+        }).catch(function () { msg.textContent = 'No se pudo abrir la cámara (permiso denegado o sin cámara). Escriba la serie a mano.'; });
+    }
+
     // Formulario para declarar un ítem (con búsqueda de lo ya conocido).
     function formulario(clase, almacen, alGuardar) {
         var esEq = clase === 'EQUIPO';
@@ -36,10 +108,12 @@ var ITM = (function () {
         var obs = el('input', { type: 'text', maxlength: '200', autocomplete: 'off' });
         var prop = el('select'); PROPIETARIOS.forEach(function (p) { prop.appendChild(el('option', { value: p[0], text: p[1] })); });
         var error = el('p', { class: 'field-e' }), invId = 0, tempo = null;
+        var avSerie = el('span', { class: 'field-h' }); avSerie.style.color = 'var(--warn,#a15c00)';
+        serie.addEventListener('input', function () { avSerie.textContent = avisoSerie(serie.value); });
 
         function limpiarSugs() { sugs.textContent = ''; }
         function usar(s) {
-            nombre.value = s.nombre || ''; marca.value = s.marcaModelo || ''; serie.value = s.serie || ''; invId = s.inventarioId || 0;
+            nombre.value = s.nombre || ''; marca.value = s.marcaModelo || ''; serie.value = s.serie || ''; avSerie.textContent = avisoSerie(serie.value); invId = s.inventarioId || 0;
             if (s.fuente === 'INVENTARIO') prop.value = 'GRUPO';
             limpiarSugs(); busca.value = '';
         }
@@ -59,10 +133,12 @@ var ITM = (function () {
                 });
             }, 300);
         });
+        var campoSerie = SOL.campo(esEq ? 'Número de serie' : 'Serie (opcional)', serie); campoSerie.appendChild(avSerie);
         var nodo = el('div', { class: 'stack' }, [
-            SOL.campo('Buscar', busca, 'Si el equipo ya se declaró antes o está en el inventario del Grupo, se completa solo.'), sugs,
+            SOL.campo('Buscar', busca, 'Si el equipo ya se declaró antes o está en el inventario del Grupo, se completa solo. Con un lector de barras USB, lea el código aquí.'),
+            puedeEscanear() ? el('div', { class: 'row-end' }, [CAF.btn({ icono: 'ver', texto: 'Leer código con la cámara', modo: 'texto', clase: 'btn-sm', onclick: function () { escanear(function (v) { busca.value = v.toUpperCase(); busca.dispatchEvent(new Event('input')); }); } })]) : null, sugs,
             SOL.fila([SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-l', SOL.campo(esEq ? 'Marca y modelo' : 'Marca o descripción (opcional)', marca))]),
-            SOL.fila([SOL.w('f-l', SOL.campo(esEq ? 'Número de serie' : 'Serie (opcional)', serie)), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario', prop))]),
+            SOL.fila([SOL.w('f-l', campoSerie), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario', prop))]),
             SOL.campo('Observación (opcional)', obs), error]);
         function leer() {
             return { nombre: nombre.value, marcaModelo: marca.value, serie: serie.value, cantidad: esEq ? 1 : Number(cant.value) || 0, observacion: obs.value, propietario: prop.value, inventarioId: invId, clase: clase };
@@ -110,7 +186,11 @@ var ITM = (function () {
             cuerpo.textContent = '';
             cuerpo.appendChild(almacen.editable ? el('div', { class: 'aviso a-info', text: 'Declare lo que trae esta persona. Vigilancia lo verificará al ingreso y a la salida.' })
                                                 : el('div', { class: 'aviso a-info', text: 'Solo puede ver estos ítems.' + (pm.motivo && pm.motivo !== 'Solo puede ver los ítems.' ? ' ' + pm.motivo : '') }));
-            cuerpo.appendChild(seccion('EQUIPO', almacen)); cuerpo.appendChild(seccion('HERRAMIENTA', almacen));
+            var zonaUlt = el('div', {}); cuerpo.appendChild(zonaUlt);
+            function ultimos() { zonaUlt.textContent = ''; zonaUlt.appendChild(bloqueUltimos(almacen, function () { ultimos(); lista.textContent = ''; lista.appendChild(seccion('EQUIPO', almacen)); lista.appendChild(seccion('HERRAMIENTA', almacen)); })); }
+            var lista = el('div', { class: 'stack' }); cuerpo.appendChild(lista);
+            lista.appendChild(seccion('EQUIPO', almacen)); lista.appendChild(seccion('HERRAMIENTA', almacen));
+            ultimos();
             if (almacen.firmas) almacen.firmas().then(function (fs) {
                 if (!fs.length) return;
                 cuerpo.appendChild(el('section', { class: 'card' }, [el('h4', { text: 'Firmas de la persona' })].concat(fs.map(function (f) {
@@ -153,6 +233,7 @@ var ITM = (function () {
             listar: function () { return listar().then(function (l) { return l; }); },
             agregar: function (it) { it.personaId = o.personaId; return CAF.pedir(urls.declarar, { method: 'POST', body: it }).then(function (r) { if (r.success) pintar(); return r; }); },
             quitar: function (it) { return CAF.pedir(urls.quitar, { method: 'POST', body: { itemId: it.id } }); },
+            ultimos: function () { return urls.ultimos ? CAF.pedir(urls.ultimos + '?personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }) : Promise.resolve([]); },
             buscar: function (texto, clase) { return CAF.pedir(urls.buscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); },
             extra: function (it, recargar) {
                 function mover(url, body) { return CAF.pedir(url, { method: 'POST', body: body }).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } pintar(); }); }
@@ -166,6 +247,7 @@ var ITM = (function () {
         function pintar() {
             listar().then(function (todos) {
                 zona.textContent = ''; pie.textContent = '';
+                if (ingreso) zona.appendChild(bloqueUltimos(almacen, pintar));
                 var activos = todos.filter(function (i) { return ingreso ? true : i.estadoIngreso === 'CONFORME'; });
                 if (o.alListar) o.alListar(todos);
                 zona.appendChild(seccion('EQUIPO', almacen)); zona.appendChild(seccion('HERRAMIENTA', almacen));

@@ -211,7 +211,7 @@ BEGIN
       FROM "CAF_Equipo_Conocido" K
      WHERE K."Eliminado" = 'N' AND K."Clase" = "HV_Clase"
        AND (UPPER(K."Serie") LIKE lv_t || '%' OR UPPER(K."Serie") LIKE '%' || lv_t
-            OR UPPER(K."Codigo_Activo") LIKE lv_t || '%'
+            OR UPPER(K."Codigo_Activo") LIKE lv_t || '%' OR UPPER(K."Codigo_Activo") LIKE '%' || lv_t
             OR UPPER(K."Nombre") LIKE '%' || lv_t || '%' OR UPPER(K."Marca_Modelo") LIKE '%' || lv_t || '%')
      ORDER BY K."Veces_Usado" DESC, K."Nombre"
      LIMIT 10;
@@ -234,7 +234,7 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM "CAF_Equipo_Conocido" K WHERE K."ID_Inventario" = E."EquipoID" AND K."Eliminado" = 'N')
            AND (UPPER(E."Serie") LIKE lv_t || '%' OR UPPER(E."Serie") LIKE '%' || lv_t
                 OR UPPER(E."IMEI") LIKE lv_t || '%' OR UPPER(E."IMEI") LIKE '%' || lv_t
-                OR UPPER(E."Codigo_Activo") LIKE lv_t || '%'
+                OR UPPER(E."Codigo_Activo") LIKE lv_t || '%' OR UPPER(E."Codigo_Activo") LIKE '%' || lv_t
                 OR UPPER(E."Modelo") LIKE '%' || lv_t || '%')
          ORDER BY E."Codigo_Activo"
          LIMIT 10;
@@ -876,5 +876,52 @@ BEGIN
     END IF;
     RETURN QUERY SELECT CAST(lv_rol AS VARCHAR), CAST(CASE WHEN lv_motivo = '' THEN 'Y' ELSE 'N' END AS CHAR), CAST(lv_motivo AS VARCHAR),
                         CAST(CASE WHEN COALESCE("ERP_CAF_PARAMETRO_VALOR"('ITEMS_FIRMA_REQUERIDA'), 'Y') = 'N' THEN 'N' ELSE 'Y' END AS CHAR);
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 15. ERP_CAF_ITEM_ULTIMOS  (equipos y herramientas de la última visita anterior de la misma persona)
+--     Para «Traer los de su última visita»: la pantalla los declara uno a uno con ERP_CAF_ITEM_DECLARAR (así se aplican las mismas reglas).
+--     Solo para quien puede editar los ítems de esa persona; no devuelve lo que ya está declarado (misma serie o mismo nombre sin serie).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_ULTIMOS"("HV_ID_Solicitud_Persona" BIGINT, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("Clase" VARCHAR, "Nombre" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR,
+               "Propietario" VARCHAR, "ID_Inventario" BIGINT, "Fecha_Visita" TIMESTAMP)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol  BIGINT;
+    lv_ext  BIGINT;
+    lv_rol  VARCHAR(12);
+    lv_prev BIGINT;
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    SELECT P."ID_Solicitud", P."ID_Persona_Externa" INTO lv_sol, lv_ext
+      FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+    IF lv_sol IS NULL THEN RETURN; END IF;
+    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+    IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN RETURN; END IF;
+    IF "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, "HV_ID_Solicitud_Persona") <> '' THEN RETURN; END IF;
+    -- la visita anterior más reciente de la misma persona que tenga ítems
+    SELECT P2."ID_Solicitud_Persona" INTO lv_prev
+      FROM "CAF_Solicitud_Persona" P2
+      JOIN "CAF_Solicitud" S2 ON S2."ID_Solicitud" = P2."ID_Solicitud"
+     WHERE P2."ID_Persona_Externa" = lv_ext AND P2."Eliminado" = 'N' AND P2."ID_Solicitud_Persona" <> "HV_ID_Solicitud_Persona"
+       AND EXISTS (SELECT 1 FROM "CAF_Persona_Item" I WHERE I."ID_Solicitud_Persona" = P2."ID_Solicitud_Persona" AND I."Eliminado" = 'N')
+     ORDER BY S2."Fecha_Hora_Prevista" DESC, P2."ID_Solicitud_Persona" DESC LIMIT 1;
+    IF lv_prev IS NULL THEN RETURN; END IF;
+    RETURN QUERY
+    SELECT CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
+           I."Cantidad", CAST(I."Observacion" AS VARCHAR), CAST(I."Propietario" AS VARCHAR),
+           CAST(COALESCE((SELECT K."ID_Inventario" FROM "CAF_Equipo_Conocido" K WHERE K."ID_Equipo_Conocido" = I."ID_Equipo_Conocido"), 0) AS BIGINT),
+           S3."Fecha_Hora_Prevista"
+      FROM "CAF_Persona_Item" I
+      JOIN "CAF_Solicitud_Persona" P3 ON P3."ID_Solicitud_Persona" = I."ID_Solicitud_Persona"
+      JOIN "CAF_Solicitud" S3 ON S3."ID_Solicitud" = P3."ID_Solicitud"
+     WHERE I."ID_Solicitud_Persona" = lv_prev AND I."Eliminado" = 'N'
+       AND NOT EXISTS (SELECT 1 FROM "CAF_Persona_Item" X
+                        WHERE X."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND X."Eliminado" = 'N' AND X."Clase" = I."Clase"
+                          AND ((I."Serie" IS NOT NULL AND UPPER(X."Serie") = UPPER(I."Serie"))
+                               OR (I."Serie" IS NULL AND UPPER(X."Nombre") = UPPER(I."Nombre"))))
+     ORDER BY I."Clase", I."ID_Persona_Item";
 END;
 $$;

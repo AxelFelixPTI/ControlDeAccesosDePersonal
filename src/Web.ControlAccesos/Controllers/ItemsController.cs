@@ -117,4 +117,17 @@ public sealed class ItemsController : Controller
         if (!r.Success) return Json(new { success = false, message = r.Message });
         return Json(new { success = true, data = r.Data!.Select(f => new { momento = f.Momento, fecha = f.Fecha_Firma.ToString("dd/MM/yyyy HH:mm"), imagen = f.Firma }) });
     }
+
+    /// <summary>Lo que la persona declaró en su última visita anterior, para repetirlo.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Ultimos(long personaId, CancellationToken ct)
+    {
+        var r = await _srv.UltimosAsync(personaId, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new
+        {
+            success = true,
+            data = r.Data!.Select(i => new { clase = i.Clase, nombre = i.Nombre, marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario, fecha = i.Fecha_Visita.ToString("dd/MM/yyyy") })
+        });
+    }
 }

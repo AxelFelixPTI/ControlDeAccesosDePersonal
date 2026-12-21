@@ -67,3 +67,16 @@ public sealed class Dto_ItemFirma
     /// <summary>PNG en base64 («data:image/png;base64,…»).</summary>
     public string Firma { get; set; } = string.Empty;
 }
+
+/// <summary>Equipo o herramienta de la última visita anterior de la misma persona (para repetirlo en la visita nueva).</summary>
+public sealed class Dto_ItemUltimo
+{
+    public string Clase { get; set; } = string.Empty;
+    public string Nombre { get; set; } = string.Empty;
+    public string Marca_Modelo { get; set; } = string.Empty;
+    public string Serie { get; set; } = string.Empty;
+    public int Cantidad { get; set; }
+    public string Observacion { get; set; } = string.Empty;
+    public string Propietario { get; set; } = string.Empty;
+    public DateTime Fecha_Visita { get; set; }
+}

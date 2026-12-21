@@ -67,4 +67,10 @@ public sealed class Srv_ItemEquipo : ISrv_ItemEquipo
         try { return await _repo.FirmasAsync(solicitudPersonaId, usuarioId, ct).ConfigureAwait(false); }
         catch (Exception ex) { _logger.LogError(ex, "ITEM_FIRMAS ERROR"); return Result<List<Dto_ItemFirma>>.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<List<Dto_ItemUltimo>>> UltimosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.UltimosAsync(solicitudPersonaId, usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "ITEM_ULTIMOS ERROR"); return Result<List<Dto_ItemUltimo>>.Fail(MensajesError.Inesperado); }
+    }
 }
