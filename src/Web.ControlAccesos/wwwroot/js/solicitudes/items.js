@@ -176,6 +176,30 @@ var ITM = (function () {
             } }], 'ancho');
     }
 
+    // Guía que respalda las herramientas y materiales (de remisión, con número, o manual, que puede ir sin número). almacen.guia: {obtener, guardar} (opcional).
+    function bloqueGuia(almacen) {
+        var caja = el('div', { class: 'stack' });
+        almacen.guia.obtener().then(function (g) {
+            var etq = { REMISION: 'Guía de remisión', MANUAL: 'Guía manual' };
+            if (!almacen.editable || g.puedeEditar === false) {
+                if (g.tipo) caja.appendChild(el('p', { class: 'field-h', text: etq[g.tipo] + (g.numero ? ' · N° ' + g.numero : ' · sin número') }));
+                return;
+            }
+            var tipo = el('select'); [['', 'Sin guía'], ['REMISION', 'Guía de remisión'], ['MANUAL', 'Guía manual']].forEach(function (o) { tipo.appendChild(el('option', { value: o[0], text: o[1] })); });
+            var num = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ej. T001-000123' })), msg = el('p', { class: 'field-e' });
+            tipo.value = g.tipo || ''; num.value = g.numero || '';
+            function sync() { num.hidden = !tipo.value; num.placeholder = tipo.value === 'MANUAL' ? 'N° (opcional: la guía manual puede no tenerlo)' : 'Ej. T001-000123'; }
+            tipo.addEventListener('change', sync); sync();
+            var guardar = CAF.btn({ icono: 'guardar', texto: 'Guardar guía', modo: 'texto', clase: 'btn-sm', onclick: function () {
+                msg.textContent = '';
+                almacen.guia.guardar(tipo.value, num.value).then(function (r) { if (!r.success) { msg.textContent = SOL.errores(r); return; } CAF.aviso('Guía guardada.'); });
+            } });
+            caja.appendChild(SOL.campo('Guía que respalda estas herramientas (opcional)', el('div', { class: 'row-i' }, [tipo, num, guardar])));
+            caja.appendChild(msg);
+        });
+        return caja;
+    }
+
     function seccion(clase, almacen, alCambiar) {
         var ul = el('ul', { class: 'plist' }), caja = el('section', { class: 'card' }), fm = FORMATOS[clase];
         function recargar() {
@@ -188,6 +212,7 @@ var ITM = (function () {
                 if (!l.length) ul.appendChild(el('li', {}, [el('span', { class: 'vacio', text: fm.vacio })]));
                 l.forEach(function (it) { ul.appendChild(fila(it, clase, almacen, recargar)); });
                 caja.appendChild(ul);
+                if (clase === 'HERRAMIENTA' && l.length && almacen.guia) caja.appendChild(bloqueGuia(almacen));
                 if (almacen.editable) caja.appendChild(el('div', { class: 'row-end' }, [CAF.btn({ icono: 'agregar', texto: 'Agregar ' + (clase === 'EQUIPO' ? 'equipo' : 'herramienta o material'), modo: 'texto', clase: 'btn-sm', onclick: function () { agregarModal(clase, almacen, recargar); } })]));
                 if (alCambiar) alCambiar(todos);
             });
@@ -254,6 +279,8 @@ var ITM = (function () {
             agregar: function (it) { it.personaId = o.personaId; return CAF.pedir(urls.declarar, { method: 'POST', body: it }).then(function (r) { if (r.success) pintar(); return r; }); },
             quitar: function (it) { return CAF.pedir(urls.quitar, { method: 'POST', body: { itemId: it.id } }); },
             ultimos: function () { return urls.ultimos ? CAF.pedir(urls.ultimos + '?personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }) : Promise.resolve([]); },
+            guia: urls.guia ? { obtener: function () { return CAF.pedir(urls.guia + '?personaId=' + o.personaId).then(function (r) { return r.success ? r : { tipo: '', numero: '', puedeEditar: false }; }); },
+                guardar: function (tipo, numero) { return CAF.pedir(urls.guiaGuardar, { method: 'POST', body: { personaId: o.personaId, guiaTipo: tipo, guiaNumero: numero } }); } } : null,
             sugerir: urls.sugerir ? function (campo, clase, marca, texto) { return CAF.pedir(urls.sugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); } : null,
             buscar: function (texto, clase) { return CAF.pedir(urls.buscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); },
             extra: function (it, recargar) {

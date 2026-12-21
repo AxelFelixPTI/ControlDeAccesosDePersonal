@@ -72,3 +72,5 @@ Vigilancia individual con ítems, conformidad, cotejo y firma (items.js). Pendie
 - 2026-12-21 · F5e parte 9 (D-036): `Marca`/`Modelo` separados (script 13), `ERP_CAF_ITEM_SUGERIR`, lupa siempre y cámara solo si el navegador puede (BarcodeDetector).
 
 - 2026-12-21 · F5e parte 10: visor de PDF sin «Cerrar» repetido; firma opcional recogida tras un botón; se quitó «Trae equipos/herramientas» (lo decide la lista declarada); conformidad y cotejo en bloque por lista.
+
+- 2026-12-21 · F5e parte 11 (D-037): guía de remisión / guía manual por persona para las herramientas (script 14).

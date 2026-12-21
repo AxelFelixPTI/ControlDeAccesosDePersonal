@@ -94,6 +94,13 @@
                 p.items.push(it); return Promise.resolve({ success: true });
             },
             quitar: function (it) { p.items = p.items.filter(function (x) { return x !== it && x.id !== it.id; }); return Promise.resolve({ success: true }); },
+            guia: {
+                obtener: function () { return Promise.resolve({ tipo: (p.guia && p.guia.tipo) || '', numero: (p.guia && p.guia.numero) || '', puedeEditar: true }); },
+                guardar: function (tipo, numero) {
+                    if (tipo === 'REMISION' && !(numero || '').trim()) return Promise.resolve({ success: false, message: 'Indique el número de la guía de remisión (una guía manual puede ir sin número).' });
+                    p.guia = tipo ? { tipo: tipo, numero: (numero || '').trim().toUpperCase() } : null; return Promise.resolve({ success: true });
+                }
+            },
             sugerir: function (campo, clase, marca, texto) { return CAF.pedir(d.urlItemsSugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); },
             buscar: function (texto, clase) {
                 return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&tipoId=' + v.tipoId + '&sedeId=' + v.sedeId).then(function (r) { return r.success ? r.data : []; });
@@ -118,6 +125,12 @@
                             .then(function (x) { if (!x.success) fallos.push(p.nombre + ' · ' + it.nombre + ': ' + SOL.errores(x)); });
                     });
                 });
+            });
+            conItems.forEach(function (p) {
+                var sp = (r.data.personas || []).filter(function (x) { return x.personaId === p.id; })[0];
+                if (!sp || !p.guia) return;
+                seq = seq.then(function () { return CAF.pedir(d.urlItemsGuiaGuardar, { method: 'POST', body: { personaId: sp.id, guiaTipo: p.guia.tipo, guiaNumero: p.guia.numero } })
+                    .then(function (x) { if (!x.success) fallos.push(p.nombre + ' · guía: ' + SOL.errores(x)); }); });
             });
             return seq.then(function () { return fallos; });
         });

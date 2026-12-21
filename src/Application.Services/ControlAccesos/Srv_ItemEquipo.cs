@@ -79,4 +79,12 @@ public sealed class Srv_ItemEquipo : ISrv_ItemEquipo
         try { return await _repo.SugerirAsync(campo, clase, marca, texto, ct).ConfigureAwait(false); }
         catch (Exception ex) { _logger.LogError(ex, "ITEM_SUGERIR ERROR"); return Result<List<string>>.Fail(MensajesError.Inesperado); }
     }
+
+    public Task<Result> GuiaGuardarAsync(long solicitudPersonaId, string? tipo, string? numero, long usuarioId, CancellationToken ct = default) => Ejecutar("GUIA_GUARDAR", () => _repo.GuiaGuardarAsync(solicitudPersonaId, tipo, numero, usuarioId, ct));
+
+    public async Task<Result<Dto_ItemGuia?>> GuiaObtenerAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.GuiaObtenerAsync(solicitudPersonaId, usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "ITEM_GUIA_OBTENER ERROR"); return Result<Dto_ItemGuia?>.Fail(MensajesError.Inesperado); }
+    }
 }

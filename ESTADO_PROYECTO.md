@@ -94,3 +94,7 @@ Ajuste (2026-12-21): el paso 1 de la verificación en grupo muestra «N con íte
 ## F5e · parte 9: marca/modelo separados, sugerencias, lupa y cámara (2026-12-21)
 
 D-036. Script `13_F5E_MARCA_MODELO.sql` (último = 13; el siguiente es `14_`). SP: `DECLARAR`/`ACTUALIZAR`/`CONOCIDO_REGISTRAR` con `HV_Marca` y `HV_Modelo`; `Marca` y `Modelo` en `LISTAR`, `ULTIMOS` y `BUSCAR*`; nueva `ERP_CAF_ITEM_SUGERIR`. .NET: `Sugerir` en `ItemsController`. Web: formulario con lupa, cámara solo donde se puede usar, sugerencias (datalist) y propietario reetiquetado. Verificado: suite EQUIPOS_HERRAMIENTAS 152/152 en base limpia, `dotnet build` 0 errores, navegador (lupa sin cámara en PC, sugerencias, guardado de «NOTEPAD ACME NP-7»). **No verificado:** cámara en un teléfono real; las demás suites tras este cambio (solo se corrió la de equipos); PG 14–16 y HANA.
+
+## F5e · parte 11: guía de remisión o manual (2026-12-21)
+
+D-037, script `14_` (último = 14; el siguiente es `15_`). Suite EQUIPOS_HERRAMIENTAS 160/160 en base limpia; probado en navegador (Vigilancia). No probado: la guía en Nueva solicitud, Detalle y Coordinación (mismo componente, no recorridas), ni las demás suites tras este cambio.

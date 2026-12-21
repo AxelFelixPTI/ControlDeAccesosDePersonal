@@ -371,6 +371,22 @@ BEGIN
     PERFORM pg_temp.chk('Sugerencias de marca: también las del inventario del Grupo', '1', pg_temp.q('SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM "ERP_CAF_ITEM_SUGERIR"(''MARCA'', ''EQUIPO'', '''', ''dell'')'));
     PERFORM pg_temp.chk('Sugerencias de modelo: solo los de la marca indicada', '1|0', pg_temp.q('SELECT (SELECT COUNT(*) FROM "ERP_CAF_ITEM_SUGERIR"(''MODELO'', ''EQUIPO'', ''acme'', '''') WHERE "Valor" = ''NX-1'') || ''|'' || (SELECT COUNT(*) FROM "ERP_CAF_ITEM_SUGERIR"(''MODELO'', ''EQUIPO'', ''lenovo'', '''') WHERE "Valor" = ''NX-1'')'));
     PERFORM pg_temp.chk('Sugerencias con clase o campo inválido: nada', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_SUGERIR"(''XX'', ''EQUIPO'', '''', '''')'));
+
+    -- ===================================================== N. GUÍA DE REMISIÓN O GUÍA MANUAL DE LAS HERRAMIENTAS
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, 'REMISION', NULL, v_demo_sol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Guía de remisión sin número: se rechaza', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, 'OTRA', '1', v_demo_sol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Tipo de guía inválido: se rechaza', '400', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, 'REMISION', 'T001-000123', v_u_nada, v_cod, v_msg);
+    PERFORM pg_temp.chk('Guía sin permiso sobre la solicitud', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, 'REMISION', 't001-000123', v_demo_sol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Guía de remisión con número', '100', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('Se lee la guía guardada (número en mayúsculas)', 'REMISION|T001-000123', pg_temp.q('SELECT "Guia_Tipo" || ''|'' || "Guia_Numero" FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_demo_sol || ')'));
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, 'MANUAL', '', v_demo_sol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Guía manual puede ir sin número', '100|MANUAL|', v_cod || '|' || pg_temp.q('SELECT "Guia_Tipo" || ''|'' || "Guia_Numero" FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_demo_sol || ')'));
+    PERFORM pg_temp.chk('Sin permiso no se lee la guía', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_u_nada || ')'));
+    CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, '', '', v_demo_sol, v_cod, v_msg);
+    PERFORM pg_temp.chk('Quitar la guía', '100|', v_cod || '|' || pg_temp.q('SELECT "Guia_Tipo" FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_demo_sol || ')'));
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

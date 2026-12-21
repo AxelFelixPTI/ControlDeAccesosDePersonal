@@ -148,4 +148,20 @@ public sealed class Repo_ItemEquipo : RepoHelpers, IRepo_ItemEquipo
         }
         catch (Exception) { return Result<List<string>>.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<Dto_ItemGuia?>> GuiaObtenerAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_GUIA_OBTENER",
+                p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemGuia { Guia_Tipo = RdStr(rd, "Guia_Tipo"), Guia_Numero = RdStr(rd, "Guia_Numero"), Puede_Editar = RdStr(rd, "Puede_Editar") == "Y" }, ct).ConfigureAwait(false);
+            return Result<Dto_ItemGuia?>.Ok(l.Count > 0 ? l[0] : null);
+        }
+        catch (Exception) { return Result<Dto_ItemGuia?>.Fail(MensajesError.Inesperado); }
+    }
+
+    public Task<ResultSp> GuiaGuardarAsync(long solicitudPersonaId, string? tipo, string? numero, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_GUIA_GUARDAR",
+            p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddStr(p, "HV_Tipo", tipo); AddStr(p, "HV_Numero", numero); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
 }

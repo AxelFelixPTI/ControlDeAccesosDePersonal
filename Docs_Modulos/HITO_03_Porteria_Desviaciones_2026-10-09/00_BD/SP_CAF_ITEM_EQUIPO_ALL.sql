@@ -1061,3 +1061,92 @@ BEGIN
     END IF;
 END;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 18. ERP_CAF_ITEM_GUIA_OBTENER / ERP_CAF_ITEM_GUIA_GUARDAR  (guía de remisión o guía manual de las herramientas, por persona)
+--     Tipo vacío quita la guía. Edita quien puede editar los ítems de la persona (mismas reglas que ERP_CAF_ITEM_ACTUALIZAR).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_GUIA_OBTENER"("HV_ID_Solicitud_Persona" BIGINT, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("Guia_Tipo" VARCHAR, "Guia_Numero" VARCHAR, "Puede_Editar" CHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol BIGINT;
+    lv_rol VARCHAR(12);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    SELECT P."ID_Solicitud" INTO lv_sol FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+    IF lv_sol IS NULL THEN RETURN; END IF;
+    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+    IF lv_rol = 'NINGUNO' THEN RETURN; END IF;
+    RETURN QUERY
+    SELECT CAST(COALESCE(P."Guia_Tipo", '') AS VARCHAR), CAST(COALESCE(P."Guia_Numero", '') AS VARCHAR),
+           CAST(CASE WHEN lv_rol IN ('VIGILANCIA','SOLICITANTE','EDITOR') AND "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, P."ID_Solicitud_Persona") = '' THEN 'Y' ELSE 'N' END AS CHAR)
+      FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_GUIA_GUARDAR"(
+    IN    "HV_ID_Solicitud_Persona" BIGINT,
+    IN    "HV_Tipo"                 VARCHAR(10),
+    IN    "HV_Numero"               VARCHAR(60),
+    IN    "HV_UsuarioID"            BIGINT,
+    INOUT "HV_Codigo_Resp"          INT DEFAULT NULL,
+    INOUT "HV_Mensaje"              VARCHAR(250) DEFAULT NULL
+)
+LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_tipo   VARCHAR(10) := NULLIF(UPPER(TRIM(COALESCE("HV_Tipo", ''))), '');
+    lv_num    VARCHAR(60) := NULLIF(UPPER(TRIM(COALESCE("HV_Numero", ''))), '');
+    lv_sol    BIGINT;
+    lv_rol    VARCHAR(12);
+    lv_motivo VARCHAR(250);
+    lv_c      INT;
+    lv_m      VARCHAR(250);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    "HV_Codigo_Resp" := 500;
+    "HV_Mensaje"     := 'Error interno en ERP_CAF_ITEM_GUIA_GUARDAR';
+    BEGIN
+        IF "HV_UsuarioID" IS NULL OR "HV_UsuarioID" < 0 THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Usuario no válido.'; RETURN;
+        END IF;
+        SELECT P."ID_Solicitud" INTO lv_sol FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+        IF lv_sol IS NULL THEN
+            "HV_Codigo_Resp" := 404; "HV_Mensaje" := 'La persona no existe en la solicitud.'; RETURN;
+        END IF;
+        UPDATE "CAF_Solicitud_Persona" SET "UpdateDate" = "UpdateDate" WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+        lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN
+            "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para modificar los ítems de esta solicitud.'; RETURN;
+        END IF;
+        lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, "HV_ID_Solicitud_Persona");
+        IF lv_motivo <> '' THEN
+            "HV_Codigo_Resp" := 409; "HV_Mensaje" := lv_motivo; RETURN;
+        END IF;
+        IF lv_tipo IS NOT NULL AND lv_tipo NOT IN ('REMISION','MANUAL') THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El tipo de guía debe ser REMISION o MANUAL.'; RETURN;
+        END IF;
+        IF lv_tipo IS NULL THEN lv_num := NULL; END IF;
+        IF lv_num IS NOT NULL AND LENGTH(lv_num) > 60 THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El número de guía supera el largo permitido.'; RETURN;
+        END IF;
+        IF lv_tipo = 'REMISION' AND lv_num IS NULL THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el número de la guía de remisión (una guía manual puede ir sin número).'; RETURN;
+        END IF;
+
+        UPDATE "CAF_Solicitud_Persona" SET "Guia_Tipo" = lv_tipo, "Guia_Numero" = lv_num, "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
+         WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+
+        CALL "ERP_CAF_EVENTO_REGISTRAR"('SOLICITUD_PERSONA', "HV_ID_Solicitud_Persona", lv_sol, 'ITEM_ACTUALIZAR',
+             CASE WHEN lv_tipo IS NULL THEN 'Guía de herramientas: quitada'
+                  ELSE 'Guía ' || CASE lv_tipo WHEN 'MANUAL' THEN 'manual' ELSE 'de remisión' END || COALESCE(' · ' || lv_num, ' · sin número') END,
+             "HV_UsuarioID", lv_c, lv_m);
+        IF lv_c <> 100 THEN RAISE EXCEPTION 'evento: %', lv_m; END IF;
+        "HV_Codigo_Resp" := 100;
+        "HV_Mensaje" := 'Guía guardada.';
+    EXCEPTION WHEN OTHERS THEN
+        "HV_Codigo_Resp" := 500;
+        "HV_Mensaje" := 'Error interno en ERP_CAF_ITEM_GUIA_GUARDAR';
+    END;
+END;
+$$;

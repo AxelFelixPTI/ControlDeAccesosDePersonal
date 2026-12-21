@@ -90,3 +90,11 @@ public sealed class Dto_ItemUltimo
     public string Propietario { get; set; } = string.Empty;
     public DateTime Fecha_Visita { get; set; }
 }
+
+/// <summary>Guía que respalda las herramientas y materiales de una persona: REMISION (con número) o MANUAL (puede ir sin número).</summary>
+public sealed class Dto_ItemGuia
+{
+    public string Guia_Tipo { get; set; } = string.Empty;
+    public string Guia_Numero { get; set; } = string.Empty;
+    public bool Puede_Editar { get; set; }
+}

@@ -29,3 +29,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 9 hecha (2026-12-21, D-036):** marca y modelo separados, sugerencias, lupa/cámara. Queda: probar la cámara en un teléfono real, correr todas las suites en base limpia, aplicar el script 13 en las bases reales.
 
 **F5e parte 10 hecha (2026-12-21):** ajustes de Vigilancia (visor, firma opcional, sin casillas «trae», conformidad en bloque). Siguen: impresión de los formatos bajo demanda y guía de remisión en herramientas.
+
+**F5e parte 11 hecha (2026-12-21, D-037):** guía de remisión o manual. Sigue: impresión de G-FSCA-009/010 (por solicitud y consolidada del día desde Reportes).

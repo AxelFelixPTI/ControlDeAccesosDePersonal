@@ -80,6 +80,22 @@ public sealed class ItemsController : Controller
         return Json(new { success = r.Success, message = r.Message });
     }
 
+    /// <summary>Guía de remisión o guía manual de las herramientas de una persona.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Guia(long personaId, CancellationToken ct)
+    {
+        var r = await _srv.GuiaObtenerAsync(personaId, User.UsuarioId(), ct);
+        var g = r.Success ? r.Data : null;
+        return Json(new { success = r.Success, message = r.Message, tipo = g?.Guia_Tipo ?? string.Empty, numero = g?.Guia_Numero ?? string.Empty, puedeEditar = g?.Puede_Editar ?? false });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> GuiaGuardar([FromBody] ItemVM m, CancellationToken ct)
+    {
+        var r = await _srv.GuiaGuardarAsync(m.PersonaId, m.GuiaTipo, m.GuiaNumero, User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Quitar([FromBody] ItemVM m, CancellationToken ct)
     {

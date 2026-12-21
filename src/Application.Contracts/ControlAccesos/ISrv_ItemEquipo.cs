@@ -11,6 +11,8 @@ public interface ISrv_ItemEquipo
     Task<Result<List<Dto_ItemPersona>>> ListarAsync(long solicitudId, long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
     Task<Result<long>> DeclararAsync(long solicitudPersonaId, Dto_ItemDeclarar d, long usuarioId, CancellationToken ct = default);
     Task<Result> ActualizarAsync(long itemId, Dto_ItemDeclarar d, long usuarioId, CancellationToken ct = default);
+    Task<Result<Dto_ItemGuia?>> GuiaObtenerAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
+    Task<Result> GuiaGuardarAsync(long solicitudPersonaId, string? tipo, string? numero, long usuarioId, CancellationToken ct = default);
     Task<Result> QuitarAsync(long itemId, long usuarioId, CancellationToken ct = default);
     Task<Result> ConformidadAsync(long solicitudPersonaId, long itemId, long usuarioId, CancellationToken ct = default);
     Task<Result> CotejarAsync(long solicitudPersonaId, long itemId, bool presentado, long usuarioId, CancellationToken ct = default);
