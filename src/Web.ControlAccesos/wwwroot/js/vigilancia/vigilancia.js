@@ -105,14 +105,23 @@
             var cab = el('div', { class: 'blk-h' }, [
                 el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende + (s.atiendeFicha ? ' (' + s.atiendeFicha + ')' : '') : '') })]),
                 el('div', { class: 'vrow-e' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
-                    CAF.btn({ icono: 'adjunto', texto: 'Documentos', clase: 'btn-sm', onclick: function () { documentos(s); } }),
-                    botonGrupo(s)])
+                    CAF.btn({ icono: 'adjunto', texto: 'Documentos', clase: 'btn-sm', onclick: function () { documentos(s); } })].concat(enlacesFormato(s.solicitudId), [botonGrupo(s)]))
             ]);
             var blk = el('section', { class: 'card blk' }, [cab]);
             l.forEach(function (p) { blk.appendChild(fila(p, soloLectura)); });
             bloques.appendChild(blk);
         });
         if (soloLectura && hayLimite) bloques.appendChild(el('div', { class: 'aviso a-warn', text: 'Se muestran las primeras 500 personas. Acote con la búsqueda o con las fechas.' }));
+    }
+
+    // Formatos impresos de la solicitud (G-FSCA-009 equipos y G-FSCA-010 herramientas). Siempre se ofrecen (como en Coordinación):
+    // las marcas «Trae equipos/herramientas» pueden no reflejar lo declarado, y si no hay nada el formato lo avisa.
+    function enlacesFormato(solicitudId) {
+        function enl(clase, texto) { return el('a', { class: 'btn btn-sm', href: d.urlItemsFormato + '?clase=' + clase + '&solicitudId=' + solicitudId, target: '_blank', rel: 'noopener', text: texto }); }
+        var r = [];
+        if (d.urlItemsFormato) r.push(enl('EQUIPO', 'Formato de equipos (G-FSCA-009)'));
+        if (d.urlItemsFormato) r.push(enl('HERRAMIENTA', 'Guía de herramientas (G-FSCA-010)'));
+        return r;
     }
 
     // Documentos adjuntos de la solicitud (Entrega J): disponibles desde la primera persona aprobada.
@@ -246,6 +255,7 @@
             cuerpo.textContent = '';
             if (!r.success) { cuerpo.appendChild(el('p', { class: 'err', text: r.message || 'No se pudo cargar.' })); return; }
             cuerpo.appendChild(el('p', { class: 'field-h', text: docTexto(p) + ' · ' + (p.empresa || '') + ' · ' + p.codigo }));
+            var fm = enlacesFormato(p.solicitudId); if (fm.length) cuerpo.appendChild(el('div', { class: 'row-end' }, fm));
             if (!r.data.length) { cuerpo.appendChild(el('p', { class: 'vacio', text: 'Todavía no tiene movimientos registrados.' })); return; }
             r.data.forEach(function (m) {
                 var cab = el('div', { class: 'regbox-h' }, [
