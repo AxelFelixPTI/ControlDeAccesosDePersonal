@@ -209,7 +209,11 @@ var ITM = (function () {
             almacen.listar().then(function (todos) {
                 var l = todos.filter(function (i) { return i.clase === clase; });
                 caja.textContent = '';
-                var cab = [el('h4', { text: fm.titulo + ' (' + l.length + ')' }), el('span', { class: 'field-h', text: 'Formato ' + fm.formato })];
+                var tit = el('div', {}, [el('h4', { text: fm.titulo + ' (' + l.length + ')' })]); tit.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+                var bb = almacen.botonBloque ? almacen.botonBloque(clase, todos) : null;   // vigilancia: conformidad/cotejo de toda la lista, junto al título
+                if (bb) tit.appendChild(bb);
+                var cab = [tit];
+                cab.push(el('span', { class: 'field-h', text: 'Formato ' + fm.formato }));
                 caja.appendChild(el('div', { class: 'row-sp' }, cab));
                 ul.textContent = '';
                 if (!l.length) ul.appendChild(el('li', {}, [el('span', { class: 'vacio', text: fm.vacio })]));
@@ -298,6 +302,16 @@ var ITM = (function () {
                 return [];
             }
         };
+        function enBloque(lista) {
+            var seq = Promise.resolve(), fallo = null;
+            lista.forEach(function (i) { seq = seq.then(function () { if (fallo) return; return CAF.pedir(ingreso ? urls.conformidad : urls.cotejar, { method: 'POST', body: { personaId: o.personaId, itemId: i.id, presentado: true } }).then(function (r) { if (!r.success) fallo = SOL.errores(r); }); }); });
+            seq.then(function () { if (fallo) CAF.aviso(fallo, 'warn'); pintar(); });
+        }
+        almacen.botonBloque = function (clase, todos) {
+            var l = todos.filter(function (i) { return i.clase === clase && (ingreso ? i.estadoIngreso === 'PENDIENTE' : (i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE')); });
+            if (!l.length) return null;
+            return CAF.btn({ icono: 'aprobar', texto: (ingreso ? 'Todos conformes' : 'Presenta todos') + ' (' + l.length + ')', modo: 'texto', clase: 'btn-primary', onclick: function () { enBloque(l); } });
+        };
         function pintar() {
             listar().then(function (todos) {
                 ultimo = todos; firmado = false;   // si algo cambia, la firma se pide de nuevo
@@ -309,17 +323,9 @@ var ITM = (function () {
                 if (!todos.length) return;
                 var pend = ingreso ? todos.filter(function (i) { return i.estadoIngreso === 'PENDIENTE'; }) : todos.filter(function (i) { return i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE'; });
                 // Conformidad (ingreso) o cotejo (salida) en bloque: por lista (equipos / herramientas) y, si hay de las dos, todo de una vez.
-                function enBloque(lista) {
-                    var seq = Promise.resolve(), fallo = null;
-                    lista.forEach(function (i) { seq = seq.then(function () { if (fallo) return; return CAF.pedir(ingreso ? urls.conformidad : urls.cotejar, { method: 'POST', body: { personaId: o.personaId, itemId: i.id, presentado: true } }).then(function (r) { if (!r.success) fallo = SOL.errores(r); }); }); });
-                    seq.then(function () { if (fallo) CAF.aviso(fallo, 'warn'); pintar(); });
-                }
                 var botonesBloque = [];
-                [['EQUIPO', 'equipos'], ['HERRAMIENTA', 'herramientas y materiales']].forEach(function (c) {
-                    var l = pend.filter(function (i) { return i.clase === c[0]; });
-                    if (l.length) botonesBloque.push(CAF.btn({ icono: 'aprobar', texto: (ingreso ? 'Todos conformes: ' : 'Presenta todos: ') + c[1] + ' (' + l.length + ')', modo: 'texto', clase: 'btn-sm', onclick: function () { enBloque(l); } }));
-                });
-                if (botonesBloque.length > 1) botonesBloque.push(CAF.btn({ icono: 'aprobar', texto: ingreso ? 'Todo conforme (' + pend.length + ')' : 'Todo lo presenta (' + pend.length + ')', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () { enBloque(pend); } }));
+                if (pend.some(function (i) { return i.clase === 'EQUIPO'; }) && pend.some(function (i) { return i.clase === 'HERRAMIENTA'; })) botonesBloque.push(0);
+                if (botonesBloque.length) botonesBloque = [CAF.btn({ icono: 'aprobar', texto: ingreso ? 'Todo conforme (' + pend.length + ')' : 'Todo lo presenta (' + pend.length + ')', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () { enBloque(pend); } })];
                 if (botonesBloque.length) pie.appendChild(el('div', { class: 'row-end' }, botonesBloque));
                 // Firma de la persona
                 var pad = firmaPad(), msg = el('p', { class: 'field-e' });
