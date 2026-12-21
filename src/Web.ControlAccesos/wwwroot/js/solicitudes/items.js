@@ -192,16 +192,11 @@ var ITM = (function () {
             estado.textContent = ''; estado.hidden = !codigos.length;
             if (codigos.length) {
                 estado.appendChild(el('span', { class: 'field-h', text: codigos.length > 1 ? 'Guías electrónicas:' : 'Guía electrónica:' }));
-                codigos.forEach(function (c) {
-                    var chip = el('span', { class: 'chip c-line', text: c });
-                    if (editable) { var x = el('button', { type: 'button', class: 'btn btn-sm', text: '×', title: 'Quitar esta guía', 'aria-label': 'Quitar la guía ' + c }); x.style.cssText = 'min-height:22px;padding:0 6px;margin-left:6px';
-                        x.addEventListener('click', function () { guardar(codigos.filter(function (y) { return y !== c; }), function () { }); }); chip.appendChild(x); }
-                    estado.appendChild(chip);
-                });
+                codigos.forEach(function (c) { estado.appendChild(el('span', { class: 'chip c-line', text: c })); });
                 estado.appendChild(el('span', { class: 'field-h', text: '· lo demás va en la guía manual (la lista de arriba)' }));
             }
             acciones.textContent = '';
-            if (editable) acciones.appendChild(CAF.btn({ icono: 'agregar', texto: 'Añadir guía', modo: 'texto', clase: 'btn-sm btn-azul', onclick: dialogo }));
+            if (editable) acciones.appendChild(CAF.btn({ icono: 'agregar', texto: codigos.length ? 'Editar guías (' + codigos.length + ')' : 'Añadir guía', modo: 'texto', clase: 'btn-sm btn-azul', onclick: dialogo }));
         }
         function guardar(lista, fin) {
             var v = lista.join(', ');
@@ -210,17 +205,35 @@ var ITM = (function () {
                 codigos = lista; CAF.aviso('Guías actualizadas.'); pintar(); fin('');
             });
         }
-        // Submodal chico: un código por vez; se pueden añadir tantas guías como traiga la persona.
+        // Submodal chico: se arma la lista completa (añadir y quitar) y recién al «Guardar guía» se registra. Se puede volver a editar antes del ingreso.
         function dialogo() {
+            var lista = codigos.slice();
             var num = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ej. T001-000123' })), err = el('p', { class: 'err', hidden: true });
-            var cuerpo = el('div', { class: 'stack' }, [el('p', { class: 'field-h', text: 'Código de una guía de remisión electrónica (física o digital) que cubre parte de las herramientas o materiales. Si trae más de una, añádalas una por una. Lo no cubierto va en la guía manual.' }), SOL.campo('Código de la guía *', num), err]);
-            CAF.modal('Añadir guía electrónica', cuerpo, [
+            var tabla = el('div', { class: 'stack' });
+            function pintarLista() {
+                tabla.textContent = '';
+                if (!lista.length) { tabla.appendChild(el('p', { class: 'vacio', text: 'Aún no hay guías en la lista.' })); return; }
+                var ul = el('ul', { class: 'plist' });
+                lista.forEach(function (c, i) {
+                    ul.appendChild(el('li', {}, [el('span', { text: (i + 1) + '. ' + c }), CAF.btn({ texto: 'Quitar', modo: 'texto', clase: 'btn-sm btn-danger-o', onclick: function () { lista.splice(i, 1); pintarLista(); } })]));
+                });
+                tabla.appendChild(ul);
+            }
+            function agregar() {
+                var v = num.value.trim().replace(/[\s,]+/g, '-'); err.hidden = true;
+                if (!v) return;
+                if (lista.indexOf(v) >= 0) { err.textContent = 'Esa guía ya estaba en la lista.'; err.hidden = false; num.value = ''; return; }
+                lista.push(v); num.value = ''; pintarLista(); num.focus();
+            }
+            num.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); agregar(); } });
+            var fila = el('div', { class: 'row-i' }, [num, CAF.btn({ icono: 'agregar', texto: 'Agregar', modo: 'texto', clase: 'btn-sm btn-info', onclick: agregar })]);
+            var cuerpo = el('div', { class: 'stack' }, [el('p', { class: 'field-h', text: 'Códigos de las guías de remisión electrónicas (físicas o digitales) que cubren parte de las herramientas o materiales. Lo no cubierto va en la guía manual.' }), SOL.campo('Código de la guía', fila), err, tabla]);
+            pintarLista();
+            CAF.modal('Guías electrónicas', cuerpo, [
                 { texto: 'Cancelar', onclick: function (c) { c(); } },
                 { texto: 'Guardar guía', tipo: 'primary', onclick: function (c) {
-                    var v = num.value.trim().replace(/[\s,]+/g, '-');
-                    if (!v) { err.textContent = 'Escriba el código de la guía.'; err.hidden = false; return; }
-                    if (codigos.indexOf(v) >= 0) { err.textContent = 'Esa guía ya está registrada.'; err.hidden = false; return; }
-                    guardar(codigos.concat([v]), function (m) { if (m) { err.textContent = m; err.hidden = false; } else c(); });
+                    if (num.value.trim()) agregar();
+                    guardar(lista, function (m) { if (m) { err.textContent = m; err.hidden = false; } else c(); });
                 } }], 'chico');
         }
         almacen.guia.obtener().then(function (g) {
