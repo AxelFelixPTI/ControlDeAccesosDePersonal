@@ -378,3 +378,4 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .menu-exp-op:hover,.menu-exp-op:focus{background:var(--teal,#0f766e);color:#fff;outline:none}
 @media (min-width:700px){.menu-exp-lista{left:auto;right:0}}
 @media print{.menu-exp{display:none}}
+.vrow-der{flex:1 1 auto;justify-content:flex-end}

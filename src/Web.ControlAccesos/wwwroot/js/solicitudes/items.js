@@ -220,7 +220,7 @@ var ITM = (function () {
                 if (!l.length) ul.appendChild(el('li', {}, [el('span', { class: 'vacio', text: fm.vacio })]));
                 l.forEach(function (it) { ul.appendChild(fila(it, clase, almacen, recargar)); });
                 caja.appendChild(ul);
-                if (clase === 'HERRAMIENTA' && l.length && almacen.guia) caja.appendChild(bloqueGuia(almacen));
+                if (clase === 'HERRAMIENTA' && almacen.guia) caja.appendChild(bloqueGuia(almacen));
                 if (almacen.editable) caja.appendChild(el('div', { class: 'row-end' }, [CAF.btn({ icono: 'agregar', texto: 'Agregar ' + (clase === 'EQUIPO' ? 'equipo' : 'herramienta o material'), modo: 'texto', clase: 'btn-sm', onclick: function () { agregarModal(clase, almacen, recargar); } })]));
                 if (alCambiar) alCambiar(todos);
             });

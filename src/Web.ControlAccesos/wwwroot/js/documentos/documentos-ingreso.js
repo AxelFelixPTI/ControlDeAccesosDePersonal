@@ -155,6 +155,7 @@
         [['Ingresaron', r.ingresaron], ['Con equipos o herramientas', r.conEquipos], ['Documentos', r.documentos]].forEach(function (x) {
             resumen.appendChild(el('div', { class: 'di-stat' }, [el('b', { text: String(x[1]) }), el('span', { text: x[0] })]));
         });
+        if (r.guiasPendientes > 0) resumen.appendChild(el('div', { class: 'di-stat warn' }, [el('b', { text: String(r.guiasPendientes) }), el('span', { text: 'guías de remisión sin archivo (aviso: no impide ingresos ni salidas)' })]));
         if (r.obligatorio && r.sinDocumento > 0) resumen.appendChild(el('div', { class: 'di-stat warn' }, [el('b', { text: String(r.sinDocumento) }), el('span', { text: 'con equipos sin documento' })]));
         ayuda.textContent = 'PDF, JPG o PNG; máximo ' + r.maxMb + ' MB por archivo. Todos los archivos se asocian a las mismas personas.';
         if (!listoSubir && r.puedeSubir) { iniciarSubir(); listoSubir = true; }
@@ -228,7 +229,7 @@
         return CAF.pedir(d.urlDatos + '?fecha=' + encodeURIComponent(fecha.value)).then(function (r) {
             if (!r.success) { lista.textContent = ''; lista.appendChild(el('p', { class: 'vacio', text: r.message || 'No se pudo cargar.' })); return; }
             var s = r.resumen;
-            info = { ingresaron: s.ingresaron, conEquipos: s.con_Equipos, sinDocumento: s.sin_Documento, documentos: s.documentos, obligatorio: s.obligatorio, maxMb: s.max_MB, puedeSubir: s.puede_Subir };
+            info = { ingresaron: s.ingresaron, conEquipos: s.con_Equipos, sinDocumento: s.sin_Documento, guiasPendientes: s.guias_Pendientes || 0, documentos: s.documentos, obligatorio: s.obligatorio, maxMb: s.max_MB, puedeSubir: s.puede_Subir };
             docs = r.documentos || [];
             pintar();
         });

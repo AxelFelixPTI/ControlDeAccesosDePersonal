@@ -44,6 +44,7 @@ public sealed class Dto_Documento_Ingreso_Resumen
     public int Ingresaron { get; set; }
     public int Con_Equipos { get; set; }
     public int Sin_Documento { get; set; }
+    public int Guias_Pendientes { get; set; }
     public int Documentos { get; set; }
     public bool Obligatorio { get; set; }
     public int Max_MB { get; set; }

@@ -253,11 +253,13 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS "ERP_CAF_DOC_INGRESO_RESUMEN"(BIGINT, BIGINT, DATE);
 CREATE OR REPLACE FUNCTION "ERP_CAF_DOC_INGRESO_RESUMEN"("HV_UsuarioID" BIGINT, "HV_ID_Catalogo_Sede" BIGINT, "HV_Fecha" DATE)
-RETURNS TABLE ("Ingresaron" INT, "Con_Equipos" INT, "Sin_Documento" INT, "Documentos" INT, "Obligatorio" CHAR, "Max_MB" INT, "Puede_Subir" CHAR)
+RETURNS TABLE ("Ingresaron" INT, "Con_Equipos" INT, "Sin_Documento" INT, "Documentos" INT, "Obligatorio" CHAR, "Max_MB" INT, "Puede_Subir" CHAR, "Guias_Pendientes" INT)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 #variable_conflict use_column
 BEGIN
+    -- V1.1 2026-12-21: Guias_Pendientes = personas con guía de remisión declarada y sin archivo (aviso, nunca bloquea)
     -- V1.0 2026-11-22 (D-265): Sin_Documento = personas que traen equipos o herramientas y no tienen ningún documento ese día
     IF "ERP_CAF_FN_DOC_INGRESO_PUEDE_VER"("HV_UsuarioID", "HV_ID_Catalogo_Sede") <> 'Y' THEN RETURN; END IF;
     RETURN QUERY
@@ -269,7 +271,10 @@ BEGIN
            CAST((SELECT COUNT(*) FROM "CAF_Documento_Ingreso" D WHERE D."ID_Catalogo_Sede" = "HV_ID_Catalogo_Sede" AND D."Fecha_Registro" = "HV_Fecha" AND D."Eliminado" = 'N') AS INT),
            CAST(CASE WHEN COALESCE("ERP_CAF_PARAMETRO_VALOR"('DOCUMENTO_INGRESO_OBLIGATORIO'), 'N') = 'Y' THEN 'Y' ELSE 'N' END AS CHAR),
            CAST(COALESCE(NULLIF("ERP_CAF_PARAMETRO_VALOR"('DOCUMENTO_INGRESO_MAX_MB'), '')::INT, 10) AS INT),
-           CAST("ERP_CAF_FN_DOC_INGRESO_PUEDE_SUBIR"("HV_UsuarioID", "HV_ID_Catalogo_Sede") AS CHAR)
+           CAST("ERP_CAF_FN_DOC_INGRESO_PUEDE_SUBIR"("HV_UsuarioID", "HV_ID_Catalogo_Sede") AS CHAR),
+           CAST(COUNT(*) FILTER (WHERE P."Guia_Tipo" = 'REMISION'
+                 AND NOT EXISTS (SELECT 1 FROM "CAF_Documento_Ingreso_Persona" L JOIN "CAF_Documento_Ingreso" D ON D."ID_Documento_Ingreso" = L."ID_Documento_Ingreso" AND D."Eliminado" = 'N'
+                                  WHERE L."ID_Solicitud_Persona" = P."ID_Solicitud_Persona" AND L."Eliminado" = 'N')) AS INT)
       FROM "CAF_Solicitud_Persona" P
       JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud" AND S."Eliminado" = 'N'
      WHERE P."Eliminado" = 'N' AND S."ID_Catalogo_Sede" = "HV_ID_Catalogo_Sede"

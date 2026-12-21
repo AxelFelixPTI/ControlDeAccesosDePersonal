@@ -105,7 +105,7 @@
             var exige = [s.exigeSctr ? 'SCTR' : null, s.exigeEpp ? 'EPP' : null].filter(Boolean).join(' y ');
             var cab = el('div', { class: 'blk-h' }, [
                 el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende + (s.atiendeFicha ? ' (' + s.atiendeFicha + ')' : '') : '') })]),
-                el('div', { class: 'vrow-e' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
+                el('div', { class: 'vrow-e vrow-der' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
                     botonesDer(s)])
             ]);
             var blk = el('section', { class: 'card blk' }, [cab]);
@@ -195,7 +195,7 @@
     function accionesGrupo(s, l) {
         var a = [];
         {
-            a.push({ id: 'INGRESO', titulo: 'Validar ingreso', ayuda: 'Un solo checklist; marque en el modal a quien trae equipos o herramientas.', ok: puede,
+            a.push({ id: 'INGRESO', titulo: 'Validar ingreso', ayuda: 'Un solo checklist; los equipos, herramientas y guías de cada persona se registran en el mismo modal.', ok: puede,
                 elegibles: l.filter(function (x) { return x.estado === 'ESPERADA'; }), abre: function (ps) { checklistGrupo('INGRESO', s, ps, false); } });
             a.push({ id: 'SALIDA', titulo: 'Registrar salida', ayuda: 'Checklist de salida para todos los elegidos.', ok: puede, elegibles: l.filter(function (x) { return x.estado === 'DENTRO'; }),
                 abre: function (ps) { checklistGrupo('SALIDA', s, ps, false); } });
@@ -397,10 +397,10 @@
             cuerpo.appendChild(el('p', { class: 'field-h', text: (s.empresa || '') + ' · ' + s.codigo }));
             ctx.itemsDe = {}; ctx.zonasItems = {};
             var quienesHost = el('div');
-            function pintarQuienes() { quienesHost.textContent = ''; quienesHost.appendChild(ingreso ? quienesTrae(ctx, personas, marcas, function () { if (ctx.recargar) ctx.recargar(); }) : nombres(personas)); }
+            function pintarQuienes() { quienesHost.textContent = ''; quienesHost.appendChild(nombres(personas)); }
             pintarQuienes(); cuerpo.appendChild(quienesHost);
             cuerpo.appendChild(el('div', { class: 'aviso a-info', text: 'Un solo checklist para todos los marcados.' + (u.mixto ? ' Los ítems que dicen «Solo conductores» se exigen únicamente a ellos.' : '') +
-                (ingreso ? ' Si alguien no cumple, ciérrelo y verifíquelo aparte para que la desviación sea solo suya. Si alguien trae equipos o herramientas, márquelo arriba: su respaldo se registra aquí mismo.' : '') }));
+                (ingreso ? ' Si alguien no cumple, ciérrelo y verifíquelo aparte para que la desviación sea solo suya. Los equipos y herramientas de cada persona (y la guía de remisión, si trae una física) se registran en su apartado, más abajo.' : '') }));
             // F5e: equipos y herramientas de cada persona (conformidad al ingreso, cotejo y firma a la salida). Quien quede pendiente se deja aparte al registrar.
             cuerpo.appendChild(el('h4', { text: 'Equipos y herramientas de cada persona' }));
             cuerpo.appendChild(el('p', { class: 'field-h', text: ingreso ? 'Dé la conformidad y, si la firma está habilitada, tome la firma de cada persona que trae equipos o herramientas. Quien quede pendiente no se registra ahora: se atiende aparte.' : 'Marque a la salida si cada persona presenta sus equipos y herramientas y, si la firma está habilitada, tome su firma. Quien quede pendiente no se registra ahora: se atiende aparte (allí puede forzar la salida).' }));
@@ -408,7 +408,7 @@
                 var sum = el('summary', { text: x.nombre + ' · cargando…' }), det = el('details', { class: 'sub-card' }, [sum]), abierto = false;
                 var z = ITM.vigilancia({ personaId: x.id, solicitudId: s.solicitudId, etapa: etapa, urls: urlsItems(), alListar: function (todos) {
                     var eq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length, he = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;
-                    var antes = JSON.stringify(ctx.itemsDe[x.id] || {}); ctx.itemsDe[x.id] = { eq: eq, he: he };
+                    var antes = JSON.stringify(ctx.itemsDe[x.id] || {}); ctx.itemsDe[x.id] = { eq: eq, he: he };   // las marcas salen de lo declarado
                     sum.textContent = x.nombre + ' · ' + (todos.length ? todos.length + ' ítem(s)' : 'sin ítems declarados');
                     if (todos.length && !abierto) { abierto = true; det.open = true; }
                     if (ingreso) {

@@ -146,7 +146,7 @@ public sealed class Repo_Documento_Ingreso : RepoHelpers, IRepo_Documento_Ingres
                 p => { AddLongReq(p, "HV_UsuarioID", usuarioId); AddLongReq(p, "HV_ID_Catalogo_Sede", sedeId); AddDate(p, "HV_Fecha", fecha); },
                 rd => new Dto_Documento_Ingreso_Resumen
                 {
-                    Ingresaron = RdInt(rd, "Ingresaron"), Con_Equipos = RdInt(rd, "Con_Equipos"), Sin_Documento = RdInt(rd, "Sin_Documento"),
+                    Ingresaron = RdInt(rd, "Ingresaron"), Con_Equipos = RdInt(rd, "Con_Equipos"), Sin_Documento = RdInt(rd, "Sin_Documento"), Guias_Pendientes = RdInt(rd, "Guias_Pendientes"),
                     Documentos = RdInt(rd, "Documentos"), Obligatorio = RdBool(rd, "Obligatorio"), Max_MB = RdInt(rd, "Max_MB"), Puede_Subir = RdBool(rd, "Puede_Subir"),
                 }, ct);
             return Result<Dto_Documento_Ingreso_Resumen?>.Ok(d);
