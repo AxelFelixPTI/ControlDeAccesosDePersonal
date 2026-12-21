@@ -15,8 +15,9 @@ var ITM = (function () {
 
     function fila(it, clase, almacen, recargar) {
         var datos = [it.marcaModelo, it.serie ? 'Serie ' + it.serie : '', clase === 'HERRAMIENTA' ? 'Cantidad ' + it.cantidad : '', textoPropietario(it.propietario), it.observacion].filter(Boolean).join(' · ');
-        var estado = it.estadoIngreso === 'CONFORME' ? el('span', { class: 'chip c-ok', text: 'Conforme' }) : null;
-        var acc = [];
+        var estado = it.estadoIngreso === 'CONFORME' ? el('span', { class: 'chip c-ok', text: it.estadoSalida === 'PRESENTADO' ? 'Presentado' : it.estadoSalida === 'NO_PRESENTADO' ? 'No lo presentó' : 'Conforme' }) : null;
+        if (estado && it.estadoSalida === 'NO_PRESENTADO') estado.className = 'chip c-err';
+        var acc = almacen.extra ? almacen.extra(it, recargar) : [];
         if (almacen.editable && it.puedeEditar !== false) acc.push(CAF.btn({ icono: 'rechazar', texto: 'Quitar', clase: 'btn-sm btn-danger-o', onclick: function () {
             almacen.quitar(it).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } recargar(); });
         } }));
@@ -107,5 +108,76 @@ var ITM = (function () {
         CAF.modal(titulo, cuerpo, [{ texto: 'Cerrar', tipo: 'primary', onclick: function (c) { c(); if (alCerrar) alCerrar(); } }], 'ancho');
     }
 
-    return { abrir: abrir, seccion: seccion };
+    // ── Firma con el dedo o el mouse ────────────────────────────────────────────
+    // Devuelve {nodo, hayTrazo(), imagen(), borrar()}; la imagen es un PNG en base64 («data:image/png;base64,…»).
+    function firmaPad() {
+        var cv = el('canvas', { class: 'firma-cv', width: '600', height: '200' });
+        cv.style.cssText = 'width:100%;height:150px;border:1px dashed var(--line,#9aa);border-radius:8px;background:#fff;touch-action:none;display:block';
+        var g = cv.getContext('2d'), dibuja = false, trazo = false;
+        g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111';
+        function pos(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+        cv.addEventListener('pointerdown', function (e) { dibuja = true; var q = pos(e); g.beginPath(); g.moveTo(q[0], q[1]); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } e.preventDefault(); });
+        cv.addEventListener('pointermove', function (e) { if (!dibuja) return; var q = pos(e); g.lineTo(q[0], q[1]); g.stroke(); trazo = true; e.preventDefault(); });
+        function fin() { dibuja = false; }
+        cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+        return {
+            nodo: cv,
+            hayTrazo: function () { return trazo; },
+            imagen: function () { return cv.toDataURL('image/png'); },
+            borrar: function () { g.clearRect(0, 0, cv.width, cv.height); trazo = false; }
+        };
+    }
+
+    // ── Vigilancia: ítems de una persona con conformidad (ingreso), cotejo (salida) y firma ──
+    // o: {personaId, solicitudId, etapa: 'INGRESO'|'SALIDA', urls: {listar, declarar, quitar, conformidad, cotejar, firmar, buscar}, alListar(items)}
+    function vigilancia(o) {
+        var ingreso = o.etapa === 'INGRESO', urls = o.urls, raiz = el('div', { class: 'stack' }), zona = el('div', { class: 'stack' }), pie = el('div', { class: 'stack' });
+        var firmado = false;
+        function listar() { return CAF.pedir(urls.listar + '?solicitudId=' + o.solicitudId + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); }
+        var almacen = {
+            editable: ingreso,
+            listar: function () { return listar().then(function (l) { return l; }); },
+            agregar: function (it) { it.personaId = o.personaId; return CAF.pedir(urls.declarar, { method: 'POST', body: it }).then(function (r) { if (r.success) pintar(); return r; }); },
+            quitar: function (it) { return CAF.pedir(urls.quitar, { method: 'POST', body: { itemId: it.id } }); },
+            buscar: function (texto, clase) { return CAF.pedir(urls.buscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); },
+            extra: function (it, recargar) {
+                function mover(url, body) { return CAF.pedir(url, { method: 'POST', body: body }).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } pintar(); }); }
+                if (ingreso && it.estadoIngreso === 'PENDIENTE') return [CAF.btn({ icono: 'aprobar', texto: 'Conforme', clase: 'btn-sm btn-primary', onclick: function () { mover(urls.conformidad, { personaId: o.personaId, itemId: it.id }); } })];
+                if (!ingreso && it.estadoIngreso === 'CONFORME' && it.estadoSalida === 'PENDIENTE') return [
+                    CAF.btn({ icono: 'aprobar', texto: 'Lo presenta', clase: 'btn-sm btn-primary', onclick: function () { mover(urls.cotejar, { personaId: o.personaId, itemId: it.id, presentado: true }); } }),
+                    CAF.btn({ icono: 'rechazar', texto: 'No lo presenta', clase: 'btn-sm btn-danger-o', onclick: function () { mover(urls.cotejar, { personaId: o.personaId, itemId: it.id, presentado: false }); } })];
+                return [];
+            }
+        };
+        function pintar() {
+            listar().then(function (todos) {
+                zona.textContent = ''; pie.textContent = '';
+                var activos = todos.filter(function (i) { return ingreso ? true : i.estadoIngreso === 'CONFORME'; });
+                if (o.alListar) o.alListar(todos);
+                zona.appendChild(seccion('EQUIPO', almacen)); zona.appendChild(seccion('HERRAMIENTA', almacen));
+                if (!todos.length) return;
+                var pend = ingreso ? todos.filter(function (i) { return i.estadoIngreso === 'PENDIENTE'; }) : todos.filter(function (i) { return i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE'; });
+                if (pend.length) pie.appendChild(el('div', { class: 'row-end' }, [CAF.btn({ icono: 'aprobar', texto: ingreso ? 'Todo conforme (' + pend.length + ')' : 'Todo lo presenta (' + pend.length + ')', modo: 'texto', clase: 'btn-sm',
+                    onclick: function () { CAF.pedir(ingreso ? urls.conformidad : urls.cotejar, { method: 'POST', body: { personaId: o.personaId, itemId: 0, presentado: true } }).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } pintar(); }); } })]));
+                // Firma de la persona
+                var pad = firmaPad(), msg = el('p', { class: 'field-e' });
+                var guardar = CAF.btn({ icono: 'aprobar', texto: 'Guardar firma', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () {
+                    msg.textContent = '';
+                    if (!pad.hayTrazo()) { msg.textContent = 'La persona debe firmar en el recuadro.'; return; }
+                    CAF.pedir(urls.firmar, { method: 'POST', body: { personaId: o.personaId, momento: o.etapa, firma: pad.imagen() } }).then(function (r) {
+                        if (!r.success) { msg.textContent = SOL.errores(r); return; }
+                        firmado = true; msg.textContent = ''; CAF.aviso('Firma guardada.');
+                    });
+                } });
+                pie.appendChild(el('div', { class: 'sub-card stack' }, [el('h4', { text: 'Firma de la persona (' + (ingreso ? 'ingreso' : 'salida') + ')' }),
+                    el('p', { class: 'field-h', text: 'Firme después de la conformidad' + (ingreso ? '' : ' y del cotejo') + '. Si cambia algo, la firma se pide de nuevo.' }), pad.nodo, msg,
+                    el('div', { class: 'row-end' }, [CAF.btn({ icono: 'rechazar', texto: 'Borrar', modo: 'texto', clase: 'btn-sm', onclick: function () { pad.borrar(); } }), guardar])]));
+            });
+        }
+        raiz.appendChild(zona); raiz.appendChild(pie);
+        pintar();
+        return { nodo: raiz, repintar: pintar };
+    }
+
+    return { abrir: abrir, seccion: seccion, vigilancia: vigilancia, firmaPad: firmaPad };
 })();

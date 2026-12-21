@@ -64,3 +64,7 @@ Script 11, `SP_CAF_ITEM_EQUIPO_ALL.sql` y la suite `PRUEBAS_FASE1_EQUIPOS_HERRAM
 ## F5e parte 2 hecha (2026-12-21)
 
 Capas .NET + `items.js` + integración en el detalle y en el paso 2 del asistente. Ver ESTADO_PROYECTO.md. Siguiente: Vigilancia (celular), cámara, firma, Coordinador, ayuda.
+
+## F5e parte 3 hecha (2026-12-21)
+
+Vigilancia individual con ítems, conformidad, cotejo y firma (items.js). Pendiente: grupo, cámara, Coordinador, ayuda.

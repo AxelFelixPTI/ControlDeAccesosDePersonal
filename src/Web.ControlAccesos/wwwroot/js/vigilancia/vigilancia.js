@@ -482,6 +482,24 @@
         function sincTardio() { bloqueTardio.hidden = !tardio.checked; }
         tardio.addEventListener('change', sincTardio); sincTardio();
 
+        // F5e: lo que la persona declaró (equipos G-FSCA-009 y herramientas G-FSCA-010): conformidad al ingreso, cotejo a la salida y firma.
+        ctx.itemsEq = 0; ctx.itemsHe = 0;
+        var zonaItems = ITM.vigilancia({
+            personaId: p.id, solicitudId: p.solicitudId, etapa: etapa,
+            urls: { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar },
+            alListar: function (todos) {
+                ctx.itemsEq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length;
+                ctx.itemsHe = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;
+                if (ingreso && typeof tEq !== 'undefined') {
+                    if (ctx.itemsEq && !tEq.checked) { tEq.checked = true; tEq.dispatchEvent(new Event('change')); }
+                    if (ctx.itemsHe && !tHe.checked) { tHe.checked = true; tHe.dispatchEvent(new Event('change')); }
+                }
+                if (typeof pintarResp === 'function') pintarResp();
+            }
+        });
+        cuerpo.appendChild(el('h4', { text: 'Equipos y herramientas' }));
+        cuerpo.appendChild(zonaItems.nodo);
+
         // Equipos y herramientas (solo ingreso)
         var zonaResp = el('div', { class: 'stack' });
         if (ingreso) {
@@ -498,8 +516,9 @@
 
         function pintarResp() {
             zonaResp.textContent = '';
-            if (ctx.equipos) zonaResp.appendChild(cajaRespaldo(ctx, 'EQUIPOS'));
-            if (ctx.herramientas) zonaResp.appendChild(cajaRespaldo(ctx, 'HERRAMIENTAS_MATERIALES'));
+            // F5e: si la persona declaró sus ítems, la lista reemplaza al respaldo en papel
+            if (ctx.equipos && !ctx.itemsEq) zonaResp.appendChild(cajaRespaldo(ctx, 'EQUIPOS'));
+            if (ctx.herramientas && !ctx.itemsHe) zonaResp.appendChild(cajaRespaldo(ctx, 'HERRAMIENTAS_MATERIALES'));
         }
         pintarResp();
 

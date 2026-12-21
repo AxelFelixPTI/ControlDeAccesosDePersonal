@@ -13,3 +13,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 5. Nada se publica ni se despliega sin confirmación explícita (`git push`, Render, Neon, Resend).
 
 **F5e parte 2 hecha (2026-12-21):** quedan las pantallas de Vigilancia (conformidad al ingreso, cotejo y firma a la salida), lectura de código de barras con la cámara, firma con el dedo, vista del Coordinador y la ayuda.
+
+**F5e parte 3 hecha (2026-12-21):** Vigilancia con conformidad, cotejo y firma. Quedan: cámara para códigos de barras, vista del Coordinador, ayuda y manejo de ítems en la verificación en grupo.
