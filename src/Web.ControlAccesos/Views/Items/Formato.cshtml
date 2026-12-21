@@ -5,8 +5,9 @@
     var es = new CultureInfo("es-PE");
     var eq = Model.Clase == "EQUIPO";
     var cod = eq ? "G-FSCA-009" : "G-FSCA-010";
-    var titulo = eq ? "CONTROL DE INGRESO Y SALIDA DE EQUIPOS" : "GUÍA MANUAL DE INGRESO Y SALIDA DE HERRAMIENTAS Y MATERIALES";
-    var version = eq ? "V1 · 01/07/26" : "V2 · 07/08/26";
+    var titulo = eq ? "CONTROL DE INGRESO Y SALIDA DE EQUIPOS" : "GUÍA MANUAL DE INGRESO Y SALIDA";
+    var fechaDoc = eq ? "01/07/26" : "07/08/26";
+    var version = eq ? "01" : "02";
     string F(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy", es) : "";
     string H(DateTime? d) => d.HasValue ? d.Value.ToString("HH:mm", es) : "";
     var grupos = Model.Filas.GroupBy(x => new { x.ID_Solicitud, x.Persona }).ToList();
@@ -19,13 +20,13 @@
 <title>@cod · @(Model.PorSolicitud ? "por solicitud" : "del día " + fechaTxt)</title>
 <link rel="stylesheet" href="~/css/formato.css" asp-append-version="true" />
 @if (eq) { <link rel="stylesheet" href="~/css/formato-horizontal.css" asp-append-version="true" /> } else { <link rel="stylesheet" href="~/css/formato-vertical.css" asp-append-version="true" /> }
-
 </head>
-<body class="@(eq ? "horizontal" : "vertical")">
+<body>
 <div class="barra">
     <button type="button" id="f-imprimir">Imprimir o guardar como PDF</button>
     <span>@(Model.PorSolicitud ? "Formato de la solicitud" : "Consolidado del día " + fechaTxt) · @Model.Filas.Count fila(s). Solo se imprime lo registrado: no hay filas en blanco.</span>
 </div>
+
 
 @if (!Model.Filas.Any())
 {
@@ -34,10 +35,17 @@
 else if (eq)
 {
     <div class="pagina">
-    <table class="cab"><tr><td class="logo">GRUPO<br />TRIANON</td><td class="tit">@titulo</td><td class="cod">Código: @cod<br />Versión: @version<br />@(Model.PorSolicitud ? "Solicitud: " + Model.Filas.First().Codigo_Solicitud : "Fecha: " + fechaTxt)</td></tr></table>
-    <table class="sep">
+    <table class="cab">
+        <tr>
+            <td class="logo"><img src="~/img/logo-grupo-trianon.webp" alt="Grupo Trianon" /></td>
+            <td class="tit">@titulo</td>
+            <td class="cod">Código: @cod<br />Fecha: @fechaDoc<br />Versión: @version</td>
+        </tr>
+    </table>
+    <table class="datos">
+        <colgroup><col class="c1" /><col class="c2" /><col class="c2" /><col class="c3" /><col class="c3" /><col class="c4" /><col class="c5" /><col class="c6" /><col class="c4" /><col class="c2" /><col class="c2" /><col class="c4" /></colgroup>
         <thead>
-            <tr><th rowspan="2">N°</th><th colspan="2">Ingreso</th><th rowspan="2">Nombre del equipo</th><th rowspan="2">Marca / modelo</th><th rowspan="2">N° serie</th><th rowspan="2">Nombre del responsable</th><th rowspan="2">Empresa</th><th rowspan="2">Firma ingreso</th><th colspan="2">Salida</th><th rowspan="2">Firma salida</th></tr>
+            <tr><th rowspan="2">N°</th><th colspan="2">Ingreso</th><th rowspan="2">Nombre del equipo</th><th rowspan="2">Marca / modelo</th><th rowspan="2">N° serie</th><th rowspan="2">Nombre de responsable</th><th rowspan="2">Empresa</th><th rowspan="2">Firma ingreso</th><th colspan="2">Salida</th><th rowspan="2">Firma salida</th></tr>
             <tr><th>Fecha</th><th>Hora</th><th>Fecha</th><th>Hora</th></tr>
         </thead>
         <tbody>
@@ -45,17 +53,18 @@ else if (eq)
         @foreach (var r in Model.Filas)
         {
             n++;
+            var noSalio = r.Estado_Salida == "NO_PRESENTADO";
             <tr>
                 <td class="c">@n</td><td class="c">@F(r.Fecha_Ingreso)</td><td class="c">@H(r.Fecha_Ingreso)</td>
                 <td>@r.Nombre</td><td>@r.Marca_Modelo</td><td>@r.Serie</td><td>@r.Persona</td><td>@r.Empresa</td>
                 <td class="firma">@if (!string.IsNullOrEmpty(r.Firma_Ingreso)) { <img src="@r.Firma_Ingreso" alt="" /> }</td>
-                <td class="c">@(r.Estado_Salida == "NO_PRESENTADO" ? "" : F(r.Fecha_Salida))</td><td class="c">@(r.Estado_Salida == "NO_PRESENTADO" ? "" : H(r.Fecha_Salida))</td>
-                <td class="firma">@if (r.Estado_Salida == "NO_PRESENTADO") { <span>No salió con el equipo</span> } else if (!string.IsNullOrEmpty(r.Firma_Salida)) { <img src="@r.Firma_Salida" alt="" /> }</td>
+                <td class="c">@(noSalio ? "" : F(r.Fecha_Salida))</td><td class="c">@(noSalio ? "" : H(r.Fecha_Salida))</td>
+                <td class="firma">@if (noSalio) { <span class="nota">No salió con el equipo</span> } else if (!string.IsNullOrEmpty(r.Firma_Salida)) { <img src="@r.Firma_Salida" alt="" /> }</td>
             </tr>
         }
         </tbody>
     </table>
-    <p class="pie">Generado por el sistema de Control de Accesos el @DateTime.Now.ToString("dd/MM/yyyy HH:mm", es).</p>
+    <p class="pie">@(Model.PorSolicitud ? "Solicitud " + Model.Filas.First().Codigo_Solicitud : "Consolidado del día " + fechaTxt) · Generado por el sistema de Control de Accesos el @DateTime.Now.ToString("dd/MM/yyyy HH:mm", es).</p>
     </div>
 }
 else
@@ -63,27 +72,40 @@ else
     foreach (var g in grupos)
     {
         var p = g.First();
+        var fIng = g.Min(x => x.Fecha_Ingreso);
+        var hayIngreso = g.Any(x => x.Fecha_Ingreso.HasValue);
+        var haySalida = g.Any(x => x.Fecha_Salida.HasValue);
         <div class="pagina">
-        <table class="cab"><tr><td class="logo">GRUPO<br />TRIANON</td><td class="tit">@titulo</td><td class="cod">Código: @cod<br />Versión: @version<br />Solicitud: @p.Codigo_Solicitud</td></tr></table>
-        <div class="meta">
-            <span><b>Fecha:</b> @(F(g.Min(x => x.Fecha_Ingreso)) == "" ? DateTime.Today.ToString("dd/MM/yyyy", es) : F(g.Min(x => x.Fecha_Ingreso)))</span>
-            <span><b>Empresa:</b> @p.Empresa</span>
-            <span><b>Movimiento:</b> Ingreso @(g.Any(x => x.Fecha_Salida.HasValue) ? "y salida" : "")</span>
-            <span><b>Motivo:</b> @p.Motivo</span>
-            @if (!string.IsNullOrEmpty(p.Guia_Tipo)) { <span><b>@(p.Guia_Tipo == "MANUAL" ? "Guía manual" : "Guía de remisión"):</b> @(string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero)</span> }
-        </div>
-        <table>
-            <thead><tr><th>N°</th><th>Descripción</th><th>Cantidad</th><th>N° serie</th><th>Observación</th></tr></thead>
+        <table class="cab">
+            <tr>
+                <td class="logo"><img src="~/img/logo-grupo-trianon.webp" alt="Grupo Trianon" /></td>
+                <td class="tit">@titulo</td>
+                <td class="cod">Código: @cod<br />Fecha: @fechaDoc<br />Versión: @version</td>
+            </tr>
+        </table>
+        <table class="ficha">
+            <tr><th>Fecha:</th><td>@(fIng.HasValue ? F(fIng) : DateTime.Today.ToString("dd/MM/yyyy", es))</td></tr>
+            <tr><th>Empresa:</th><td>@p.Empresa</td></tr>
+            <tr><th>Tipo de movimiento:</th><td>INGRESO [ @(hayIngreso || !haySalida ? "X" : " ") ] &nbsp;&nbsp;&nbsp; SALIDA [ @(haySalida ? "X" : " ") ]</td></tr>
+            <tr><th>Motivo:</th><td>@p.Motivo</td></tr>
+            @if (!string.IsNullOrEmpty(p.Guia_Tipo)) { <tr><th>@(p.Guia_Tipo == "MANUAL" ? "Guía manual:" : "Guía de remisión:")</th><td>@(string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero)</td></tr> }
+        </table>
+        <table class="datos sep">
+            <colgroup><col class="d1" /><col class="d2" /><col class="d3" /><col class="d4" /><col class="d5" /></colgroup>
+            <thead><tr><th>N°</th><th>Descripción</th><th>Cant</th><th>N° serie</th><th>Observación</th></tr></thead>
             <tbody>
             @{ var m = 0; }
-            @foreach (var r in g) { m++; <tr><td class="c">@m</td><td>@r.Nombre @(string.IsNullOrEmpty(r.Marca_Modelo) ? "" : "· " + r.Marca_Modelo)</td><td class="c">@r.Cantidad</td><td>@r.Serie</td><td>@r.Observacion</td></tr> }
+            @foreach (var r in g) { m++; <tr><td class="c">@m</td><td>@r.Nombre@(string.IsNullOrEmpty(r.Marca_Modelo) ? "" : " · " + r.Marca_Modelo)</td><td class="c">@r.Cantidad</td><td>@r.Serie</td><td>@r.Observacion</td></tr> }
             </tbody>
         </table>
-        <table class="sep8">
-            <thead><tr><th>Solicitante (nombres)</th><th>DNI / CE</th><th>Cargo</th><th>Firma</th></tr></thead>
-            <tbody><tr><td>@p.Persona</td><td class="c">@p.Documento</td><td></td><td class="firma">@if (!string.IsNullOrEmpty(p.Firma_Ingreso)) { <img src="@p.Firma_Ingreso" alt="" /> }</td></tr></tbody>
+        <table class="solic sep">
+            <tr><th colspan="2" class="banda">Solicitante</th></tr>
+            <tr><td class="dat"><b>Nombres y Apellidos:</b> @p.Persona</td><td class="firmab" rowspan="3"><span class="etq">Firma</span>@if (!string.IsNullOrEmpty(p.Firma_Ingreso)) { <img src="@p.Firma_Ingreso" alt="" /> }</td></tr>
+            <tr><td class="dat"><b>DNI / CE:</b> @p.Documento</td></tr>
+            <tr><td class="dat"><b>Cargo:</b></td></tr>
         </table>
-        <p class="meta"><b>Comentarios:</b> ______________________________________________________________</p>
+        <p class="coment"><b>Comentarios:</b></p>
+        <p class="pie">Solicitud @p.Codigo_Solicitud · Generado por el sistema de Control de Accesos el @DateTime.Now.ToString("dd/MM/yyyy HH:mm", es).</p>
         </div>
     }
 }
