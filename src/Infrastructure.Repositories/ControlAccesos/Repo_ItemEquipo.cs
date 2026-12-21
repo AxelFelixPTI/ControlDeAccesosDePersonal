@@ -184,4 +184,16 @@ public sealed class Repo_ItemEquipo : RepoHelpers, IRepo_ItemEquipo
         }
         catch (Exception) { return Result<List<Dto_ItemFormato>>.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<List<Dto_ItemResumen>>> ResumenAsync(string ids, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_RESUMEN",
+                p => { AddStrReq(p, "HV_IDs", ids); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemResumen { ID_Solicitud = RdLong(rd, "ID_Solicitud"), Equipos = RdLong(rd, "Equipos"), Herramientas = RdLong(rd, "Herramientas") }, ct).ConfigureAwait(false);
+            return Result<List<Dto_ItemResumen>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_ItemResumen>>.Fail(MensajesError.Inesperado); }
+    }
 }

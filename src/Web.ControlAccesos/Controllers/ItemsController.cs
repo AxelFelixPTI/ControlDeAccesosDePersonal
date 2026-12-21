@@ -101,6 +101,17 @@ public sealed class ItemsController : Controller
         return View("Formato", new FormatoVM { Clase = clase, Fecha = f, PorSolicitud = solicitudId > 0, Filas = r.Data ?? new List<Dto_ItemFormato>() });
     }
 
+    /// <summary>Cuántos equipos y herramientas tiene cada solicitud de la lista (ids separados por comas): la pantalla solo ofrece los formatos que tienen contenido.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Resumen(string? ids, CancellationToken ct)
+    {
+        var limpio = string.Join(',', (ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(x => long.TryParse(x, out _)).Take(300));
+        if (limpio.Length == 0) return Json(new { success = true, data = Array.Empty<object>() });
+        var r = await _srv.ResumenAsync(limpio, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new { success = true, data = (r.Data ?? new List<Dto_ItemResumen>()).Select(x => new { solicitudId = x.ID_Solicitud, equipos = x.Equipos, herramientas = x.Herramientas }) });
+    }
+
     /// <summary>Descarga el mismo formato como PDF (PDFsharp + MigraDoc), con el diseño de los Excel originales.</summary>
     [HttpGet]
     public async Task<IActionResult> FormatoPdf(string clase, long solicitudId, string? fecha, CancellationToken ct)

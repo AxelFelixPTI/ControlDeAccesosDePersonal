@@ -93,4 +93,10 @@ public sealed class Srv_ItemEquipo : ISrv_ItemEquipo
         try { return await _repo.FormatoAsync(clase, solicitudId, fecha, usuarioId, ct).ConfigureAwait(false); }
         catch (Exception ex) { _logger.LogError(ex, "ITEM_FORMATO ERROR"); return Result<List<Dto_ItemFormato>>.Fail(MensajesError.Inesperado); }
     }
+
+    public async Task<Result<List<Dto_ItemResumen>>> ResumenAsync(string ids, long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.ResumenAsync(ids, usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "ITEM_RESUMEN ERROR"); return Result<List<Dto_ItemResumen>>.Fail(MensajesError.Inesperado); }
+    }
 }

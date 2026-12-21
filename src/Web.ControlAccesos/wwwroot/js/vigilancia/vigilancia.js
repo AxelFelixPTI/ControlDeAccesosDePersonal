@@ -54,7 +54,7 @@
         return CAF.pedir(url).then(function (r) {
             if (mi !== secuencia) return;
             if (!r.success) { if (!silencioso) CAF.aviso(r.message || 'No se pudo cargar.', 'warn'); return; }
-            brutas = r.data; hayLimite = !!r.limite;
+            brutas = r.data; hayLimite = !!r.limite; resumenItems = {}; resumenProm = {};
             ftipos.registrar(brutas.map(function (p) { return p.tipo; }));
             aplicarTipos();
             if (!apr && !brutas.length && texto.trim().length >= 3) buscarNoAutorizada(mi); else panelNoAut.hidden = true;
@@ -99,13 +99,14 @@
         }
         var orden = [], por = {};
         visibles.forEach(function (p) { if (!por[p.solicitudId]) { por[p.solicitudId] = []; orden.push(p.solicitudId); } por[p.solicitudId].push(p); });
+        resumenDe(orden);   // una sola consulta para todas las solicitudes visibles
         orden.forEach(function (sid) {
             var l = por[sid], s = l[0];
             var exige = [s.exigeSctr ? 'SCTR' : null, s.exigeEpp ? 'EPP' : null].filter(Boolean).join(' y ');
             var cab = el('div', { class: 'blk-h' }, [
                 el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende + (s.atiendeFicha ? ' (' + s.atiendeFicha + ')' : '') : '') })]),
                 el('div', { class: 'vrow-e' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
-                    CAF.btn({ icono: 'adjunto', texto: 'Documentos', clase: 'btn-sm', onclick: function () { documentos(s); } })].concat(enlacesFormato(s.solicitudId), [botonGrupo(s)]))
+                    botonesDer(s)])
             ]);
             var blk = el('section', { class: 'card blk' }, [cab]);
             l.forEach(function (p) { blk.appendChild(fila(p, soloLectura)); });
@@ -114,14 +115,38 @@
         if (soloLectura && hayLimite) bloques.appendChild(el('div', { class: 'aviso a-warn', text: 'Se muestran las primeras 500 personas. Acote con la búsqueda o con las fechas.' }));
     }
 
-    // Formatos impresos de la solicitud (G-FSCA-009 equipos y G-FSCA-010 herramientas). Siempre se ofrecen (como en Coordinación):
-    // las marcas «Trae equipos/herramientas» pueden no reflejar lo declarado, y si no hay nada el formato lo avisa.
-    function enlacesFormato(solicitudId) {
+    // Formatos impresos de la solicitud (G-FSCA-009 equipos y G-FSCA-010 herramientas): solo se ofrecen los que tienen contenido.
+    // Qué hay lo dice el servidor (Items/Resumen, por solicitud), porque las marcas «Trae equipos/herramientas» solo se fijan al ingresar.
+    var resumenItems = {}, resumenProm = {};
+    function resumenDe(ids) {
+        var faltan = ids.filter(function (i) { return !resumenProm[i]; });
+        if (faltan.length && d.urlItemsResumen) {
+            var pr = CAF.pedir(d.urlItemsResumen + '?ids=' + faltan.join(',')).then(function (r) {
+                faltan.forEach(function (i) { resumenItems[i] = { equipos: 0, herramientas: 0 }; });
+                if (r.success) (r.data || []).forEach(function (x) { resumenItems[x.solicitudId] = { equipos: x.equipos, herramientas: x.herramientas }; });
+            });
+            faltan.forEach(function (i) { resumenProm[i] = pr; });
+        }
+        return Promise.all(ids.map(function (i) { return resumenProm[i]; }).filter(Boolean));
+    }
+    function llenarFormatos(host, solicitudId) {
+        host.textContent = '';
+        var r = resumenItems[solicitudId];
+        if (!r || !d.urlItemsFormato) return;
         function enl(clase, texto) { return el('a', { class: 'btn btn-sm', href: d.urlItemsFormato + '?clase=' + clase + '&solicitudId=' + solicitudId, target: '_blank', rel: 'noopener', text: texto }); }
-        var r = [];
-        if (d.urlItemsFormato) r.push(enl('EQUIPO', 'Formato de equipos (G-FSCA-009)'));
-        if (d.urlItemsFormato) r.push(enl('HERRAMIENTA', 'Guía de herramientas (G-FSCA-010)'));
-        return r;
+        if (r.equipos) host.appendChild(enl('EQUIPO', 'Formato de equipos (G-FSCA-009)'));
+        if (r.herramientas) host.appendChild(enl('HERRAMIENTA', 'Guía de herramientas (G-FSCA-010)'));
+    }
+    function hostFormatos(solicitudId) {
+        var h = el('span', {}); h.style.display = 'contents';
+        resumenDe([solicitudId]).then(function () { llenarFormatos(h, solicitudId); });
+        return h;
+    }
+    // Botones de la derecha de la cabecera de una solicitud: formatos (si hay), Documentos y Verificación en grupo, pegados al borde derecho.
+    function botonesDer(s) {
+        var w = el('div', {}, [hostFormatos(s.solicitudId), CAF.btn({ icono: 'adjunto', texto: 'Documentos', clase: 'btn-sm', onclick: function () { documentos(s); } }), botonGrupo(s)].filter(Boolean));
+        w.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end';
+        return w;
     }
 
     // Documentos adjuntos de la solicitud (Entrega J): disponibles desde la primera persona aprobada.
@@ -255,7 +280,7 @@
             cuerpo.textContent = '';
             if (!r.success) { cuerpo.appendChild(el('p', { class: 'err', text: r.message || 'No se pudo cargar.' })); return; }
             cuerpo.appendChild(el('p', { class: 'field-h', text: docTexto(p) + ' · ' + (p.empresa || '') + ' · ' + p.codigo }));
-            var fm = enlacesFormato(p.solicitudId); if (fm.length) cuerpo.appendChild(el('div', { class: 'row-end' }, fm));
+            var fmw = el('div', { class: 'row-end' }, [hostFormatos(p.solicitudId)]); cuerpo.appendChild(fmw);
             if (!r.data.length) { cuerpo.appendChild(el('p', { class: 'vacio', text: 'Todavía no tiene movimientos registrados.' })); return; }
             r.data.forEach(function (m) {
                 var cab = el('div', { class: 'regbox-h' }, [

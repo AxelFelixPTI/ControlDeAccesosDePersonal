@@ -99,6 +99,14 @@ public sealed class Dto_ItemGuia
     public bool Puede_Editar { get; set; }
 }
 
+/// <summary>Cuántos equipos y herramientas tiene una solicitud (decide qué botones de formato se ofrecen).</summary>
+public sealed class Dto_ItemResumen
+{
+    public long ID_Solicitud { get; set; }
+    public long Equipos { get; set; }
+    public long Herramientas { get; set; }
+}
+
 /// <summary>Una fila para imprimir los formatos G-FSCA-009 (equipos) y G-FSCA-010 (herramientas y materiales).</summary>
 public sealed class Dto_ItemFormato
 {

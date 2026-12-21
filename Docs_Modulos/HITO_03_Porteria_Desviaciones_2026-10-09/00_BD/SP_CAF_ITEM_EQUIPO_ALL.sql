@@ -1198,3 +1198,27 @@ BEGIN
      ORDER BY 14, S."Codigo", PE."Apellido_Paterno", I."ID_Persona_Item";
 END;
 $$;
+
+-- ============================================================
+-- 20. ERP_CAF_ITEM_RESUMEN  (cuántos equipos y herramientas tiene cada solicitud; decide qué botones de formato se ofrecen)
+--     HV_IDs = lista de ID_Solicitud separada por comas (máx. 4000 caracteres). Solo devuelve solicitudes a las que el usuario tiene acceso.
+-- ============================================================
+DROP FUNCTION IF EXISTS "ERP_CAF_ITEM_RESUMEN"(VARCHAR, BIGINT);
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_RESUMEN"("HV_IDs" VARCHAR, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("ID_Solicitud" BIGINT, "Equipos" BIGINT, "Herramientas" BIGINT)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    RETURN QUERY
+    SELECT S."ID_Solicitud",
+           CAST(COUNT(CASE WHEN I."Clase" = 'EQUIPO' THEN 1 END) AS BIGINT),
+           CAST(COUNT(CASE WHEN I."Clase" = 'HERRAMIENTA' THEN 1 END) AS BIGINT)
+      FROM "CAF_Solicitud" S
+      JOIN "CAF_Solicitud_Persona" P ON P."ID_Solicitud" = S."ID_Solicitud" AND P."Eliminado" = 'N'
+      JOIN "CAF_Persona_Item" I ON I."ID_Solicitud_Persona" = P."ID_Solicitud_Persona" AND I."Eliminado" = 'N'
+     WHERE S."Eliminado" = 'N'
+       AND POSITION(',' || CAST(S."ID_Solicitud" AS VARCHAR) || ',' IN ',' || COALESCE("HV_IDs", '') || ',') > 0
+       AND "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", S."ID_Solicitud") <> 'NINGUNO'
+     GROUP BY S."ID_Solicitud";
+END;
+$$;
