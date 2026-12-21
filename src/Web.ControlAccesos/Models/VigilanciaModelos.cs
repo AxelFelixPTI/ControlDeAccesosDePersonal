@@ -31,6 +31,8 @@ public sealed class MovimientoVM
     public string? HoraReal { get; set; }
     /// <summary>F5e: dar la salida aunque queden ítems sin cotejar (solo salida individual).</summary>
     public bool Forzar { get; set; }
+    /// <summary>Salida definitiva: no vuelve a ingresar hoy.</summary>
+    public bool Definitiva { get; set; }
 }
 
 /// <summary>Respaldo de equipos (G-FSCA-009) o de herramientas/materiales (guía de remisión o G-FSCA-010).</summary>

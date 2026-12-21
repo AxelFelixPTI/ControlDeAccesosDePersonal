@@ -58,7 +58,7 @@ public sealed class VigilanciaController : Controller
             {
                 id = p.ID_Solicitud_Persona, solicitudId = p.ID_Solicitud, codigo = p.Codigo, fecha = p.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = p.Fecha_Hora_Prevista.ToString("HH:mm"),
                 empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, atiendeFicha = p.Responsable_Ficha, detalle = p.Persona_Detalle, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
-                nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida),
+                nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida), salioHoy = p.Fecha_Hora_Salida.HasValue && p.Fecha_Hora_Salida.Value.Date == DateTime.Today,
                 restringido = p.Acceso_Restringido, traeEquipos = p.Trae_Equipos, traeHerramientas = p.Trae_Herramientas,
                 exigeSctr = p.Exige_SCTR, exigeEpp = p.Exige_EPP, zonas = p.Zonas_Nombres,
                 tipo = p.Tipo_Acceso, tipoCodigo = p.Tipo_Acceso_Codigo, verificada = p.Verificada, franja = p.Franja_Estado,
@@ -83,7 +83,7 @@ public sealed class VigilanciaController : Controller
             {
                 id = p.ID_Solicitud_Persona, solicitudId = p.ID_Solicitud, codigo = p.Codigo, fecha = p.Fecha_Hora_Prevista.ToString("yyyy-MM-dd"), hora = p.Fecha_Hora_Prevista.ToString("HH:mm"),
                 empresa = p.Empresa_Visitante, atiende = p.Responsable_Nombre, atiendeFicha = p.Responsable_Ficha, detalle = p.Persona_Detalle, tipoDoc = p.Tipo_Documento, doc = p.Numero_Documento,
-                nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida),
+                nombre = p.Persona_Nombre, estado = p.Estado, grupo = p.Grupo, ingreso = Hora(p.Fecha_Hora_Ingreso), salida = Hora(p.Fecha_Hora_Salida), salioHoy = p.Fecha_Hora_Salida.HasValue && p.Fecha_Hora_Salida.Value.Date == DateTime.Today,
                 restringido = p.Acceso_Restringido, traeEquipos = p.Trae_Equipos, traeHerramientas = p.Trae_Herramientas,
                 exigeSctr = p.Exige_SCTR, exigeEpp = p.Exige_EPP, zonas = p.Zonas_Nombres,
                 tipo = p.Tipo_Acceso, tipoCodigo = p.Tipo_Acceso_Codigo,
@@ -244,7 +244,7 @@ public sealed class VigilanciaController : Controller
         if (errFecha is not null) return Falla(errFecha);
         var r = await _por.SalidaRegistrarAsync(new Dto_Porteria_Salida
         {
-            ID_Solicitud_Persona = m.PersonaId, Items = Items(m), Observacion = Vacio(m.Observacion), Desviacion = Desv(m), Fecha_Hora_Hecho = fh, Forzar = m.Forzar,
+            ID_Solicitud_Persona = m.PersonaId, Items = Items(m), Observacion = Vacio(m.Observacion), Desviacion = Desv(m), Fecha_Hora_Hecho = fh, Forzar = m.Forzar, Definitiva = m.Definitiva,
         }, User.UsuarioId(), ct);
         return Json(new { success = r.Success, message = r.Message, errors = Errores(r), data = r.Success ? new { registroId = r.Data!.ID_Registro_Acceso, desviacionId = r.Data.ID_Desviacion, resultado = r.Data.Resultado } : null });
     }
@@ -255,7 +255,7 @@ public sealed class VigilanciaController : Controller
         ID_Solicitud = m.SolicitudId, IDs_Persona = m.PersonasIds,
         Items = m.Items.Select(i => new Dto_Porteria_Respuesta { ID_Catalogo_Item_Checklist = i.Id, Cumple = i.Cumple }).ToList(),
         Observacion = Vacio(m.Observacion),
-        IDs_Con_Equipos = m.ConEquiposIds ?? new(), IDs_Con_Herramientas = m.ConHerramientasIds ?? new(),
+        IDs_Con_Equipos = m.ConEquiposIds ?? new(), IDs_Con_Herramientas = m.ConHerramientasIds ?? new(), Definitiva = m.Definitiva,
         Desviacion = m.Desviacion is null ? null : new Dto_Porteria_Desviacion_Entrada
         {
             Descripcion = Vacio(m.Desviacion.Descripcion), ID_Coordinador = m.Desviacion.CoordinadorId, ID_Tratamiento = m.Desviacion.TratamientoId,

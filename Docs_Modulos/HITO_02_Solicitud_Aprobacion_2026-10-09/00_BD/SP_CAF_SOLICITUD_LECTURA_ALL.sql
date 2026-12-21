@@ -859,8 +859,8 @@ BEGIN
            CAST(COALESCE(R."Apellido_Paterno" || COALESCE(' ' || R."Apellido_Materno", '') || ', ' || R."Nombres", S."Responsable_Manual" || ' (manual, sin verificar)') AS VARCHAR),
            "TRIANONSATELITAL_CAF_PRODD"."ERP_CAF_FN_ETIQUETA_DOCUMENTO"(TD."ID_Tipo_Documento"), PE."Numero_Documento",
            CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
-           P."Estado",
-           CAST(CASE P."Estado" WHEN 'ESPERADA' THEN 'POR_INGRESAR' WHEN 'DENTRO' THEN 'DENTRO' WHEN 'SALIO' THEN 'SALIERON'
+           CAST(CASE WHEN P."Estado" = 'ESPERADA' AND P."Salida_Definitiva_Fecha" = CURRENT_DATE THEN 'SALIO' ELSE P."Estado" END AS VARCHAR),
+           CAST(CASE CASE WHEN P."Estado" = 'ESPERADA' AND P."Salida_Definitiva_Fecha" = CURRENT_DATE THEN 'SALIO' ELSE P."Estado" END WHEN 'ESPERADA' THEN 'POR_INGRESAR' WHEN 'DENTRO' THEN 'DENTRO' WHEN 'SALIO' THEN 'SALIERON'
                                 ELSE 'DENEGADOS_NO_VINIERON' END AS VARCHAR),
            P."Fecha_Hora_Ingreso", P."Fecha_Hora_Salida",
            P."Acceso_Restringido", P."Trae_Equipos", P."Trae_Herramientas",
@@ -891,9 +891,9 @@ BEGIN
        AND ("ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_REGISTRAR', S."ID_Catalogo_Sede") = 'Y'
             OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_VER', S."ID_Catalogo_Sede") = 'Y')
        AND (lv_grupo = 'TODOS'
-            OR (lv_grupo = 'POR_INGRESAR' AND P."Estado" = 'ESPERADA')
+            OR (lv_grupo = 'POR_INGRESAR' AND CASE WHEN P."Estado" = 'ESPERADA' AND P."Salida_Definitiva_Fecha" = CURRENT_DATE THEN 'SALIO' ELSE P."Estado" END = 'ESPERADA')
             OR (lv_grupo = 'DENTRO'       AND P."Estado" = 'DENTRO')
-            OR (lv_grupo = 'SALIERON'     AND P."Estado" = 'SALIO')
+            OR (lv_grupo = 'SALIERON'     AND CASE WHEN P."Estado" = 'ESPERADA' AND P."Salida_Definitiva_Fecha" = CURRENT_DATE THEN 'SALIO' ELSE P."Estado" END = 'SALIO')
             OR (lv_grupo = 'DENEGADOS_NO_VINIERON' AND P."Estado" IN ('DENEGADA','NO_SE_PRESENTO')))
        AND (LENGTH(lv_txt) = 0
             OR LOWER(PE."Numero_Documento") LIKE '%' || lv_txt || '%'

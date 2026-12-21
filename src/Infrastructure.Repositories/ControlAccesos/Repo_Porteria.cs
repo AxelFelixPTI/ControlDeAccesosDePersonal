@@ -197,6 +197,11 @@ public sealed class Repo_Porteria : RepoHelpers, IRepo_Porteria
             },
             ct: ct);
         if (!r.Ok || r.Data is null) return ResultSp<Dto_Porteria_Registrado>.Fail(r.Codigo, r.Mensaje);
+        if (dto.Definitiva)
+        {   // la salida ya quedó registrada; si esta marca fallara, la persona sigue con salida normal (puede reingresar)
+            await _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_PORTERIA_SALIDA_DEFINITIVA",
+                p => { AddLongReq(p, "HV_ID_Solicitud_Persona", dto.ID_Solicitud_Persona); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct: ct).ConfigureAwait(false);
+        }
         return ResultSp<Dto_Porteria_Registrado>.Success(new Dto_Porteria_Registrado
         {
             ID_Registro_Acceso = Convert.ToInt64(r.Data["HV_ID_Registro_Acceso_Result"] ?? 0L),

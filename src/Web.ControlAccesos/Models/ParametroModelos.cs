@@ -19,6 +19,7 @@ public sealed class GrupoPorteriaVM
     /// <summary>Solo en la verificación en grupo: personas de la selección que traen equipos o herramientas.</summary>
     public List<long> ConEquiposIds { get; set; } = new();
     public List<long> ConHerramientasIds { get; set; } = new();
+    public bool Definitiva { get; set; }
 }
 
 /// <summary>F5a: cambiar el modo de control del personal interno de una sede.</summary>

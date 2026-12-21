@@ -102,10 +102,12 @@ DECLARE
     lv_cod    INT := 100;
     lv_sol    BIGINT;
     lv_franja CHAR(1) := 'N';
+    lv_def    DATE;
 BEGIN
+    -- V1.2 2026-12-21: salida definitiva de hoy bloquea un nuevo ingreso ese día
     -- V1.1 2026-11-09 (D-227): contratista con franja de días: la fecha no bloquea (fuera de franja = desviación)
-    SELECT COUNT(*), MAX(P."Estado"), MAX(P."Aprobacion"), MAX(S."Estado"), MAX(CAST(S."Fecha_Hora_Prevista" AS DATE)), MAX(S."ID_Solicitud")
-      INTO lv_n, lv_est_p, lv_apr, lv_est_s, lv_fecha, lv_sol
+    SELECT COUNT(*), MAX(P."Estado"), MAX(P."Aprobacion"), MAX(S."Estado"), MAX(CAST(S."Fecha_Hora_Prevista" AS DATE)), MAX(S."ID_Solicitud"), MAX(P."Salida_Definitiva_Fecha")
+      INTO lv_n, lv_est_p, lv_apr, lv_est_s, lv_fecha, lv_sol, lv_def
       FROM "CAF_Solicitud_Persona" P
       JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud" AND S."Eliminado" = 'N'
      WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
@@ -129,6 +131,8 @@ BEGIN
             lv_cod := 409; lv_msg := 'Ya se le denegó el ingreso en esta visita.';
         ELSIF lv_est_p = 'NO_SE_PRESENTO' THEN
             lv_cod := 409; lv_msg := 'La persona figura como «no se presentó».';
+        ELSIF lv_def = CURRENT_DATE THEN
+            lv_cod := 409; lv_msg := 'Se registró su salida definitiva de hoy: no puede reingresar hasta el próximo día autorizado.';
         ELSIF lv_franja = 'Y' THEN
             NULL;   -- la franja se evalúa al registrar el ingreso: fuera de ella se exige desviación
         ELSIF COALESCE("HV_Tardio", 'N') = 'Y' THEN
@@ -780,6 +784,45 @@ BEGIN
         "HV_Cantidad_Result" := 0;
         "HV_Codigo_Resp" := 500;
         "HV_Mensaje"     := 'Error interno en ERP_CAF_PORTERIA_NO_SE_PRESENTO_MARCAR';
+    END;
+END;
+$$;
+
+-- ============================================================
+-- ERP_CAF_PORTERIA_SALIDA_DEFINITIVA  (se llama justo después de registrar la salida)
+--   Marca que la persona ya no vuelve a ingresar hoy. Si no le quedan días de franja después de hoy, queda en SALIO.
+-- ============================================================
+CREATE OR REPLACE PROCEDURE "ERP_CAF_PORTERIA_SALIDA_DEFINITIVA"(
+    IN    "HV_ID_Solicitud_Persona"   BIGINT,
+    IN    "HV_UsuarioID"              BIGINT,
+    INOUT "HV_Codigo_Resp"            INT DEFAULT NULL,
+    INOUT "HV_Mensaje"                VARCHAR(250) DEFAULT NULL
+)
+LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_est VARCHAR(20);
+    lv_sal TIMESTAMP;
+    lv_sol BIGINT;
+BEGIN
+    -- V1.0 2026-12-21
+    "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_PORTERIA_SALIDA_DEFINITIVA';
+    BEGIN
+        SELECT P."Estado", P."Fecha_Hora_Salida", P."ID_Solicitud" INTO lv_est, lv_sal, lv_sol
+          FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+        IF lv_est IS NULL THEN "HV_Codigo_Resp" := 404; "HV_Mensaje" := 'La persona no existe.'; RETURN; END IF;
+        IF lv_est NOT IN ('ESPERADA','SALIO') OR lv_sal IS NULL OR CAST(lv_sal AS DATE) <> CURRENT_DATE THEN
+            "HV_Codigo_Resp" := 409; "HV_Mensaje" := 'La salida definitiva se marca justo después de registrar la salida de hoy.'; RETURN;
+        END IF;
+        UPDATE "CAF_Solicitud_Persona" P
+           SET "Salida_Definitiva_Fecha" = CURRENT_DATE,
+               "Estado" = CASE WHEN P."Estado" = 'ESPERADA'
+                                AND NOT EXISTS (SELECT 1 FROM "CAF_Solicitud_Dia" D WHERE D."ID_Solicitud" = P."ID_Solicitud" AND D."Eliminado" = 'N' AND D."Fecha" > CURRENT_DATE)
+                               THEN 'SALIO' ELSE P."Estado" END,
+               "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
+         WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+        "HV_Codigo_Resp" := 100; "HV_Mensaje" := 'Salida definitiva registrada.';
+    EXCEPTION WHEN OTHERS THEN
+        "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_PORTERIA_SALIDA_DEFINITIVA';
     END;
 END;
 $$;

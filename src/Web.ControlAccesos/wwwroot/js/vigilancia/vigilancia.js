@@ -156,6 +156,7 @@
 
     function fila(p, soloLectura) {
         var e = ESTADO[p.estado] || [p.estado, 'c-pend'];
+        if (p.estado === 'ESPERADA' && p.salioHoy) e = ['Salió · puede reingresar', 'c-obs'];   // franja de días: salida normal de hoy
         var tiempos = [];
         if (p.ingreso) tiempos.push('Ingresó ' + p.ingreso);
         if (p.salida) tiempos.push('Salió ' + p.salida);
@@ -380,6 +381,12 @@
         });
     }
 
+    // Tipo de salida de un contratista con franja de días: normal (puede reingresar hoy) o definitiva (no vuelve hoy).
+    function campoTipoSalida() {
+        var sel = el('select', {}, [el('option', { value: 'N', text: 'Salida (puede reingresar hoy)' }), el('option', { value: 'Y', text: 'Salida definitiva (no vuelve a ingresar hoy)' })]);
+        return { campo: SOL.campo('Tipo de salida', sel), definitiva: function () { return sel.value === 'Y'; } };
+    }
+
     // Verificar datos o registrar salida de varias personas con UN solo checklist; las respuestas se guardan por persona.
     function checklistGrupo(etapa, s, personas, verif, anticipada) {
         var ingreso = etapa === 'INGRESO', enviando = false, ctx = null;
@@ -429,6 +436,7 @@
                 ctx.motivo = el('textarea', { rows: '2', maxlength: '300', placeholder: 'Motivo de la salida anticipada (obligatorio)', 'aria-required': 'true' });
                 cuerpo.appendChild(SOL.campo('Motivo de la salida anticipada', ctx.motivo));
             }
+            if (!ingreso && personas.some(function (x) { return x.franja && x.franja !== 'NA'; })) { ctx.tipoSalida = campoTipoSalida(); cuerpo.appendChild(ctx.tipoSalida.campo); }
             cuerpo.appendChild(SOL.campo('Observación', ctx.obs)); cuerpo.appendChild(ctx.error);
             u.items.forEach(function (i) { ctx.resp[i.id] = false; });
             function pintar2() {
@@ -503,6 +511,7 @@
             observacion: ctx.obs.value, desviacion: ctx.fallan && ctx.fallan.length && ctx.desv ? ctx.desv.valores() : null
         };
         if (ctx.anticipada) cuerpo.motivo = (ctx.motivo.value || '').trim();
+        if (!ingreso && ctx.tipoSalida && ctx.tipoSalida.definitiva()) cuerpo.definitiva = true;
         if (ingreso && ctx.marcas) {   // D-275
             cuerpo.conEquiposIds = listos.filter(function (x) { return ctx.marcas[x.id].eq; }).map(function (x) { return x.id; });
             cuerpo.conHerramientasIds = listos.filter(function (x) { return ctx.marcas[x.id].he; }).map(function (x) { return x.id; });
@@ -621,6 +630,7 @@
         // Observación
         var obs = el('textarea', { rows: '2', maxlength: '1000', placeholder: 'Observación (obligatoria si es registro tardío)' });
         ctx.obs = obs;
+        if (etapa === 'SALIDA' && p.franja && p.franja !== 'NA') { ctx.tipoSalida = campoTipoSalida(); cuerpo.appendChild(ctx.tipoSalida.campo); }
         cuerpo.appendChild(SOL.campo('Observación', obs));
         cuerpo.appendChild(ctx.error);
 
@@ -801,6 +811,7 @@
             desviacion: ctx.fallan && ctx.fallan.length && ctx.desv ? ctx.desv.valores() : null
         };
         if (forzar) cuerpo.forzar = true;
+        if (!ingreso && ctx.tipoSalida && ctx.tipoSalida.definitiva()) cuerpo.definitiva = true;
         marcar(true);
         CAF.pedir(ingreso ? d.urlIngreso : d.urlSalida, { method: 'POST', body: cuerpo }).then(function (r) {
             marcar(false);

@@ -17,4 +17,6 @@ public sealed class Dto_Porteria_Grupo
     /// <summary>Solo en la verificación: personas de la selección que traen equipos / herramientas (cada una necesita su respaldo).</summary>
     public List<long> IDs_Con_Equipos { get; set; } = new();
     public List<long> IDs_Con_Herramientas { get; set; } = new();
+    /// <summary>Solo en la salida: salida definitiva de todas las personas de la selección.</summary>
+    public bool Definitiva { get; set; }
 }

@@ -63,6 +63,8 @@ public sealed class Dto_Porteria_Salida
     public DateTime? Fecha_Hora_Hecho { get; set; }
     /// <summary>F5e: dar la salida aunque queden ítems sin cotejar (queda en el historial). Solo de a una persona.</summary>
     public bool Forzar { get; set; }
+    /// <summary>Salida definitiva: la persona (contratista con franja) ya no vuelve a ingresar hoy.</summary>
+    public bool Definitiva { get; set; }
 }
 
 /// <summary>Resultado de registrar un movimiento.</summary>

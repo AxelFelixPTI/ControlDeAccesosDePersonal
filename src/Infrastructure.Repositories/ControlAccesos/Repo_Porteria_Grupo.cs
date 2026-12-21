@@ -19,8 +19,17 @@ public sealed class Repo_Porteria_Grupo : RepoHelpers, IRepo_Porteria_Grupo
     public Task<ResultSp> VerificarGrupoAsync(Dto_Porteria_Grupo dto, long usuarioId, CancellationToken ct = default)
         => GrupoAsync("ERP_CAF_PORTERIA_VERIFICAR_GRUPO", dto, usuarioId, ct);
 
-    public Task<ResultSp> SalidaGrupoAsync(Dto_Porteria_Grupo dto, long usuarioId, CancellationToken ct = default)
-        => GrupoAsync("ERP_CAF_PORTERIA_SALIDA_GRUPO", dto, usuarioId, ct);
+    public async Task<ResultSp> SalidaGrupoAsync(Dto_Porteria_Grupo dto, long usuarioId, CancellationToken ct = default)
+    {
+        var r = await GrupoAsync("ERP_CAF_PORTERIA_SALIDA_GRUPO", dto, usuarioId, ct).ConfigureAwait(false);
+        if (r.Ok && dto.Definitiva)
+        {   // salida ya registrada; la marca definitiva se aplica persona por persona
+            foreach (var id in dto.IDs_Persona)
+                await _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_PORTERIA_SALIDA_DEFINITIVA",
+                    p => { AddLongReq(p, "HV_ID_Solicitud_Persona", id); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct: ct).ConfigureAwait(false);
+        }
+        return r;
+    }
 
     private Task<ResultSp> GrupoAsync(string procedimiento, Dto_Porteria_Grupo dto, long usuarioId, CancellationToken ct)
         => _exec.EjecutarEscrituraAsync(
