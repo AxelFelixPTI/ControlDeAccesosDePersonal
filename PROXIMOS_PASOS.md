@@ -15,3 +15,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 2 hecha (2026-12-21):** quedan las pantallas de Vigilancia (conformidad al ingreso, cotejo y firma a la salida), lectura de código de barras con la cámara, firma con el dedo, vista del Coordinador y la ayuda.
 
 **F5e parte 3 hecha (2026-12-21):** Vigilancia con conformidad, cotejo y firma. Quedan: cámara para códigos de barras, vista del Coordinador, ayuda y manejo de ítems en la verificación en grupo.
+
+**F5e parte 4 hecha (2026-12-21):** permisos de ver/editar ítems, vista del Coordinador y firma opcional. Queda: cámara para códigos de barras, ayuda, ítems en la verificación en grupo; crear el rol del coordinador de activos y SST cuando se defina.

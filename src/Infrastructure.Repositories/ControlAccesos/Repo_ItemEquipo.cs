@@ -96,4 +96,28 @@ public sealed class Repo_ItemEquipo : RepoHelpers, IRepo_ItemEquipo
     public Task<ResultSp> FirmarAsync(long solicitudPersonaId, string momento, string? firma, long usuarioId, CancellationToken ct = default)
         => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_FIRMAR",
             p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddStr(p, "HV_Momento", momento); AddStr(p, "HV_Firma", firma); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public async Task<Result<Dto_ItemPermisos>> PermisosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_PERMISOS",
+                p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemPermisos { Rol = RdStr(rd, "Rol"), Puede_Editar = RdBool(rd, "Puede_Editar"), Motivo = RdStr(rd, "Motivo"), Firma_Requerida = RdBool(rd, "Firma_Requerida") }, ct).ConfigureAwait(false);
+            return Result<Dto_ItemPermisos>.Ok(l.FirstOrDefault() ?? new Dto_ItemPermisos { Rol = "NINGUNO", Motivo = "Sin acceso." });
+        }
+        catch (Exception) { return Result<Dto_ItemPermisos>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<List<Dto_ItemFirma>>> FirmasAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_FIRMAS",
+                p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemFirma { Momento = RdStr(rd, "Momento"), Fecha_Firma = RdDt(rd, "Fecha_Firma"), Firma = RdStr(rd, "Firma") }, ct).ConfigureAwait(false);
+            return Result<List<Dto_ItemFirma>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_ItemFirma>>.Fail(MensajesError.Inesperado); }
+    }
 }

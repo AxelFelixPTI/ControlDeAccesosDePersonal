@@ -61,9 +61,10 @@ BEGIN
       FROM "CAF_Solicitud" S WHERE S."ID_Solicitud" = "HV_ID_Solicitud" AND S."Eliminado" = 'N';
     IF lv_sede IS NULL THEN RETURN 'NINGUNO'; END IF;
     IF "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_REGISTRAR', lv_sede) = 'Y' THEN RETURN 'VIGILANCIA'; END IF;
+    IF "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_ITEMS_EDITAR', lv_sede) = 'Y' THEN RETURN 'EDITOR'; END IF;
     IF lv_owner = "HV_UsuarioID" AND "ERP_CAF_FN_ES_SOLICITANTE"("HV_UsuarioID", lv_sede) = 'Y' THEN RETURN 'SOLICITANTE'; END IF;
     IF lv_owner = "HV_UsuarioID"
-       OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_SOLICITUD_VER_TODAS', lv_sede) = 'Y'
+       OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_ITEMS_VER', lv_sede) = 'Y'
        OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_VER', lv_sede) = 'Y' THEN RETURN 'LECTURA'; END IF;
     RETURN 'NINGUNO';
 END;
@@ -87,15 +88,18 @@ BEGIN
       FROM "CAF_Solicitud_Persona" P JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud"
      WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N' AND S."Eliminado" = 'N';
     IF lv_est IS NULL THEN RETURN 'La persona no figura en ninguna solicitud.'; END IF;
-    IF lv_est <> 'ESPERADA' THEN RETURN 'La persona ya tiene movimientos en portería: los ítems ya no se modifican.'; END IF;
-    IF "HV_Rol" = 'VIGILANCIA' THEN
+    -- El editor de activos (LIC_CAF_ITEMS_EDITAR) y la conformidad de Vigilancia también actúan con la persona dentro.
+    IF lv_est <> 'ESPERADA' AND NOT (lv_est = 'DENTRO' AND "HV_Rol" IN ('EDITOR','CONFORMIDAD')) THEN
+        RETURN 'La persona ya tiene movimientos en portería: los ítems ya no se modifican.';
+    END IF;
+    IF "HV_Rol" IN ('VIGILANCIA','CONFORMIDAD') THEN
         IF lv_apr <> 'APROBADA' THEN RETURN 'La persona no está autorizada.'; END IF;
         RETURN '';
     END IF;
-    IF "HV_Rol" = 'SOLICITANTE' THEN
+    IF "HV_Rol" IN ('SOLICITANTE','EDITOR') THEN
         IF lv_apr IN ('RETIRADA','RECHAZADA') THEN RETURN 'La persona está retirada o rechazada.'; END IF;
         IF lv_sest IN ('VENCIDA','CANCELADA') THEN RETURN 'La solicitud está vencida o cancelada.'; END IF;
-        IF COALESCE("ERP_CAF_FN_FRANJA_FIN"(lv_sol), CAST(lv_fecha AS DATE)) < CURRENT_DATE THEN RETURN 'La fecha de la visita ya pasó.'; END IF;
+        IF lv_est = 'ESPERADA' AND COALESCE("ERP_CAF_FN_FRANJA_FIN"(lv_sol), CAST(lv_fecha AS DATE)) < CURRENT_DATE THEN RETURN 'La fecha de la visita ya pasó.'; END IF;
         RETURN '';
     END IF;
     RETURN 'No tiene permiso para modificar los ítems.';
@@ -259,7 +263,7 @@ BEGIN
      WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
     IF lv_sol IS NULL THEN RETURN; END IF;
     lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
-    IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN RETURN; END IF;
+    IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN RETURN; END IF;
     RETURN QUERY SELECT * FROM "ERP_CAF_EQUIPO_BUSCAR_BASE"("HV_Texto", "HV_Clase", lv_tipo);
 END;
 $$;
@@ -311,7 +315,7 @@ BEGIN
            CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
            I."Cantidad", CAST(I."Observacion" AS VARCHAR), CAST(I."Propietario" AS VARCHAR), CAST(I."Origen_Declaracion" AS VARCHAR),
            CAST(I."Estado_Ingreso" AS VARCHAR), CAST(I."Estado_Salida" AS VARCHAR),
-           CAST(CASE WHEN lv_rol IN ('VIGILANCIA','SOLICITANTE') AND "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, I."ID_Solicitud_Persona") = ''
+           CAST(CASE WHEN lv_rol IN ('VIGILANCIA','SOLICITANTE','EDITOR') AND "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, I."ID_Solicitud_Persona") = ''
                      THEN 'Y' ELSE 'N' END AS CHAR)
       FROM "CAF_Persona_Item" I
       JOIN "CAF_Solicitud_Persona" P ON P."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND P."Eliminado" = 'N'
@@ -417,7 +421,7 @@ BEGIN
         -- Serializa por persona
         UPDATE "CAF_Solicitud_Persona" SET "UpdateDate" = "UpdateDate" WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
         lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
-        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN
+        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN
             "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para declarar equipos o herramientas en esta solicitud.'; RETURN;
         END IF;
         lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, "HV_ID_Solicitud_Persona");
@@ -443,7 +447,7 @@ BEGIN
         INSERT INTO "CAF_Persona_Item" ("ID_Solicitud_Persona","Clase","Nombre","Marca_Modelo","Serie","Cantidad","Observacion",
                                         "Propietario","Origen_Declaracion","ID_Equipo_Conocido","UsuarioID_Create")
         VALUES ("HV_ID_Solicitud_Persona", lv_clase, lv_nombre, lv_marca, lv_serie, lv_cant, lv_obs, lv_prop,
-                CASE WHEN lv_rol = 'VIGILANCIA' THEN 'PORTERIA' ELSE 'SOLICITUD' END, NULLIF(lv_conoc, 0), "HV_UsuarioID")
+                CASE WHEN lv_rol IN ('VIGILANCIA','EDITOR') THEN 'PORTERIA' ELSE 'SOLICITUD' END, NULLIF(lv_conoc, 0), "HV_UsuarioID")
         RETURNING "ID_Persona_Item" INTO lv_id;
 
         CALL "ERP_CAF_EVENTO_REGISTRAR"('SOLICITUD_PERSONA', "HV_ID_Solicitud_Persona", lv_sol, 'ITEM_DECLARAR',
@@ -508,7 +512,7 @@ BEGIN
         END IF;
         UPDATE "CAF_Solicitud_Persona" SET "UpdateDate" = "UpdateDate" WHERE "ID_Solicitud_Persona" = lv_per;
         lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
-        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN
+        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN
             "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para modificar los ítems de esta solicitud.'; RETURN;
         END IF;
         lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, lv_per);
@@ -593,7 +597,7 @@ BEGIN
         END IF;
         UPDATE "CAF_Solicitud_Persona" SET "UpdateDate" = "UpdateDate" WHERE "ID_Solicitud_Persona" = lv_per;
         lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
-        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN
+        IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN
             "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'No tiene permiso para modificar los ítems de esta solicitud.'; RETURN;
         END IF;
         lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, lv_per);
@@ -648,7 +652,7 @@ BEGIN
         IF "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol) <> 'VIGILANCIA' THEN
             "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'Solo Vigilancia da conformidad a los ítems.'; RETURN;
         END IF;
-        lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"('VIGILANCIA', "HV_ID_Solicitud_Persona");
+        lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"('CONFORMIDAD', "HV_ID_Solicitud_Persona");
         IF lv_motivo <> '' THEN
             "HV_Codigo_Resp" := 409; "HV_Mensaje" := lv_motivo; RETURN;
         END IF;
@@ -810,5 +814,67 @@ BEGIN
         "HV_Codigo_Resp" := 500;
         "HV_Mensaje" := 'Error interno en ERP_CAF_ITEM_FIRMAR';
     END;
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 12. ERP_CAF_ITEM_FIRMA_REQUERIDA  (parámetro ITEMS_FIRMA_REQUERIDA: Y por defecto)
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_FIRMA_REQUERIDA"()
+RETURNS TABLE ("Requerida" CHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    RETURN QUERY SELECT CAST(CASE WHEN COALESCE("ERP_CAF_PARAMETRO_VALOR"('ITEMS_FIRMA_REQUERIDA'), 'Y') = 'N' THEN 'N' ELSE 'Y' END AS CHAR);
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 13. ERP_CAF_ITEM_FIRMAS  (ver las firmas registradas de una persona: Vigilancia, editor de activos o quien tiene LIC_CAF_ITEMS_VER)
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_FIRMAS"("HV_ID_Solicitud_Persona" BIGINT, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("Momento" VARCHAR, "Fecha_Firma" TIMESTAMP, "Firma" TEXT)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol BIGINT;
+    lv_rol VARCHAR(12);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    SELECT MAX(P."ID_Solicitud") INTO lv_sol FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+    IF lv_sol IS NULL THEN RETURN; END IF;
+    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+    IF lv_rol NOT IN ('VIGILANCIA','EDITOR','LECTURA') THEN RETURN; END IF;
+    RETURN QUERY
+    SELECT CAST(F."Momento" AS VARCHAR), F."Fecha_Firma", F."Firma"
+      FROM "CAF_Persona_Firma" F WHERE F."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona"
+     ORDER BY F."Fecha_Firma" DESC LIMIT 4;
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 14. ERP_CAF_ITEM_PERMISOS  (qué puede hacer el usuario con los ítems de una persona; lo usa la pantalla para mostrar u ocultar acciones)
+--     Rol: VIGILANCIA, SOLICITANTE, EDITOR, LECTURA o NINGUNO. Motivo: por qué no puede editar (vacío si puede).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_PERMISOS"("HV_ID_Solicitud_Persona" BIGINT, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("Rol" VARCHAR, "Puede_Editar" CHAR, "Motivo" VARCHAR, "Firma_Requerida" CHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol    BIGINT;
+    lv_rol    VARCHAR(12);
+    lv_motivo VARCHAR(250);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    SELECT MAX(P."ID_Solicitud") INTO lv_sol FROM "CAF_Solicitud_Persona" P WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+    IF lv_sol IS NULL THEN RETURN; END IF;
+    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+    IF lv_rol IN ('VIGILANCIA','SOLICITANTE','EDITOR') THEN
+        lv_motivo := "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, "HV_ID_Solicitud_Persona");
+    ELSIF lv_rol = 'LECTURA' THEN
+        lv_motivo := 'Solo puede ver los ítems.';
+    ELSE
+        lv_motivo := 'Sin acceso.';
+    END IF;
+    RETURN QUERY SELECT CAST(lv_rol AS VARCHAR), CAST(CASE WHEN lv_motivo = '' THEN 'Y' ELSE 'N' END AS CHAR), CAST(lv_motivo AS VARCHAR),
+                        CAST(CASE WHEN COALESCE("ERP_CAF_PARAMETRO_VALOR"('ITEMS_FIRMA_REQUERIDA'), 'Y') = 'N' THEN 'N' ELSE 'Y' END AS CHAR);
 END;
 $$;

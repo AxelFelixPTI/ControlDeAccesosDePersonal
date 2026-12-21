@@ -486,7 +486,7 @@
         ctx.itemsEq = 0; ctx.itemsHe = 0;
         var zonaItems = ITM.vigilancia({
             personaId: p.id, solicitudId: p.solicitudId, etapa: etapa,
-            urls: { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar },
+            urls: { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, permisos: d.urlItemsPermisos },
             alListar: function (todos) {
                 ctx.itemsEq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length;
                 ctx.itemsHe = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;

@@ -32,6 +32,7 @@ DECLARE
     v_s1 BIGINT; v_s2 BIGINT; v_sf BIGINT; v_p1 BIGINT; v_p2 BIGINT; v_p3 BIGINT; v_p4 BIGINT; v_pf BIGINT;
     v_hoy TIMESTAMP; v_cs1 VARCHAR(20);
     v_i1 BIGINT; v_i2 BIGINT; v_i3 BIGINT; v_i4 BIGINT; v_i5 BIGINT; v_id BIGINT; v_conoc BIGINT;
+    v_r_edi BIGINT; v_u_edi BIGINT; v_lic BIGINT; v_n BIGINT;
     v_demo_sol BIGINT; v_inv2_act TEXT; v_pa BIGINT; v_efh BIGINT; v_inv_serie TEXT; v_inv_id BIGINT; v_inv_id2 BIGINT; v_inv_act TEXT;
 BEGIN
     -- ===================================================== PREPARACIÓN
@@ -283,8 +284,45 @@ BEGIN
     -- ===================================================== I. QUIEN NO TRAE NADA NO CAMBIA
     CALL "ERP_CAF_PORTERIA_INGRESO_REGISTRAR"(v_p4, pg_temp.items(v_p4, 'INGRESO', 'N', 'N', ''), 'N', 'N', NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
     PERFORM pg_temp.chk('Sin ítems declarados el ingreso funciona como siempre', '100|INGRESA', v_cod || '|' || COALESCE(v_res, ''), v_msg);
+    -- ===================================================== J. EDITOR DE ACTIVOS (LIC_CAF_ITEMS_EDITAR), VISTA (LIC_CAF_ITEMS_VER) Y FIRMA OPCIONAL
+    -- El rol del editor aún no existe en el sistema: la prueba arma uno solo con la licencia (se deshace con el ROLLBACK).
+    SELECT "ID_Licencia" INTO v_lic FROM "CAF_GOVERNANCE"."Catalogo_Licencia" WHERE "Codigo" = 'LIC_CAF_ITEMS_EDITAR';
+    INSERT INTO "CAF_Rol" ("Codigo","Descripcion","Modulo","Orden","UsuarioID_Create") VALUES ('ROL_PRUEBA_EDITOR_ITEMS', 'Prueba', 'CAF', 99, 0) RETURNING "ID_Rol" INTO v_r_edi;
+    INSERT INTO "CAF_Rol_Licencia" ("ID_Rol","ID_Licencia","UsuarioID_Create") VALUES (v_r_edi, v_lic, 0);
+    CALL "ERP_USUARIO_CREAR"('editor2@ejemplo.pe', v_dni,'20100009','Editor','Activos','Ernesto', NULL,'Ejemplo','S',0, v_u_edi, v_cod, v_msg);
+    CALL "ERP_USUARIO_LICENCIA_AGREGAR"(v_u_edi, v_r_edi, v_ves, 0, v_ul, v_cod, v_msg);
+    PERFORM pg_temp.chk('Licencias nuevas: el Coordinador tiene VER y no EDITAR', 'Y|N', "ERP_CAF_FN_USUARIO_TIENE_PERMISO"(v_u_coo, 'LIC_CAF_ITEMS_VER', v_ves) || '|' || "ERP_CAF_FN_USUARIO_TIENE_PERMISO"(v_u_coo, 'LIC_CAF_ITEMS_EDITAR', v_ves));
+    CALL "ERP_CAF_ITEM_DECLARAR"(v_p4, 'EQUIPO', 'Laptop', 'Dell Latitude', 'DL778899', 1, NULL, 'GRUPO', NULL, v_u_coo, v_id, v_cod, v_msg);
+    PERFORM pg_temp.chk('Coordinador que solo aprueba: no declara ítems', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_DECLARAR"(v_p4, 'EQUIPO', 'Laptop', 'Dell Latitude', 'DL778899', 1, NULL, 'GRUPO', NULL, v_u_sol, v_id, v_cod, v_msg);
+    PERFORM pg_temp.chk('Solicitante: con la persona dentro ya no declara', '409', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_DECLARAR"(v_p4, 'EQUIPO', 'Laptop', 'Dell Latitude', 'DL778899', 1, NULL, 'GRUPO', NULL, v_u_edi, v_id, v_cod, v_msg);
+    PERFORM pg_temp.chk('Editor de activos: declara con la persona dentro', '100', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('El ítem del editor queda como declarado en portería, pendiente de conformidad', 'PORTERIA|PENDIENTE', pg_temp.q('SELECT "Origen_Declaracion" || ''|'' || "Estado_Ingreso" FROM "CAF_Persona_Item" WHERE "ID_Persona_Item" = ' || v_id));
+    CALL "ERP_CAF_ITEM_ACTUALIZAR"(v_id, 'Laptop', 'Dell Latitude 5420', 'DL778899', 1, NULL, 'GRUPO', v_u_edi, v_cod, v_msg);
+    PERFORM pg_temp.chk('Editor de activos: modifica', '100', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('El coordinador que solo aprueba ve la lista', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_LISTAR"(' || v_s1 || ', ' || v_p4 || ', ' || v_u_coo || ')'));
+    PERFORM pg_temp.chk('...pero no puede editarla', 'N', pg_temp.q('SELECT MAX("Puede_Editar") FROM "ERP_CAF_ITEM_LISTAR"(' || v_s1 || ', ' || v_p4 || ', ' || v_u_coo || ')'));
+    PERFORM pg_temp.chk('...y el editor sí', 'Y', pg_temp.q('SELECT MAX("Puede_Editar") FROM "ERP_CAF_ITEM_LISTAR"(' || v_s1 || ', ' || v_p4 || ', ' || v_u_edi || ')'));
+    CALL "ERP_CAF_ITEM_QUITAR"(v_id, v_u_coo, v_cod, v_msg);
+    PERFORM pg_temp.chk('Coordinador que solo aprueba: no retira', '101', v_cod::TEXT, v_msg);
     CALL "ERP_CAF_PORTERIA_SALIDA_REGISTRAR"(v_p4, pg_temp.items(v_p4, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
-    PERFORM pg_temp.chk('Sin ítems declarados la salida funciona como siempre', '100|SALE', v_cod || '|' || COALESCE(v_res, ''), v_msg);
+    PERFORM pg_temp.chk('Salida con un ítem agregado adentro sin conformidad: se detiene', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_CONFORMIDAD"(v_p4, 0, v_u_vig, v_cod, v_msg);
+    PERFORM pg_temp.chk('Vigilancia da conformidad con la persona dentro', '100', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_ITEM_COTEJAR"(v_p4, 0, 'Y', v_u_vig, v_cod, v_msg);
+    CALL "ERP_CAF_ITEM_FIRMAR"(v_p4, 'SALIDA', pg_temp.firma(), v_u_vig, v_cod, v_msg);
+    PERFORM pg_temp.chk('Ver firmas: el coordinador que solo aprueba las ve', '1', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_FIRMAS"(' || v_p4 || ', ' || v_u_coo || ')'));
+    PERFORM pg_temp.chk('Ver firmas: el solicitante no', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_FIRMAS"(' || v_p4 || ', ' || v_u_sol || ')'));
+    PERFORM pg_temp.chk('Firma requerida por defecto', 'Y', pg_temp.q('SELECT "Requerida" FROM "ERP_CAF_ITEM_FIRMA_REQUERIDA"()'));
+    CALL "ERP_CAF_PARAMETRO_GUARDAR"('ITEMS_FIRMA_REQUERIDA', 'X', v_u_coo, v_cod, v_msg);
+    PERFORM pg_temp.chk('Parámetro de firma: valor inválido', '400', v_cod::TEXT, v_msg);
+    UPDATE "CAF_Parametro" SET "Valor" = 'N' WHERE "Clave" = 'ITEMS_FIRMA_REQUERIDA';
+    PERFORM pg_temp.chk('Firma opcional: el parámetro lo indica', 'N', pg_temp.q('SELECT "Requerida" FROM "ERP_CAF_ITEM_FIRMA_REQUERIDA"()'));
+    DELETE FROM "CAF_Persona_Firma" WHERE "ID_Solicitud_Persona" = v_p4;
+    CALL "ERP_CAF_PORTERIA_SALIDA_REGISTRAR"(v_p4, pg_temp.items(v_p4, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
+    PERFORM pg_temp.chk('Con la firma opcional, la salida no la exige', '100|SALE', v_cod || '|' || COALESCE(v_res, ''), v_msg);
+    UPDATE "CAF_Parametro" SET "Valor" = 'Y' WHERE "Clave" = 'ITEMS_FIRMA_REQUERIDA';
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

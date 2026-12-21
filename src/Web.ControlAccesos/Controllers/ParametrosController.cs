@@ -22,7 +22,7 @@ public sealed class ParametrosController : Controller
     public const string PermisoConfig = CatalogosController.PermisoConfig;
     private static readonly HashSet<string> ClavesConfig = new()
     {
-        "INCIDENCIA_POST_SALIDA", "PLACA_OBLIGATORIA", "SOLICITUD_HORAS_ANTICIPACION_APROBAR"
+        "INCIDENCIA_POST_SALIDA", "PLACA_OBLIGATORIA", "SOLICITUD_HORAS_ANTICIPACION_APROBAR", "ITEMS_FIRMA_REQUERIDA"
     };
     private bool PuedeClave(string? clave)
         => User.TienePermiso(Permiso)

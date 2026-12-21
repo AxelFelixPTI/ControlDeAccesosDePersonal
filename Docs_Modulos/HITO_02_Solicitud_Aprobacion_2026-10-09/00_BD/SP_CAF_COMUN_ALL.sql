@@ -115,7 +115,7 @@ BEGIN
         IF "HV_Clave" = 'CIERRE_FORZADO_HORA' THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La hora de cierre forzado se configura en «Horario y feriados».'; RETURN;
         END IF;
-        IF "HV_Clave" IN ('INCIDENCIA_POST_SALIDA','CORREO_ENVIO_AUTOMATICO','DOCUMENTO_INGRESO_OBLIGATORIO','PLACA_OBLIGATORIA') AND COALESCE("HV_Valor", '') NOT IN ('Y','N') THEN
+        IF "HV_Clave" IN ('INCIDENCIA_POST_SALIDA','CORREO_ENVIO_AUTOMATICO','DOCUMENTO_INGRESO_OBLIGATORIO','PLACA_OBLIGATORIA','ITEMS_FIRMA_REQUERIDA') AND COALESCE("HV_Valor", '') NOT IN ('Y','N') THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El valor debe ser Y o N.'; RETURN;
         END IF;
         IF "HV_Clave" = 'DOCUMENTO_INGRESO_MAX_MB' AND COALESCE("HV_Valor", '') !~ '^([1-9]|[12][0-9]|30)$' THEN

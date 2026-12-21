@@ -101,11 +101,24 @@ var ITM = (function () {
     }
 
     // Ventana con las dos listas de una persona.
+    // almacen.permisos (opcional): Promise<{puedeEditar, motivo}> que decide si se puede editar; almacen.firmas (opcional): Promise<[{momento, fecha, imagen}]>.
     function abrir(titulo, almacen, alCerrar) {
-        var cuerpo = el('div', { class: 'stack' }, [
-            almacen.editable ? el('div', { class: 'aviso a-info', text: 'Declare lo que trae esta persona. Vigilancia lo verificará al ingreso y a la salida.' }) : null,
-            seccion('EQUIPO', almacen), seccion('HERRAMIENTA', almacen)]);
+        var cuerpo = el('div', { class: 'stack' }, [el('p', { class: 'vacio', text: 'Cargando...' })]);
         CAF.modal(titulo, cuerpo, [{ texto: 'Cerrar', tipo: 'primary', onclick: function (c) { c(); if (alCerrar) alCerrar(); } }], 'ancho');
+        (almacen.permisos ? almacen.permisos() : Promise.resolve({ puedeEditar: almacen.editable })).then(function (pm) {
+            almacen.editable = !!pm.puedeEditar;
+            cuerpo.textContent = '';
+            cuerpo.appendChild(almacen.editable ? el('div', { class: 'aviso a-info', text: 'Declare lo que trae esta persona. Vigilancia lo verificará al ingreso y a la salida.' })
+                                                : el('div', { class: 'aviso a-info', text: 'Solo puede ver estos ítems.' + (pm.motivo && pm.motivo !== 'Solo puede ver los ítems.' ? ' ' + pm.motivo : '') }));
+            cuerpo.appendChild(seccion('EQUIPO', almacen)); cuerpo.appendChild(seccion('HERRAMIENTA', almacen));
+            if (almacen.firmas) almacen.firmas().then(function (fs) {
+                if (!fs.length) return;
+                cuerpo.appendChild(el('section', { class: 'card' }, [el('h4', { text: 'Firmas de la persona' })].concat(fs.map(function (f) {
+                    var im = el('img', { src: f.imagen, alt: 'Firma de ' + f.momento.toLowerCase() }); im.style.cssText = 'max-width:100%;height:90px;background:#fff;border:1px solid var(--line,#ccc);border-radius:6px';
+                    return el('div', { class: 'stack' }, [el('span', { class: 'field-h', text: (f.momento === 'INGRESO' ? 'Ingreso' : 'Salida') + ' · ' + f.fecha }), im]);
+                }))));
+            });
+        });
     }
 
     // ── Firma con el dedo o el mouse ────────────────────────────────────────────
@@ -132,7 +145,8 @@ var ITM = (function () {
     // o: {personaId, solicitudId, etapa: 'INGRESO'|'SALIDA', urls: {listar, declarar, quitar, conformidad, cotejar, firmar, buscar}, alListar(items)}
     function vigilancia(o) {
         var ingreso = o.etapa === 'INGRESO', urls = o.urls, raiz = el('div', { class: 'stack' }), zona = el('div', { class: 'stack' }), pie = el('div', { class: 'stack' });
-        var firmado = false;
+        var firmado = false, firmaObligatoria = true;
+        if (urls.permisos) CAF.pedir(urls.permisos + '?personaId=' + o.personaId).then(function (r) { if (r.success && r.firmaRequerida === false) { firmaObligatoria = false; pintar(); } });
         function listar() { return CAF.pedir(urls.listar + '?solicitudId=' + o.solicitudId + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); }
         var almacen = {
             editable: ingreso,
@@ -169,7 +183,7 @@ var ITM = (function () {
                         firmado = true; msg.textContent = ''; CAF.aviso('Firma guardada.');
                     });
                 } });
-                pie.appendChild(el('div', { class: 'sub-card stack' }, [el('h4', { text: 'Firma de la persona (' + (ingreso ? 'ingreso' : 'salida') + ')' }),
+                pie.appendChild(el('div', { class: 'sub-card stack' }, [el('h4', { text: 'Firma de la persona (' + (ingreso ? 'ingreso' : 'salida') + ')' + (firmaObligatoria ? '' : ' · opcional') }),
                     el('p', { class: 'field-h', text: 'Firme después de la conformidad' + (ingreso ? '' : ' y del cotejo') + '. Si cambia algo, la firma se pide de nuevo.' }), pad.nodo, msg,
                     el('div', { class: 'row-end' }, [CAF.btn({ icono: 'rechazar', texto: 'Borrar', modo: 'texto', clase: 'btn-sm', onclick: function () { pad.borrar(); } }), guardar])]));
             });

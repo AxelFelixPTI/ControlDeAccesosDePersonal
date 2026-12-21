@@ -181,7 +181,9 @@
             var ul = el('ul', { class: 'plist' });
             s.personas.forEach(function (p) {
                 var chk = null;
-                var quitable = (p.puedeQuitar || p.puedeCorregirDatos) ? el('div', { class: 'plist-r' }, [
+                var verItems = (p.aprobacion !== 'RETIRADA') ? CAF.btn({ icono: 'adjunto', texto: 'Equipos y herramientas', clase: 'btn-sm', onclick: function () { abrirItems(p); } }) : null;
+                var quitable = (verItems || p.puedeQuitar || p.puedeCorregirDatos) ? el('div', { class: 'plist-r' }, [
+                    verItems,
                     p.puedeCorregirDatos ? CAF.btn({ icono: 'persona-editar', texto: 'Corregir datos', titulo: 'Corregir datos (emergencia)', emergencia: true, clase: 'btn-sm', onclick: function () { corregir(p); } }) : null,
                     p.puedeQuitar ? CAF.btn({ icono: 'persona-menos', texto: p.esUnica ? 'Quitar y rechazar' : 'Quitar', titulo: p.esUnica ? 'Quitar y rechazar la solicitud (emergencia)' : 'Quitar (emergencia)', emergencia: true, clase: 'btn-sm btn-danger-o', onclick: function () { quitar(p); } }) : null
                 ]) : null;
@@ -324,6 +326,19 @@
                         }
                     }
                 ], 'ancho');
+            });
+        }
+
+        // F5e: equipos y herramientas de la persona. Quien solo aprueba los ve; quien tiene LIC_CAF_ITEMS_EDITAR (activos y SST) también los modifica.
+        function abrirItems(p) {
+            ITM.abrir('Equipos y herramientas de ' + p.nombre, {
+                editable: false,
+                permisos: function () { return CAF.pedir(d.urlItemsPermisos + '?personaId=' + p.id).then(function (r) { return r.success ? r : { puedeEditar: false, motivo: r.message }; }); },
+                listar: function () { return CAF.pedir(d.urlItemsListar + '?solicitudId=' + s.id + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
+                agregar: function (it) { it.personaId = p.id; return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: it }); },
+                quitar: function (it) { return CAF.pedir(d.urlItemsQuitar, { method: 'POST', body: { itemId: it.id } }); },
+                buscar: function (texto, clase) { return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
+                firmas: function () { return CAF.pedir(d.urlItemsFirmas + '?personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); }
             });
         }
 

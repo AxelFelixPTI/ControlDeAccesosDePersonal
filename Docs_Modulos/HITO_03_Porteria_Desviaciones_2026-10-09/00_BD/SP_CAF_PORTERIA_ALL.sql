@@ -222,6 +222,7 @@ DECLARE
     lv_it_h     INT := 0;
     lv_it_conf  TIMESTAMP;
     lv_it_firma TIMESTAMP;
+    lv_it_pc    INT;
 BEGIN
     -- V1.2 2026-12-21 (F5e): ítems declarados (equipos y herramientas) con conformidad y firma antes del ingreso
     -- V1.1 2026-11-09 (D-227): contratista con franja: ingresos repetidos y desviación si llega fuera de franja
@@ -349,7 +350,7 @@ BEGIN
             IF lv_it_h > 0 AND lv_trae_h <> 'Y' THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La persona tiene herramientas declaradas: marque «Trae herramientas o materiales».'; RETURN;
             END IF;
-            IF lv_it_eq + lv_it_h > 0 THEN
+            IF lv_it_eq + lv_it_h > 0 AND COALESCE("ERP_CAF_PARAMETRO_VALOR"('ITEMS_FIRMA_REQUERIDA'), 'Y') <> 'N' THEN
                 SELECT MAX(F."Fecha_Firma") INTO lv_it_firma FROM "CAF_Persona_Firma" F
                  WHERE F."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND F."Momento" = 'INGRESO';
                 IF lv_it_firma IS NULL OR lv_it_firma < lv_it_conf THEN
@@ -478,6 +479,7 @@ DECLARE
     lv_it_falta INT := 0;
     lv_it_cot   TIMESTAMP;
     lv_it_firma TIMESTAMP;
+    lv_it_pc    INT;
 BEGIN
     -- V1.1 2026-12-21 (F5e): cotejo de los ítems declarados y firma de salida
     -- V1.0 2026-10-17
@@ -557,11 +559,18 @@ BEGIN
           FROM "CAF_Persona_Item" I
          WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Ingreso" = 'CONFORME'
            AND (I."Estado_Salida" <> 'NO_PRESENTADO' OR I."Fecha_Cotejo" >= lv_ingreso);
+        -- ítems agregados o modificados con la persona dentro: Vigilancia debe darles conformidad antes de la salida
+        SELECT COUNT(*) INTO lv_it_pc FROM "CAF_Persona_Item" I
+         WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Ingreso" = 'PENDIENTE';
+        IF lv_it_pc > 0 THEN
+            "HV_Codigo_Resp" := 101;
+            "HV_Mensaje" := 'Hay ' || CAST(lv_it_pc AS VARCHAR) || ' ítem(s) agregados o modificados sin conformidad: dé conformidad antes de registrar la salida.'; RETURN;
+        END IF;
         IF lv_it_sin > 0 THEN
             "HV_Codigo_Resp" := 101;
             "HV_Mensaje" := 'Falta cotejar ' || CAST(lv_it_sin AS VARCHAR) || ' ítem(s) de equipos o herramientas antes de registrar la salida.'; RETURN;
         END IF;
-        IF lv_it_tot > 0 THEN
+        IF lv_it_tot > 0 AND COALESCE("ERP_CAF_PARAMETRO_VALOR"('ITEMS_FIRMA_REQUERIDA'), 'Y') <> 'N' THEN
             SELECT MAX(F."Fecha_Firma") INTO lv_it_firma FROM "CAF_Persona_Firma" F
              WHERE F."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND F."Momento" = 'SALIDA';
             IF lv_it_firma IS NULL OR lv_it_firma < lv_it_cot THEN

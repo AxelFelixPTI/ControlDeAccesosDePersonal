@@ -2,7 +2,7 @@
 <div class="stack" id="caf-coord" data-url-lista="@Url.Action("Lista", "Coordinacion")" data-url-revisar="@Url.Action("Revisar", "Coordinacion")"
      data-url-decidir="@Url.Action("Decidir", "Coordinacion")" data-url-agregar="@Url.Action("AgregarEmergencia", "Coordinacion")" data-url-extender-dias="@Url.Action("ExtenderDias", "Coordinacion")" data-url-quitar="@Url.Action("RetirarEmergencia", "Coordinacion")" data-url-corregir="@Url.Action("CorregirEmergencia", "Coordinacion")"
      data-url-opciones="@Url.Action("Opciones", "Coordinacion")" data-url-buscar="@Url.Action("PersonaPorDocumento", "Coordinacion")"
-     data-url-persona="@Url.Action("PersonaGuardar", "Coordinacion")" data-url-adj="@Url.Action("Listar", "Adjuntos")"
+     data-url-persona="@Url.Action("PersonaGuardar", "Coordinacion")" data-url-adj="@Url.Action("Listar", "Adjuntos")" data-url-items-listar="@Url.Action("Listar", "Items")" data-url-items-declarar="@Url.Action("Declarar", "Items")" data-url-items-quitar="@Url.Action("Quitar", "Items")" data-url-items-buscar="@Url.Action("Buscar", "Items")" data-url-items-permisos="@Url.Action("Permisos", "Items")" data-url-items-firmas="@Url.Action("Firmas", "Items")"
      data-url-correos="@Url.Action("Listar", "CorreosSolicitud")" data-url-reenviar="@Url.Action("Reenviar", "CorreosSolicitud")" data-url-reabrir="@Url.Action("Reabrir", "Coordinacion")" data-url-sugerir="@Url.Action("Sugerir", "CorreosSolicitud")">
     @Html.AntiForgeryToken()
     <p class="lead">Revise las solicitudes y decida persona por persona: aprobar, observar (pedir una corrección) o rechazar.</p>
@@ -35,4 +35,5 @@
 <script src="~/js/caf.js" asp-append-version="true"></script>
 <script src="~/js/adjuntos.js" asp-append-version="true"></script>
 <script src="~/js/solicitudes/comun.js" asp-append-version="true"></script>
+<script src="~/js/solicitudes/items.js" asp-append-version="true"></script>
 <script src="~/js/coordinacion/coordinacion.js" asp-append-version="true"></script>

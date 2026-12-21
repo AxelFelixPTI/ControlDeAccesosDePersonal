@@ -99,4 +99,22 @@ public sealed class ItemsController : Controller
         var r = await _srv.FirmarAsync(m.PersonaId, m.Momento ?? string.Empty, m.Firma, User.UsuarioId(), ct);
         return Json(new { success = r.Success, message = r.Message });
     }
+
+    /// <summary>Qué puede hacer el usuario con los ítems de la persona (editar o solo ver) y si la firma es obligatoria.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Permisos(long personaId, CancellationToken ct)
+    {
+        var r = await _srv.PermisosAsync(personaId, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new { success = true, rol = r.Data!.Rol, puedeEditar = r.Data.Puede_Editar, motivo = r.Data.Motivo, firmaRequerida = r.Data.Firma_Requerida });
+    }
+
+    /// <summary>Firmas registradas de la persona (imagen incluida) para quien puede verlas.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Firmas(long personaId, CancellationToken ct)
+    {
+        var r = await _srv.FirmasAsync(personaId, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new { success = true, data = r.Data!.Select(f => new { momento = f.Momento, fecha = f.Fecha_Firma.ToString("dd/MM/yyyy HH:mm"), imagen = f.Firma }) });
+    }
 }

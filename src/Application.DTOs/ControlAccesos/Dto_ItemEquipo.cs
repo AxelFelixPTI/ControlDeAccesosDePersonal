@@ -50,3 +50,20 @@ public sealed class Dto_ItemDeclarar
     /// <summary>Identificador del equipo en el inventario del Grupo (0 = no viene del inventario).</summary>
     public long ID_Inventario { get; set; }
 }
+
+public sealed class Dto_ItemPermisos
+{
+    /// <summary>VIGILANCIA, SOLICITANTE, EDITOR, LECTURA o NINGUNO.</summary>
+    public string Rol { get; set; } = string.Empty;
+    public bool Puede_Editar { get; set; }
+    public string Motivo { get; set; } = string.Empty;
+    public bool Firma_Requerida { get; set; } = true;
+}
+
+public sealed class Dto_ItemFirma
+{
+    public string Momento { get; set; } = string.Empty;
+    public DateTime Fecha_Firma { get; set; }
+    /// <summary>PNG en base64 («data:image/png;base64,…»).</summary>
+    public string Firma { get; set; } = string.Empty;
+}

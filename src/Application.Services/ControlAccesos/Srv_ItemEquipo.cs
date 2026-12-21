@@ -55,4 +55,16 @@ public sealed class Srv_ItemEquipo : ISrv_ItemEquipo
     public Task<Result> ConformidadAsync(long solicitudPersonaId, long itemId, long usuarioId, CancellationToken ct = default) => Ejecutar("CONFORMIDAD", () => _repo.ConformidadAsync(solicitudPersonaId, itemId, usuarioId, ct));
     public Task<Result> CotejarAsync(long solicitudPersonaId, long itemId, bool presentado, long usuarioId, CancellationToken ct = default) => Ejecutar("COTEJAR", () => _repo.CotejarAsync(solicitudPersonaId, itemId, presentado, usuarioId, ct));
     public Task<Result> FirmarAsync(long solicitudPersonaId, string momento, string? firma, long usuarioId, CancellationToken ct = default) => Ejecutar("FIRMAR", () => _repo.FirmarAsync(solicitudPersonaId, momento, firma, usuarioId, ct));
+
+    public async Task<Result<Dto_ItemPermisos>> PermisosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.PermisosAsync(solicitudPersonaId, usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "ITEM_PERMISOS ERROR"); return Result<Dto_ItemPermisos>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<List<Dto_ItemFirma>>> FirmasAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try { return await _repo.FirmasAsync(solicitudPersonaId, usuarioId, ct).ConfigureAwait(false); }
+        catch (Exception ex) { _logger.LogError(ex, "ITEM_FIRMAS ERROR"); return Result<List<Dto_ItemFirma>>.Fail(MensajesError.Inesperado); }
+    }
 }

@@ -149,6 +149,7 @@
     function abrirItems(p) {
         ITM.abrir('Equipos y herramientas de ' + p.nombre, {
             editable: true,
+            permisos: function () { return CAF.pedir(d.urlItemsPermisos + '?personaId=' + p.id).then(function (r) { return r.success ? r : { puedeEditar: false, motivo: r.message }; }); },
             listar: function () { return CAF.pedir(d.urlItemsListar + '?solicitudId=' + id + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
             agregar: function (it) { it.personaId = p.id; return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: it }); },
             quitar: function (it) { return CAF.pedir(d.urlItemsQuitar, { method: 'POST', body: { itemId: it.id } }); },

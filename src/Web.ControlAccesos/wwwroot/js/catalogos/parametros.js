@@ -11,6 +11,7 @@
     var NOMBRE = {
         INCIDENCIA_POST_SALIDA: ['Permitir incidencias a quien ya salió', 'Si Vigilancia puede registrar incidencias a personas que ya salieron del establecimiento. Por defecto No: el botón «Registrar incidencia» solo aparece mientras la persona está dentro. El Coordinador no se ve afectado.'],
         PLACA_OBLIGATORIA: ['Placa obligatoria', 'Si se exige la placa del vehículo de cada conductor al registrar la solicitud (Sí por ahora; se puede desactivar).'],
+        ITEMS_FIRMA_REQUERIDA: ['Firma de la persona con equipos o herramientas', 'Si Vigilancia debe tomar la firma de la persona al ingreso y a la salida cuando trae equipos o herramientas declarados. Con Sí (por defecto) no se registra el ingreso ni la salida sin la firma; con No la firma es opcional y el sistema no la exige.'],
         SOLICITUD_HORA_CORTE_VENCIMIENTO: ['Hora en que vence una solicitud sin decidir', 'Una solicitud que sigue pendiente u observada pasa a «Vencida» cuando termina el último día de la visita, a esta hora (HH:MM). Con 00:00 vence al empezar el día siguiente; con 06:00, a las 6 de la mañana del día siguiente.'],
         SOLICITUD_HORAS_ANTICIPACION_APROBAR: ['Horas de anticipación para aprobar', 'Horas mínimas, antes de la hora de la visita, en que todavía se puede aprobar una solicitud. Pasado ese límite la solicitud vence. Con 0 está APAGADO: se puede aprobar hasta el final del día de la visita (la regla actual).']
     };
@@ -44,6 +45,7 @@
         if (p.valor === 'SIN_LIMITE') return 'Sin límite';
         if (p.clave === 'PLACA_OBLIGATORIA') return p.valor === 'N' ? 'No' : 'Sí';
         if (p.clave === 'INCIDENCIA_POST_SALIDA') return p.valor === 'Y' ? 'Sí' : 'No';
+        if (p.clave === 'ITEMS_FIRMA_REQUERIDA') return p.valor === 'N' ? 'No, es opcional' : 'Sí, se exige';
         if (p.clave === 'SOLICITUD_HORAS_ANTICIPACION_APROBAR') return p.valor === '0' ? 'Apagado (0)' : p.valor + ' h antes de la visita';
         return p.valor === '' ? '—' : p.valor;
     }
@@ -52,6 +54,9 @@
         var inp, leer, ctl;
         if (p.clave === 'PLACA_OBLIGATORIA') {
             inp = el('select', {}, [el('option', { value: 'Y', text: 'Sí, se exige' }), el('option', { value: 'N', text: 'No, es opcional' })]);
+            inp.value = p.valor === 'N' ? 'N' : 'Y'; leer = function () { return inp.value; }; ctl = inp;
+        } else if (p.clave === 'ITEMS_FIRMA_REQUERIDA') {
+            inp = el('select', {}, [el('option', { value: 'Y', text: 'Sí, se exige la firma' }), el('option', { value: 'N', text: 'No, la firma es opcional' })]);
             inp.value = p.valor === 'N' ? 'N' : 'Y'; leer = function () { return inp.value; }; ctl = inp;
         } else if (p.clave === 'INCIDENCIA_POST_SALIDA') {
             inp = el('select', {}, [el('option', { value: 'N', text: 'No, solo mientras la persona está dentro' }), el('option', { value: 'Y', text: 'Sí, también a quien ya salió' })]);
