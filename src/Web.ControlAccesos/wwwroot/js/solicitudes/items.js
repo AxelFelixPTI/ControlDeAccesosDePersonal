@@ -180,27 +180,34 @@ var ITM = (function () {
             } }], 'ancho');
     }
 
-    // Guía que respalda las herramientas y materiales (de remisión, con número, o manual, que puede ir sin número). almacen.guia: {obtener, guardar} (opcional).
+    // Guía electrónica (de remisión, física o digital) que cubre parte de las herramientas y materiales. Se añade con su código; sin ella se asume la guía
+    // manual (G-FSCA-010), que es la lista de abajo. Las dos conviven. Se guarda como REMISION + código (varios códigos separados por coma). almacen.guia: {obtener, guardar}.
     function bloqueGuia(almacen) {
         var caja = el('div', { class: 'stack' });
-        almacen.guia.obtener().then(function (g) {
-            var etq = { REMISION: 'Guía de remisión', MANUAL: 'Guía manual' };
-            if (!almacen.editable || g.puedeEditar === false) {
-                if (g.tipo) caja.appendChild(el('p', { class: 'field-h', text: etq[g.tipo] + (g.numero ? ' · N° ' + g.numero : ' · sin número') }));
-                return;
-            }
-            var tipo = el('select'); [['', 'Sin guía'], ['REMISION', 'Guía de remisión'], ['MANUAL', 'Guía manual']].forEach(function (o) { tipo.appendChild(el('option', { value: o[0], text: o[1] })); });
-            var num = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ej. T001-000123' })), msg = el('p', { class: 'field-e' });
-            tipo.value = g.tipo || ''; num.value = g.numero || '';
-            function sync() { num.hidden = !tipo.value; num.placeholder = tipo.value === 'MANUAL' ? 'N° (opcional: la guía manual puede no tenerlo)' : 'Ej. T001-000123'; }
-            tipo.addEventListener('change', sync); sync();
-            var guardar = CAF.btn({ icono: 'guardar', texto: 'Guardar guía', modo: 'texto', clase: 'btn-sm', onclick: function () {
+        function pintar(g) {
+            caja.textContent = '';
+            var codigo = g.tipo === 'REMISION' ? (g.numero || '') : '';
+            var editable = almacen.editable && g.puedeEditar !== false;
+            if (codigo) caja.appendChild(el('p', { class: 'field-h', text: 'Guía electrónica: ' + codigo + ' · lo demás va en la guía manual (lista de arriba)' }));
+            if (!editable) return;
+            var msg = el('p', { class: 'field-e' });
+            function guardar(valor) {
                 msg.textContent = '';
-                almacen.guia.guardar(tipo.value, num.value).then(function (r) { if (!r.success) { msg.textContent = SOL.errores(r); return; } CAF.aviso('Guía guardada.'); });
-            } });
-            caja.appendChild(SOL.campo('Guía que respalda estas herramientas (opcional)', el('div', { class: 'row-i' }, [tipo, num, guardar])));
-            caja.appendChild(msg);
-        });
+                return almacen.guia.guardar(valor ? 'REMISION' : '', valor).then(function (r) {
+                    if (!r.success) { msg.textContent = SOL.errores(r); return; }
+                    CAF.aviso(valor ? 'Guía guardada.' : 'Guía quitada.'); pintar({ tipo: valor ? 'REMISION' : '', numero: valor, puedeEditar: true });
+                });
+            }
+            var num = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Código de la guía electrónica. Ej. T001-000123' }));
+            var form = el('div', { class: 'row-i' }, [num,
+                CAF.btn({ icono: 'guardar', texto: 'Guardar guía', modo: 'texto', clase: 'btn-sm', onclick: function () { if (!num.value.trim()) { msg.textContent = 'Escriba el código de la guía.'; return; } guardar(num.value.trim().replace(/\s+/g, ' ')); } }),
+                CAF.btn({ texto: 'Cancelar', modo: 'texto', clase: 'btn-sm', onclick: function () { pintar(g); } })]);
+            var acc = [CAF.btn({ icono: 'agregar', texto: codigo ? 'Cambiar guía electrónica' : 'Añadir guía', modo: 'texto', clase: 'btn-sm', onclick: function () { num.value = codigo; caja.replaceChild(form, acc0); num.focus(); } })];
+            var acc0 = el('div', { class: 'row-i' }, acc);
+            if (codigo) acc.push(CAF.btn({ texto: 'Quitar guía', modo: 'texto', clase: 'btn-sm', onclick: function () { guardar(''); } }));
+            caja.appendChild(acc0); caja.appendChild(msg);
+        }
+        almacen.guia.obtener().then(pintar);
         return caja;
     }
 

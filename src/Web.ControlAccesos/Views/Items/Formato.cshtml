@@ -92,7 +92,7 @@ else
             <tr><th>Empresa:</th><td>@p.Empresa</td></tr>
             <tr><th>Tipo de movimiento:</th><td>INGRESO [ @(hayIngreso || !haySalida ? "X" : " ") ] &nbsp;&nbsp;&nbsp; SALIDA [ @(haySalida ? "X" : " ") ]</td></tr>
             <tr><th>Motivo:</th><td>@p.Motivo</td></tr>
-            @if (!string.IsNullOrEmpty(p.Guia_Tipo)) { <tr><th>@(p.Guia_Tipo == "MANUAL" ? "Guía manual:" : "Guía de remisión:")</th><td>@(string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero)</td></tr> }
+            @if (!string.IsNullOrEmpty(p.Guia_Tipo)) { <tr><th>@(p.Guia_Tipo == "MANUAL" ? "Guía manual:" : "Guía electrónica (remisión):")</th><td>@(string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero)</td></tr> }
         </table>
         <table class="datos sep">
             <colgroup><col class="d1" /><col class="d2" /><col class="d3" /><col class="d4" /><col class="d5" /></colgroup>

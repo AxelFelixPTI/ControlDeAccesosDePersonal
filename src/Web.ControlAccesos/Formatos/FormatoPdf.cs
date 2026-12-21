@@ -113,7 +113,7 @@ public static class FormatoPdf
             Fila("EMPRESA:", p.Empresa);
             Fila("TIPO DE MOVIMIENTO:", $"INGRESO [ {(hayIng || !haySal ? "X" : " ")} ]      SALIDA [ {(haySal ? "X" : " ")} ]");
             Fila("MOTIVO:", p.Motivo);
-            if (!string.IsNullOrEmpty(p.Guia_Tipo)) Fila(p.Guia_Tipo == "MANUAL" ? "GUÍA MANUAL:" : "GUÍA DE REMISIÓN:", string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero);
+            if (!string.IsNullOrEmpty(p.Guia_Tipo)) Fila(p.Guia_Tipo == "MANUAL" ? "GUÍA MANUAL:" : "GUÍA ELECTRÓNICA (REMISIÓN):", string.IsNullOrEmpty(p.Guia_Numero) ? "sin número" : p.Guia_Numero);
 
             double[] w = { 0.05, 0.36, 0.08, 0.21, 0.30 };
             var t = NuevaTabla(s, w.Select(x => total * x).ToArray());
