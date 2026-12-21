@@ -1020,7 +1020,7 @@ DECLARE
     lv_t VARCHAR := UPPER(TRIM(REPLACE(REPLACE(COALESCE("HV_Texto", ''), '%', ''), '_', '')));
     lv_m VARCHAR := UPPER(TRIM(COALESCE("HV_Marca", '')));
 BEGIN
-    -- V1.0 2026-12-21 (F5e)
+    -- V1.1 2026-12-21: el consolidado del dia tambien lo pueden pedir Vigilancia (porteria) ademas de Reportes
     IF "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') OR "HV_Campo" NOT IN ('NOMBRE','MARCA','MODELO') THEN RETURN; END IF;
     IF "HV_Campo" = 'NOMBRE' THEN
         RETURN QUERY
@@ -1165,7 +1165,7 @@ RETURNS TABLE ("ID_Persona_Item" BIGINT, "ID_Solicitud" BIGINT, "Codigo_Solicitu
                "Guia_Tipo" VARCHAR, "Guia_Numero" VARCHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 BEGIN
-    -- V1.0 2026-12-21 (F5e)
+    -- V1.1 2026-12-21: el consolidado del dia tambien lo pueden pedir Vigilancia (porteria) ademas de Reportes
     IF "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') THEN RETURN; END IF;
     IF "HV_ID_Solicitud" > 0 AND "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", "HV_ID_Solicitud") = 'NINGUNO' THEN RETURN; END IF;
     IF "HV_ID_Solicitud" = 0 AND "HV_Fecha" IS NULL THEN RETURN; END IF;
@@ -1190,7 +1190,9 @@ BEGIN
      WHERE I."Eliminado" = 'N' AND I."Clase" = "HV_Clase"
        AND ( ("HV_ID_Solicitud" > 0 AND S."ID_Solicitud" = "HV_ID_Solicitud")
           OR ("HV_ID_Solicitud" = 0
-              AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_REPORTE_VER', S."ID_Catalogo_Sede") = 'Y'
+              AND ("ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_REPORTE_VER', S."ID_Catalogo_Sede") = 'Y'
+                   OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_REGISTRAR', S."ID_Catalogo_Sede") = 'Y'
+                   OR "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_PORTERIA_VER', S."ID_Catalogo_Sede") = 'Y')
               AND EXISTS (SELECT 1 FROM "CAF_Registro_Acceso" R WHERE R."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND R."Eliminado" = 'N'
                              AND CAST(R."Fecha_Hora" AS DATE) = "HV_Fecha")) )
      ORDER BY 14, S."Codigo", PE."Apellido_Paterno", I."ID_Persona_Item";

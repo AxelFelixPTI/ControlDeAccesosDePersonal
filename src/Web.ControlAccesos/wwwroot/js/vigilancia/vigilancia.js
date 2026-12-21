@@ -267,7 +267,7 @@
         return ul;
     }
     function ids(personas) { return personas.map(function (x) { return x.id; }); }
-    function urlsItems() { return { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, sugerir: d.urlItemsSugerir, guia: d.urlItemsGuia, guiaGuardar: d.urlItemsGuiaGuardar, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos }; }
+    function urlsItems() { return { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, sugerir: d.urlItemsSugerir, guia: d.urlItemsGuia, guiaGuardar: d.urlItemsGuiaGuardar, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos, formato: d.urlItemsFormato }; }
     function listo() { }   // (2A) la selección ahora vive dentro del modal «Verificación en grupo»
 
     // D-275: en la verificación/ingreso en grupo, Vigilancia marca por persona quién trae equipos o herramientas (lo descubre en la puerta).
@@ -780,4 +780,13 @@
     cargar();
     // Refresco automático cada 10 s (sin ventanas abiertas y sin pisar lo que se está escribiendo en el buscador).
     CAF.autoRefrescar(function () { if (document.activeElement !== cajaTexto) cargar(true); }, 10);
+    // Formatos del día (G-FSCA-009 equipos y G-FSCA-010 herramientas): abren la vista imprimible en otra pestaña.
+    var fdia = document.getElementById('v-fdia');
+    if (fdia) {
+        var hoyF = new Date(); fdia.value = hoyF.getFullYear() + '-' + ('0' + (hoyF.getMonth() + 1)).slice(-2) + '-' + ('0' + hoyF.getDate()).slice(-2);
+        [['v-fdia-eq', 'EQUIPO'], ['v-fdia-he', 'HERRAMIENTA']].forEach(function (b) {
+            var bt = document.getElementById(b[0]);
+            if (bt) bt.addEventListener('click', function () { if (fdia.value) window.open(d.urlItemsFormato + '?clase=' + b[1] + '&solicitudId=0&fecha=' + fdia.value, '_blank', 'noopener'); });
+        });
+    }
 })();

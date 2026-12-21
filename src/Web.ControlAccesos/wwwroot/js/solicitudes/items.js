@@ -321,6 +321,12 @@ var ITM = (function () {
                 var activos = todos.filter(function (i) { return ingreso ? true : i.estadoIngreso === 'CONFORME'; });
                 if (o.alListar) o.alListar(todos);
                 zona.appendChild(seccion('EQUIPO', almacen)); zona.appendChild(seccion('HERRAMIENTA', almacen));
+                if (urls.formato && todos.length) {   // formatos de esta solicitud, con lo registrado hasta ahora
+                    var enl = function (clase, texto) { return el('a', { class: 'btn btn-sm', href: urls.formato + '?clase=' + clase + '&solicitudId=' + o.solicitudId, target: '_blank', rel: 'noopener', text: texto }); };
+                    var fl = []; if (todos.some(function (i) { return i.clase === 'EQUIPO'; })) fl.push(enl('EQUIPO', 'Imprimir formato de equipos (G-FSCA-009)'));
+                    if (todos.some(function (i) { return i.clase === 'HERRAMIENTA'; })) fl.push(enl('HERRAMIENTA', 'Imprimir guía de herramientas (G-FSCA-010)'));
+                    if (fl.length) zona.appendChild(el('div', { class: 'row-end' }, fl));
+                }
                 if (!todos.length) return;
                 var pend = ingreso ? todos.filter(function (i) { return i.estadoIngreso === 'PENDIENTE'; }) : todos.filter(function (i) { return i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE'; });
                 // Conformidad (ingreso) o cotejo (salida) en bloque: por lista (equipos / herramientas) y, si hay de las dos, todo de una vez.
