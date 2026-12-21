@@ -3,8 +3,14 @@
     <div class="row-sp">
         <p class="lead">Reemplaza el registro en papel G-FSCA-008. Cada fila es un movimiento en portería.</p>
         <div class="acc">
-            <button type="button" class="btn" id="r-exportar">Exportar a Excel (CSV)</button>
-            <button type="button" class="btn" id="r-imprimir">Imprimir</button>
+            <div class="menu-exp" id="r-menu">
+                <button type="button" class="btn btn-primary" id="r-exportar" aria-haspopup="true" aria-expanded="false">Exportar ▾</button>
+                <div class="menu-exp-lista" id="r-exportar-lista" hidden>
+                    <button type="button" class="menu-exp-op" data-formato="xlsx">Excel (.xlsx)</button>
+                    <button type="button" class="menu-exp-op" data-formato="pdf">PDF</button>
+                    <button type="button" class="menu-exp-op" data-formato="csv">CSV (texto separado por comas)</button>
+                </div>
+            </div>
         </div>
     </div>
     <section class="card filtros">

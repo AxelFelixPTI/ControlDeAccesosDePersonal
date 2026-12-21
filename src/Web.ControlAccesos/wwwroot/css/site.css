@@ -370,3 +370,11 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .chip.chip-hoy{background:transparent;border:0;margin-left:8px;padding-left:0;padding-right:0;color:var(--warn-ink,#92400e)}
 .link-btn{background:none;border:0;padding:0;margin:10px 0 4px;font:inherit;font-size:14px;color:var(--teal-ink);text-decoration:underline;cursor:pointer;align-self:flex-start}.link-btn:hover{text-decoration:none}
 .resp-manual{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+
+/* Botón «Exportar» con menú de formatos */
+.menu-exp{position:relative;display:inline-block}
+.menu-exp-lista{position:absolute;left:0;top:calc(100% + 4px);min-width:230px;background:var(--card,#fff);border:1px solid var(--line,#ccd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;z-index:30}
+.menu-exp-op{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;font:inherit;color:inherit;cursor:pointer}
+.menu-exp-op:hover,.menu-exp-op:focus{background:var(--teal,#0f766e);color:#fff;outline:none}
+@media (min-width:700px){.menu-exp-lista{left:auto;right:0}}
+@media print{.menu-exp{display:none}}

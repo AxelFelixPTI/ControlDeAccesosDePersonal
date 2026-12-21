@@ -23,8 +23,10 @@ public sealed class ReportesController : Controller
 
     private readonly ISrv_Reporte _rep;
     private readonly ISrv_Catalogo_Sede _sedes;
+    private readonly IWebHostEnvironment _env;
+    private readonly ILogger<ReportesController> _log;
 
-    public ReportesController(ISrv_Reporte rep, ISrv_Catalogo_Sede sedes) { _rep = rep; _sedes = sedes; }
+    public ReportesController(ISrv_Reporte rep, ISrv_Catalogo_Sede sedes, IWebHostEnvironment env, ILogger<ReportesController> log) { _rep = rep; _sedes = sedes; _env = env; _log = log; }
 
     [HttpGet] public IActionResult Index() => View();
 
@@ -53,28 +55,48 @@ public sealed class ReportesController : Controller
         });
     }
 
-    /// <summary>Descarga un CSV con los mismos filtros de la pantalla (todas las filas, sin el tope de pantalla).</summary>
+    /// <summary>Descarga el reporte con los mismos filtros de la pantalla (todas las filas, sin el tope de pantalla) en CSV, Excel nativo (xlsx) o PDF.</summary>
     [HttpGet]
-    public async Task<IActionResult> Exportar(string? desde, string? hasta, string? texto, string? tipo, bool soloDesviacion, CancellationToken ct)
+    public async Task<IActionResult> Exportar(string? desde, string? hasta, string? texto, string? tipo, bool soloDesviacion, string? formato, CancellationToken ct)
     {
         var b = await BuscarAsync(desde, hasta, texto, tipo, soloDesviacion, ct);
         if (b.Error is not null) return BadRequest(b.Error);
-        var sb = new StringBuilder();
-        sb.Append("Fecha,Hora,Movimiento,Resultado,Registro tardío,Persona,Documento,Empresa,Solicitud,Zonas,Vigilante,Ítems incumplidos,Desviación,Estado de la desviación,Observación\r\n");
-        foreach (var a in b.Filas!)
+        var baseNombre = "accesos_" + SedeCodigo + "_" + b.Desde!.Value.ToString("yyyyMMdd") + "_" + b.Hasta!.Value.ToString("yyyyMMdd");
+        var enc = new[] { "Fecha", "Hora", "Movimiento", "Resultado", "Registro tardío", "Persona", "Documento", "Empresa", "Solicitud", "Zonas", "Vigilante", "Ítems incumplidos", "Desviación", "Estado de la desviación", "Observación" };
+        var filas = b.Filas!.Select(a => new object?[]
         {
-            sb.Append(string.Join(',', new[]
-            {
-                Csv(a.Fecha_Hora.ToString("yyyy-MM-dd")), Csv(a.Fecha_Hora.ToString("HH:mm")),
-                Csv(a.Tipo_Movimiento == "INGRESO" ? "Ingreso" : "Salida"), Csv(Resultado(a.Resultado)), Csv(a.Es_Registro_Tardio ? "Sí" : "No"),
-                Csv(a.Persona_Nombre), Csv((a.Tipo_Documento + " " + a.Numero_Documento).Trim()), Csv(a.Empresa_Visitante), Csv(a.Codigo_Solicitud),
-                Csv(a.Zonas), Csv(a.Vigilante_Nombre), Csv(a.Items_Incumplidos.ToString(CultureInfo.InvariantCulture)),
-                Csv(a.Codigo_Desviacion), Csv(EstadoDesv(a.Estado_Desviacion)), Csv(a.Observacion),
-            })).Append("\r\n");
+            a.Fecha_Hora.Date, a.Fecha_Hora.ToString("HH:mm"), a.Tipo_Movimiento == "INGRESO" ? "Ingreso" : "Salida", Resultado(a.Resultado), a.Es_Registro_Tardio ? "Sí" : "No",
+            a.Persona_Nombre, (a.Tipo_Documento + " " + a.Numero_Documento).Trim(), a.Empresa_Visitante, a.Codigo_Solicitud, a.Zonas, a.Vigilante_Nombre,
+            a.Items_Incumplidos.ToString(CultureInfo.InvariantCulture), a.Codigo_Desviacion, EstadoDesv(a.Estado_Desviacion), a.Observacion,
+        }).ToList();
+        string Cel(object? v) => v is DateTime d ? d.ToString("yyyy-MM-dd") : v?.ToString() ?? string.Empty;
+
+        switch ((formato ?? "csv").ToLowerInvariant())
+        {
+            case "xlsx":
+                return File(Formatos.XlsxSimple.Crear("Accesos", enc, filas, new double[] { 12, 8, 12, 30, 10, 30, 16, 30, 13, 34, 22, 11, 14, 16, 36 }),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", baseNombre + ".xlsx");
+            case "pdf":
+                try
+                {
+                    byte[]? logo = null;
+                    var fi = _env.WebRootFileProvider.GetFileInfo("img/logo-grupo-trianon.png");
+                    if (fi.Exists) { using var st = fi.CreateReadStream(); using var m = new MemoryStream(); await st.CopyToAsync(m, ct); logo = m.ToArray(); }
+                    var cols = new[] { 0, 1, 2, 5, 6, 7, 8, 3, 10, 12 };   // las columnas que caben en una hoja horizontal
+                    var pdf = Formatos.ReportePdf.Generar("REGISTRO DE ACCESOS DE PERSONAS (G-FSCA-008)",
+                        "Sede " + SedeCodigo + " · del " + b.Desde.Value.ToString("dd/MM/yyyy") + " al " + b.Hasta.Value.ToString("dd/MM/yyyy") + " · " + filas.Count + " movimiento(s)",
+                        cols.Select(c => enc[c]).ToArray(), filas.Select(f => cols.Select(c => Cel(f[c]) is var x && c == 0 ? ((DateTime)f[0]!).ToString("dd/MM/yyyy") : x).ToArray()).ToList(),
+                        new double[] { 1.7, 1, 1.5, 4, 2, 4, 1.8, 3.2, 2.6, 2 }, logo);
+                    return File(pdf, "application/pdf", baseNombre + ".pdf");
+                }
+                catch (Exception ex) { _log.LogError(ex, "REPORTE_PDF ERROR"); return StatusCode(500, "No se pudo generar el PDF en este equipo."); }
+            default:
+                var sb = new StringBuilder();
+                sb.Append(string.Join(',', enc.Select(Csv))).Append("\r\n");
+                foreach (var f in filas) sb.Append(string.Join(',', f.Select(v => Csv(Cel(v))))).Append("\r\n");
+                var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+                return File(bytes, "text/csv; charset=utf-8", baseNombre + ".csv");
         }
-        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
-        var nombre = "accesos_" + SedeCodigo + "_" + b.Desde!.Value.ToString("yyyyMMdd") + "_" + b.Hasta!.Value.ToString("yyyyMMdd") + ".csv";
-        return File(bytes, "text/csv; charset=utf-8", nombre);
     }
 
     // ── apoyo ──────────────────────────────────────────────────────────────────────────────────

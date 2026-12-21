@@ -65,25 +65,31 @@
     [f.desde, f.hasta, f.tipo, f.desv].forEach(function (c) { c.addEventListener('change', cargar); });
     // La descarga se pide con fetch y se entrega como archivo: la pestaña nunca navega (así no se corta la sesión de depuración ni se pierden los filtros)
     // y un error (por ejemplo, rango mayor a 92 días) se muestra como aviso en vez de una página en blanco.
-    var btnExportar = document.getElementById('r-exportar'), exportando = false;
-    btnExportar.addEventListener('click', function () {
-        if (exportando) return;
-        if (!f.desde.value || !f.hasta.value) { CAF.aviso('Indique las fechas «Desde» y «Hasta».', 'warn'); return; }
-        exportando = true; btnExportar.disabled = true;
-        function fin() { exportando = false; btnExportar.disabled = false; }
-        fetch(d.urlExportar + consulta(), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (resp) {
-            if (!resp.ok) return resp.text().then(function (t) { throw new Error(t && t.length < 300 ? t : 'No se pudo exportar.'); });
-            var m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(resp.headers.get('Content-Disposition') || '');
-            var nombre = m ? decodeURIComponent(m[1]) : 'accesos.csv';
-            return resp.blob().then(function (blob) {
-                var url = URL.createObjectURL(blob), a = document.createElement('a');
-                a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-                setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-                CAF.aviso('Archivo generado: ' + nombre);
-            });
-        }).catch(function (e) { CAF.aviso(e.message || 'No se pudo exportar.', 'warn'); }).then(fin);
+    var btnExportar = document.getElementById('r-exportar'), lista = document.getElementById('r-exportar-lista'), exportando = false;
+    function cerrarMenu() { lista.hidden = true; btnExportar.setAttribute('aria-expanded', 'false'); }
+    btnExportar.addEventListener('click', function (e) { e.stopPropagation(); lista.hidden = !lista.hidden; btnExportar.setAttribute('aria-expanded', lista.hidden ? 'false' : 'true'); });
+    document.addEventListener('click', cerrarMenu);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarMenu(); });
+    Array.prototype.forEach.call(lista.querySelectorAll('[data-formato]'), function (op) {
+        op.addEventListener('click', function () {
+            cerrarMenu();
+            if (exportando) return;
+            if (!f.desde.value || !f.hasta.value) { CAF.aviso('Indique las fechas «Desde» y «Hasta».', 'warn'); return; }
+            exportando = true; btnExportar.disabled = true;
+            function fin() { exportando = false; btnExportar.disabled = false; }
+            fetch(d.urlExportar + consulta() + '&formato=' + op.getAttribute('data-formato'), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (resp) {
+                if (!resp.ok) return resp.text().then(function (t) { throw new Error(t && t.length < 300 ? t : 'No se pudo exportar.'); });
+                var m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(resp.headers.get('Content-Disposition') || '');
+                var nombre = m ? decodeURIComponent(m[1]) : 'accesos';
+                return resp.blob().then(function (blob) {
+                    var url = URL.createObjectURL(blob), a = document.createElement('a');
+                    a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+                    CAF.aviso('Archivo generado: ' + nombre);
+                });
+            }).catch(function (e) { CAF.aviso(e.message || 'No se pudo exportar.', 'warn'); }).then(fin);
+        });
     });
-    document.getElementById('r-imprimir').addEventListener('click', function () { window.print(); });
     cargar();
     // Formato de equipos del día (G-FSCA-009 consolidado): abre la vista imprimible en otra pestaña.
     var fdia = document.getElementById('r-fdia'), fdiaIr = document.getElementById('r-fdia-ir'), fdiaHe = document.getElementById('r-fdia-he');
