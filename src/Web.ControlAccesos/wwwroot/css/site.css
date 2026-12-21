@@ -379,3 +379,5 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 @media (min-width:700px){.menu-exp-lista{left:auto;right:0}}
 @media print{.menu-exp{display:none}}
 .vrow-der{flex:1 1 auto;justify-content:flex-end}
+
+.btn-azul{background:#2563A8;border-color:#2563A8;color:#fff}.btn-azul:hover{background:#1E4F86}.btn-info{background:var(--info-bg);border-color:var(--info-bg);color:var(--info-ink)}.btn-info:hover{border-color:var(--info-ink)}
