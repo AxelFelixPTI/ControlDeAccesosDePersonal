@@ -544,9 +544,10 @@
             alListar: function (todos) {
                 ctx.itemsEq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length;
                 ctx.itemsHe = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;
+                // Ya no se pregunta «trae equipos / herramientas»: lo decide la lista declarada.
                 if (ingreso && typeof tEq !== 'undefined') {
-                    if (ctx.itemsEq && !tEq.checked) { tEq.checked = true; tEq.dispatchEvent(new Event('change')); }
-                    if (ctx.itemsHe && !tHe.checked) { tHe.checked = true; tHe.dispatchEvent(new Event('change')); }
+                    if (!!ctx.itemsEq !== tEq.checked) { tEq.checked = !!ctx.itemsEq; tEq.dispatchEvent(new Event('change')); }
+                    if (!!ctx.itemsHe !== tHe.checked) { tHe.checked = !!ctx.itemsHe; tHe.dispatchEvent(new Event('change')); }
                 }
                 if (typeof pintarResp === 'function') pintarResp();
             }
@@ -560,12 +561,9 @@
         if (ingreso) {
             var tEq = el('input', { type: 'checkbox' }), tHe = el('input', { type: 'checkbox' });
             tEq.checked = ctx.equipos; tHe.checked = ctx.herramientas;
-            cuerpo.appendChild(el('div', { class: 'chk-grid', style: null }, [
-                el('label', { class: 'chk' + (ctx.equipos ? ' on' : '') }, [tEq, el('span', { text: 'Trae equipos (laptop, instrumentos)' })]),
-                el('label', { class: 'chk' + (ctx.herramientas ? ' on' : '') }, [tHe, el('span', { text: 'Trae herramientas o materiales' })])
-            ]));
-            tEq.addEventListener('change', function () { ctx.equipos = tEq.checked; tEq.parentNode.classList.toggle('on', tEq.checked); pintarResp(); recargarChecklist(); });
-            tHe.addEventListener('change', function () { ctx.herramientas = tHe.checked; tHe.parentNode.classList.toggle('on', tHe.checked); pintarResp(); recargarChecklist(); });
+            // Los marcadores siguen existiendo (la base y el checklist condicional los usan) pero no se muestran.
+            tEq.addEventListener('change', function () { ctx.equipos = tEq.checked; pintarResp(); recargarChecklist(); });
+            tHe.addEventListener('change', function () { ctx.herramientas = tHe.checked; pintarResp(); recargarChecklist(); });
             cuerpo.appendChild(zonaResp);
         }
 

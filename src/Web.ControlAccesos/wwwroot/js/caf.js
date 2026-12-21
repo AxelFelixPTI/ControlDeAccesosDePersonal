@@ -297,7 +297,6 @@ var CAF = (function () {
             barra.appendChild(el('span', { class: 'visor-esp' }));
             if (sePuedeVer(d)) barra.appendChild(el('a', { class: 'btn btn-sm', href: d.urlVer, target: '_blank', rel: 'noopener', text: 'Abrir en otra pestaña' }));
             barra.appendChild(el('a', { class: 'btn btn-sm btn-primary', href: d.urlDescargar, text: 'Descargar' }));
-            barra.appendChild(boton('Cerrar', cerrar));
         }
         caja.appendChild(el('div', { class: 'modal-h' }, [el('div', { class: 'visor-th' }, [titulo, contador]), el('button', { type: 'button', class: 'btn btn-icon', 'aria-label': 'Cerrar', text: '×', onclick: cerrar })]));
         caja.appendChild(barra); caja.appendChild(area);

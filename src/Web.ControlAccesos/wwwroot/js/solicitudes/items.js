@@ -275,8 +275,19 @@ var ITM = (function () {
                 zona.appendChild(seccion('EQUIPO', almacen)); zona.appendChild(seccion('HERRAMIENTA', almacen));
                 if (!todos.length) return;
                 var pend = ingreso ? todos.filter(function (i) { return i.estadoIngreso === 'PENDIENTE'; }) : todos.filter(function (i) { return i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE'; });
-                if (pend.length) pie.appendChild(el('div', { class: 'row-end' }, [CAF.btn({ icono: 'aprobar', texto: ingreso ? 'Todo conforme (' + pend.length + ')' : 'Todo lo presenta (' + pend.length + ')', modo: 'texto', clase: 'btn-sm',
-                    onclick: function () { CAF.pedir(ingreso ? urls.conformidad : urls.cotejar, { method: 'POST', body: { personaId: o.personaId, itemId: 0, presentado: true } }).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } pintar(); }); } })]));
+                // Conformidad (ingreso) o cotejo (salida) en bloque: por lista (equipos / herramientas) y, si hay de las dos, todo de una vez.
+                function enBloque(lista) {
+                    var seq = Promise.resolve(), fallo = null;
+                    lista.forEach(function (i) { seq = seq.then(function () { if (fallo) return; return CAF.pedir(ingreso ? urls.conformidad : urls.cotejar, { method: 'POST', body: { personaId: o.personaId, itemId: i.id, presentado: true } }).then(function (r) { if (!r.success) fallo = SOL.errores(r); }); }); });
+                    seq.then(function () { if (fallo) CAF.aviso(fallo, 'warn'); pintar(); });
+                }
+                var botonesBloque = [];
+                [['EQUIPO', 'equipos'], ['HERRAMIENTA', 'herramientas y materiales']].forEach(function (c) {
+                    var l = pend.filter(function (i) { return i.clase === c[0]; });
+                    if (l.length) botonesBloque.push(CAF.btn({ icono: 'aprobar', texto: (ingreso ? 'Todos conformes: ' : 'Presenta todos: ') + c[1] + ' (' + l.length + ')', modo: 'texto', clase: 'btn-sm', onclick: function () { enBloque(l); } }));
+                });
+                if (botonesBloque.length > 1) botonesBloque.push(CAF.btn({ icono: 'aprobar', texto: ingreso ? 'Todo conforme (' + pend.length + ')' : 'Todo lo presenta (' + pend.length + ')', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () { enBloque(pend); } }));
+                if (botonesBloque.length) pie.appendChild(el('div', { class: 'row-end' }, botonesBloque));
                 // Firma de la persona
                 var pad = firmaPad(), msg = el('p', { class: 'field-e' });
                 var guardar = CAF.btn({ icono: 'aprobar', texto: 'Guardar firma', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () {
@@ -287,9 +298,15 @@ var ITM = (function () {
                         firmado = true; msg.textContent = ''; CAF.aviso('Firma guardada.');
                     });
                 } });
-                pie.appendChild(el('div', { class: 'sub-card stack' }, [el('h4', { text: 'Firma de la persona (' + (ingreso ? 'ingreso' : 'salida') + ')' + (firmaObligatoria ? '' : ' · opcional') }),
+                var tarjetaFirma = el('div', { class: 'sub-card stack' }, [el('h4', { text: 'Firma de la persona (' + (ingreso ? 'ingreso' : 'salida') + ')' + (firmaObligatoria ? '' : ' · opcional') }),
                     el('p', { class: 'field-h', text: 'Firme después de la conformidad' + (ingreso ? '' : ' y del cotejo') + '. Si cambia algo, la firma se pide de nuevo.' }), pad.nodo, msg,
-                    el('div', { class: 'row-end' }, [CAF.btn({ icono: 'rechazar', texto: 'Borrar', modo: 'texto', clase: 'btn-sm', onclick: function () { pad.borrar(); } }), guardar])]));
+                    el('div', { class: 'row-end' }, [CAF.btn({ icono: 'rechazar', texto: 'Borrar', modo: 'texto', clase: 'btn-sm', onclick: function () { pad.borrar(); } }), guardar])]);
+                if (firmaObligatoria) pie.appendChild(tarjetaFirma);
+                else {   // firma opcional: queda recogida hasta que se necesite
+                    tarjetaFirma.hidden = true;
+                    var abrir = CAF.btn({ icono: 'editar', texto: 'Pedir firma de la persona (opcional)', modo: 'texto', clase: 'btn-sm', onclick: function () { tarjetaFirma.hidden = !tarjetaFirma.hidden; } });
+                    pie.appendChild(el('div', { class: 'row-end' }, [abrir])); pie.appendChild(tarjetaFirma);
+                }
             });
         }
         raiz.appendChild(zona); raiz.appendChild(pie);
