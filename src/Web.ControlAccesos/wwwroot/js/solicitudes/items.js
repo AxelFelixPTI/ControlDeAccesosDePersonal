@@ -124,7 +124,10 @@ var ITM = (function () {
         cuando(nombre, 'NOMBRE', dlN); cuando(marca, 'MARCA', dlMa); cuando(modelo, 'MODELO', dlMo);
         function limpiarSugs() { sugs.textContent = ''; }
         function usar(s) {
-            nombre.value = s.nombre || ''; marca.value = s.marca || ''; modelo.value = s.modelo || (s.marca ? '' : s.marcaModelo || ''); serie.value = s.serie || ''; avSerie.textContent = avisoSerie(serie.value); invId = s.inventarioId || 0;
+            nombre.value = s.nombre || ''; marca.value = s.marca || ''; modelo.value = s.modelo || '';
+            if (!s.marca && !s.modelo && s.marcaModelo) {   // registro anterior a la separación: la primera palabra se propone como marca y el resto como modelo (se puede corregir)
+                var partes = String(s.marcaModelo).trim().split(/\s+/); marca.value = partes.shift() || ''; modelo.value = partes.join(' ');
+            } serie.value = s.serie || ''; avSerie.textContent = avisoSerie(serie.value); invId = s.inventarioId || 0;
             if (s.fuente === 'INVENTARIO') prop.value = 'GRUPO';
             limpiarSugs(); busca.value = '';
         }
