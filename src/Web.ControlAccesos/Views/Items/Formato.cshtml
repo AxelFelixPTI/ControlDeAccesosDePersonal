@@ -24,7 +24,10 @@
 <body>
 <div class="barra">
     <button type="button" id="f-imprimir">Imprimir</button>
-    <a class="boton" href="@Url.Action("FormatoPdf", "Items", new { clase = Model.Clase, solicitudId = Model.PorSolicitud ? Model.Filas.First().ID_Solicitud : 0, fecha = Model.Fecha?.ToString("yyyy-MM-dd") })">Exportar PDF</a>
+    @if (Model.Filas.Any())
+    {
+    <a class="boton" href="@Url.Action("FormatoPdf", "Items", new { clase = Model.Clase, solicitudId = Model.PorSolicitud ? Model.Filas[0].ID_Solicitud : 0, fecha = Model.Fecha?.ToString("yyyy-MM-dd") })">Exportar PDF</a>
+    }
     <span>@(Model.PorSolicitud ? "Formato de la solicitud" : "Consolidado del día " + fechaTxt) · @Model.Filas.Count fila(s). Solo se imprime lo registrado: no hay filas en blanco.</span>
 </div>
 
