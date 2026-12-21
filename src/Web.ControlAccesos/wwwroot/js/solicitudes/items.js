@@ -157,12 +157,13 @@ var ITM = (function () {
         // La cámara solo se ofrece donde se puede usar (teléfono o tableta con navegador compatible); en PC queda el teclado o un lector USB.
         if (puedeEscanear()) serieFila.appendChild(CAF.btn({ icono: 'camara', texto: 'Leer serie con la cámara', modo: 'icono', onclick: function () { escanear(function (v) { serie.value = v.toUpperCase(); serie.dispatchEvent(new Event('input')); }); } }));
         var campoSerie = SOL.campo(esEq ? 'Número de serie' : 'Serie (opcional)', serieFila); campoSerie.appendChild(avSerie);
-        var nodo = el('div', { class: 'stack' }, [
-            SOL.campo('Buscar', buscaFila, 'Por número de serie o por código de activo del Grupo (LP-00…). Si ya se declaró antes o está en el inventario, se completa solo. Un lector de barras USB escribe aquí.'),
-            sugs, dlN, dlMa, dlMo,
+        var nodo = el('div', { class: 'stack' }, ([
+            // Las herramientas y materiales no tienen código ni serie confiable: no llevan buscador, solo sugerencias al escribir la descripción.
+            !esEq ? null : SOL.campo('Buscar', buscaFila, 'Por número de serie o por código de activo del Grupo (LP-00…). Si ya se declaró antes o está en el inventario, se completa solo. Un lector de barras USB escribe aquí.'),
+            esEq ? sugs : null, dlN, dlMa, dlMo,
             SOL.fila(esEq ? [SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-m', SOL.campo('Marca', marca)), SOL.w('f-m', SOL.campo('Modelo', modelo))] : [SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre))]),   // la guía manual (G-FSCA-010) solo pide descripción, cantidad, serie y observación
             SOL.fila([SOL.w('f-l', campoSerie), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario del equipo', prop, 'De quién es: de la persona, de su empresa o del Grupo.'))]),
-            SOL.campo('Observación (opcional)', obs), error]);
+            SOL.campo('Observación (opcional)', obs), error]).filter(Boolean));
         function leer() {
             return { nombre: nombre.value, marca: marca.value, modelo: modelo.value, marcaModelo: (marca.value + ' ' + modelo.value).trim(), serie: serie.value, cantidad: esEq ? 1 : Number(cant.value) || 0, observacion: obs.value, propietario: prop.value, inventarioId: invId, clase: clase };
         }
