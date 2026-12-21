@@ -183,38 +183,50 @@ var ITM = (function () {
     // Guía electrónica (de remisión, física o digital) que cubre parte de las herramientas y materiales. Se añade con su código; sin ella se asume la guía
     // manual (G-FSCA-010), que es la lista de abajo. Las dos conviven. Se guarda como REMISION + código (varios códigos separados por coma). almacen.guia: {obtener, guardar}.
     function bloqueGuia(almacen) {
-        var estado = el('p', { class: 'field-h' }), acciones = el('span', {});
+        var estado = el('div', {}), acciones = el('span', {});
+        estado.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
         acciones.style.cssText = 'display:inline-flex;gap:8px;flex-wrap:wrap';
-        function pintar(g) {
-            var codigo = g.tipo === 'REMISION' ? (g.numero || '') : '';
-            var editable = almacen.editable && g.puedeEditar !== false;
-            estado.textContent = codigo ? 'Guía electrónica: ' + codigo + ' · lo demás va en la guía manual (la lista de arriba).' : '';
-            estado.hidden = !codigo;
+        var codigos = [], editable = false;
+        function texto() { return codigos.join(', '); }
+        function pintar() {
+            estado.textContent = ''; estado.hidden = !codigos.length;
+            if (codigos.length) {
+                estado.appendChild(el('span', { class: 'field-h', text: codigos.length > 1 ? 'Guías electrónicas:' : 'Guía electrónica:' }));
+                codigos.forEach(function (c) {
+                    var chip = el('span', { class: 'chip c-line', text: c });
+                    if (editable) { var x = el('button', { type: 'button', class: 'btn btn-sm', text: '×', title: 'Quitar esta guía', 'aria-label': 'Quitar la guía ' + c }); x.style.cssText = 'min-height:22px;padding:0 6px;margin-left:6px';
+                        x.addEventListener('click', function () { guardar(codigos.filter(function (y) { return y !== c; }), function () { }); }); chip.appendChild(x); }
+                    estado.appendChild(chip);
+                });
+                estado.appendChild(el('span', { class: 'field-h', text: '· lo demás va en la guía manual (la lista de arriba)' }));
+            }
             acciones.textContent = '';
-            if (!editable) return;
-            acciones.appendChild(CAF.btn({ icono: 'agregar', texto: codigo ? 'Cambiar guía electrónica' : 'Añadir guía', modo: 'texto', clase: 'btn-sm btn-azul', onclick: function () { dialogo(codigo); } }));
-            if (codigo) acciones.appendChild(CAF.btn({ texto: 'Quitar guía', modo: 'texto', clase: 'btn-sm btn-danger-o', onclick: function () { guardar('', function () { }); } }));
+            if (editable) acciones.appendChild(CAF.btn({ icono: 'agregar', texto: 'Añadir guía', modo: 'texto', clase: 'btn-sm btn-azul', onclick: dialogo }));
         }
-        function guardar(valor, fin) {
-            return almacen.guia.guardar(valor ? 'REMISION' : '', valor).then(function (r) {
+        function guardar(lista, fin) {
+            var v = lista.join(', ');
+            return almacen.guia.guardar(v ? 'REMISION' : '', v).then(function (r) {
                 if (!r.success) { fin(SOL.errores(r)); return; }
-                CAF.aviso(valor ? 'Guía guardada.' : 'Guía quitada.'); pintar({ tipo: valor ? 'REMISION' : '', numero: valor, puedeEditar: true }); fin('');
+                codigos = lista; CAF.aviso('Guías actualizadas.'); pintar(); fin('');
             });
         }
-        // Submodal: el código de la guía electrónica (de remisión, física o digital).
-        function dialogo(actual) {
+        // Submodal chico: un código por vez; se pueden añadir tantas guías como traiga la persona.
+        function dialogo() {
             var num = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Ej. T001-000123' })), err = el('p', { class: 'err', hidden: true });
-            num.value = actual || '';
-            var cuerpo = el('div', { class: 'stack' }, [el('p', { class: 'field-h', text: 'Escriba el código de la guía de remisión electrónica (física o digital) que cubre parte de las herramientas o materiales. Lo que no cubra esa guía se registra en la guía manual, en la lista. Si hay más de una, sepárelas con coma.' }), SOL.campo('Código de la guía electrónica *', num), err]);
+            var cuerpo = el('div', { class: 'stack' }, [el('p', { class: 'field-h', text: 'Código de una guía de remisión electrónica (física o digital) que cubre parte de las herramientas o materiales. Si trae más de una, añádalas una por una. Lo no cubierto va en la guía manual.' }), SOL.campo('Código de la guía *', num), err]);
             CAF.modal('Añadir guía electrónica', cuerpo, [
                 { texto: 'Cancelar', onclick: function (c) { c(); } },
                 { texto: 'Guardar guía', tipo: 'primary', onclick: function (c) {
-                    var v = num.value.trim().replace(/\s+/g, ' ');
+                    var v = num.value.trim().replace(/[\s,]+/g, '-');
                     if (!v) { err.textContent = 'Escriba el código de la guía.'; err.hidden = false; return; }
-                    guardar(v, function (m) { if (m) { err.textContent = m; err.hidden = false; } else c(); });
+                    if (codigos.indexOf(v) >= 0) { err.textContent = 'Esa guía ya está registrada.'; err.hidden = false; return; }
+                    guardar(codigos.concat([v]), function (m) { if (m) { err.textContent = m; err.hidden = false; } else c(); });
                 } }], 'chico');
         }
-        almacen.guia.obtener().then(pintar);
+        almacen.guia.obtener().then(function (g) {
+            codigos = g.tipo === 'REMISION' && g.numero ? g.numero.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+            editable = !!(almacen.editable && g.puedeEditar !== false); pintar();
+        });
         return { estado: estado, acciones: acciones };
     }
 

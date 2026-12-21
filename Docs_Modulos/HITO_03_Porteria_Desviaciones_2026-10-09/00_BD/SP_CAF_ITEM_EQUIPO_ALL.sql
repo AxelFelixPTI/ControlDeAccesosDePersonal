@@ -1088,7 +1088,7 @@ $$;
 CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_GUIA_GUARDAR"(
     IN    "HV_ID_Solicitud_Persona" BIGINT,
     IN    "HV_Tipo"                 VARCHAR(10),
-    IN    "HV_Numero"               VARCHAR(60),
+    IN    "HV_Numero"               VARCHAR(200),
     IN    "HV_UsuarioID"            BIGINT,
     INOUT "HV_Codigo_Resp"          INT DEFAULT NULL,
     INOUT "HV_Mensaje"              VARCHAR(250) DEFAULT NULL
@@ -1096,7 +1096,7 @@ CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_GUIA_GUARDAR"(
 LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_tipo   VARCHAR(10) := NULLIF(UPPER(TRIM(COALESCE("HV_Tipo", ''))), '');
-    lv_num    VARCHAR(60) := NULLIF(UPPER(TRIM(COALESCE("HV_Numero", ''))), '');
+    lv_num    VARCHAR(200) := NULLIF(UPPER(TRIM(COALESCE("HV_Numero", ''))), '');
     lv_sol    BIGINT;
     lv_rol    VARCHAR(12);
     lv_motivo VARCHAR(250);
@@ -1127,7 +1127,7 @@ BEGIN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El tipo de guía debe ser REMISION o MANUAL.'; RETURN;
         END IF;
         IF lv_tipo IS NULL THEN lv_num := NULL; END IF;
-        IF lv_num IS NOT NULL AND LENGTH(lv_num) > 60 THEN
+        IF lv_num IS NOT NULL AND LENGTH(lv_num) > 200 THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El número de guía supera el largo permitido.'; RETURN;
         END IF;
         IF lv_tipo = 'REMISION' AND lv_num IS NULL THEN
