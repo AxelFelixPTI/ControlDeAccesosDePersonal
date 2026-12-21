@@ -160,7 +160,7 @@ var ITM = (function () {
         var nodo = el('div', { class: 'stack' }, [
             SOL.campo('Buscar', buscaFila, 'Por número de serie o por código de activo del Grupo (LP-00…). Si ya se declaró antes o está en el inventario, se completa solo. Un lector de barras USB escribe aquí.'),
             sugs, dlN, dlMa, dlMo,
-            SOL.fila([SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-m', SOL.campo(esEq ? 'Marca' : 'Marca (opcional)', marca)), SOL.w('f-m', SOL.campo(esEq ? 'Modelo' : 'Modelo (opcional)', modelo))]),
+            SOL.fila(esEq ? [SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-m', SOL.campo('Marca', marca)), SOL.w('f-m', SOL.campo('Modelo', modelo))] : [SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre))]),   // la guía manual (G-FSCA-010) solo pide descripción, cantidad, serie y observación
             SOL.fila([SOL.w('f-l', campoSerie), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario del equipo', prop, 'De quién es: de la persona, de su empresa o del Grupo.'))]),
             SOL.campo('Observación (opcional)', obs), error]);
         function leer() {
