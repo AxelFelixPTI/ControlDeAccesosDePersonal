@@ -392,7 +392,10 @@ window.CAF_AYUDA_TEC = {
   "tablas": [
    "CAF_Desviacion",
    "CAF_Evento",
+   "CAF_Parametro",
    "CAF_Persona_Externa",
+   "CAF_Persona_Firma",
+   "CAF_Persona_Item",
    "CAF_Personal_Extension",
    "CAF_Personal_Sede_Adicional",
    "CAF_Registro_Acceso",
@@ -515,6 +518,43 @@ window.CAF_AYUDA_TEC = {
   "servicios": [],
   "sps": [],
   "tablas": []
+ },
+ "Items": {
+  "servicios": [
+   "Srv_ItemEquipo"
+  ],
+  "sps": [
+   "ERP_CAF_EQUIPO_BUSCAR",
+   "ERP_CAF_EQUIPO_BUSCAR_PREVIO",
+   "ERP_CAF_ITEM_ACTUALIZAR",
+   "ERP_CAF_ITEM_CONFORMIDAD",
+   "ERP_CAF_ITEM_COTEJAR",
+   "ERP_CAF_ITEM_DECLARAR",
+   "ERP_CAF_ITEM_FIRMAR",
+   "ERP_CAF_ITEM_FIRMAS",
+   "ERP_CAF_ITEM_LISTAR",
+   "ERP_CAF_ITEM_PERMISOS",
+   "ERP_CAF_ITEM_QUITAR",
+   "ERP_CAF_ITEM_ULTIMOS"
+  ],
+  "tablas": [
+   "CAF_Equipo_Conocido",
+   "CAF_Evento",
+   "CAF_Parametro",
+   "CAF_Persona_Externa",
+   "CAF_Persona_Firma",
+   "CAF_Persona_Item",
+   "CAF_Rol",
+   "CAF_Rol_Licencia",
+   "CAF_Solicitud",
+   "CAF_Solicitud_Dia",
+   "CAF_Solicitud_Persona",
+   "CAF_Usuario_Rol",
+   "Catalogo_Licencia",
+   "Catalogo_Tipo_Acceso",
+   "Rol",
+   "Usuario"
+  ]
  },
  "Parametros": {
   "servicios": [
@@ -872,6 +912,8 @@ window.CAF_AYUDA_TEC = {
    "CAF_Evento",
    "CAF_Parametro",
    "CAF_Persona_Externa",
+   "CAF_Persona_Firma",
+   "CAF_Persona_Item",
    "CAF_Personal_Extension",
    "CAF_Personal_Sede_Adicional",
    "CAF_Registro_Acceso",

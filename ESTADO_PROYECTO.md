@@ -74,3 +74,8 @@ Script `12_F5E_ITEMS_PERMISOS_FIRMA.sql` (licencias `LIC_CAF_ITEMS_VER` al Coord
 ## F5e · parte 5: ayudas para registrar rápido (2026-12-21)
 
 Hecho: «Traer los de su última visita» (ERP_CAF_ITEM_ULTIMOS, se declaran con las mismas reglas; lo ven solicitante, Vigilancia y editor de activos), búsqueda también por el FINAL del código de activo, aviso no bloqueante de serie genérica/corta y de IMEI con dígito de control incorrecto, y lectura de código con la cámara (detector del propio navegador, sin librerías; el botón solo aparece si el navegador lo trae, hay cámara y la página es https o localhost; el lector USB escribe en el campo Buscar). Suite EQUIPOS_HERRAMIENTAS 133/133; las 20 suites en verde en base nueva. Probado en navegador: traer los de la última visita y los avisos. **No probado:** la cámara (el navegador de prueba no trae el detector) ni en celular real.
+
+## F5e · parte 6: ayuda (2026-12-21)
+
+Manual (yuda/manual.js) con equipos y herramientas en Nueva solicitud, Coordinación y Vigilancia (incluye permisos, firma por parámetro, atajos de registro y la limitación de la verificación en grupo); ficha técnica regenerada. Solo se verificó la sintaxis (
+ode --check); no se recorrió el panel de ayuda en navegador.
