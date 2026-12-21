@@ -76,5 +76,6 @@ Vigilancia individual con ítems, conformidad, cotejo y firma (items.js). Pendie
 - 2026-12-21 · F5e parte 11 (D-037): guía de remisión / guía manual por persona para las herramientas (script 14).
 
 - 2026-12-21 · F5e parte 12 (D-038): impresión de G-FSCA-009/010 por solicitud y consolidado del día de equipos (Reportes).
+- 2026-12-21 · F5e parte 13 (D-039): exportar a PDF los formatos 009/010 con PDFsharp-MigraDoc 6.2.4 (MIT; la 6.5 es AGPL). Logo PNG nuevo. Fuente para Linux pendiente.
 
 - 2026-12-21 · Formatos impresos rehechos a imagen de los Excel G-FSCA-009/010 (cabecera azul, logo `wwwroot/img/logo-grupo-trianon.webp`, columnas y proporciones del original). La CSP ahora permite `img-src data:` (firmas).

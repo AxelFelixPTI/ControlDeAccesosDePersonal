@@ -16,7 +16,9 @@ namespace Web.ControlAccesos.Controllers;
 public sealed class ItemsController : Controller
 {
     private readonly ISrv_ItemEquipo _srv;
-    public ItemsController(ISrv_ItemEquipo srv) => _srv = srv;
+    private readonly IWebHostEnvironment _env;
+    private readonly ILogger<ItemsController> _log;
+    public ItemsController(ISrv_ItemEquipo srv, IWebHostEnvironment env, ILogger<ItemsController> log) { _srv = srv; _env = env; _log = log; }
 
     private static object Sug(Dto_EquipoSugerido s) => new
     {
@@ -97,6 +99,33 @@ public sealed class ItemsController : Controller
         var r = await _srv.FormatoAsync(clase, solicitudId, f, User.UsuarioId(), ct);
         if (!r.Success) return BadRequest(r.Message);
         return View("Formato", new FormatoVM { Clase = clase, Fecha = f, PorSolicitud = solicitudId > 0, Filas = r.Data ?? new List<Dto_ItemFormato>() });
+    }
+
+    /// <summary>Descarga el mismo formato como PDF (PDFsharp + MigraDoc), con el diseño de los Excel originales.</summary>
+    [HttpGet]
+    public async Task<IActionResult> FormatoPdf(string clase, long solicitudId, string? fecha, CancellationToken ct)
+    {
+        clase = (clase ?? string.Empty).ToUpperInvariant();
+        DateTime? f = null;
+        if (solicitudId <= 0)
+        {
+            if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)) return BadRequest("Indique la fecha (aaaa-mm-dd).");
+            f = d.Date;
+        }
+        var r = await _srv.FormatoAsync(clase, solicitudId, f, User.UsuarioId(), ct);
+        if (!r.Success) return BadRequest(r.Message);
+        var vm = new FormatoVM { Clase = clase, Fecha = f, PorSolicitud = solicitudId > 0, Filas = r.Data ?? new List<Dto_ItemFormato>() };
+        if (vm.Filas.Count == 0) return BadRequest("No hay datos para el formato.");
+        try
+        {
+            byte[]? logo = null;
+            var fi = _env.WebRootFileProvider.GetFileInfo("img/logo-grupo-trianon.png");
+            if (fi.Exists) { using var st = fi.CreateReadStream(); using var ms = new MemoryStream(); await st.CopyToAsync(ms, ct); logo = ms.ToArray(); }
+            var bytes = Formatos.FormatoPdf.Generar(vm, logo);
+            var nombre = (clase == "EQUIPO" ? "G-FSCA-009" : "G-FSCA-010") + (vm.PorSolicitud ? "_" + vm.Filas[0].Codigo_Solicitud : "_" + f!.Value.ToString("yyyy-MM-dd")) + ".pdf";
+            return File(bytes, "application/pdf", nombre);
+        }
+        catch (Exception ex) { _log.LogError(ex, "FORMATO_PDF ERROR"); return StatusCode(500, "No se pudo generar el PDF en este equipo."); }
     }
 
     /// <summary>Guía de remisión o guía manual de las herramientas de una persona.</summary>

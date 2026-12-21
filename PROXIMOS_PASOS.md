@@ -33,3 +33,4 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 11 hecha (2026-12-21, D-037):** guía de remisión o manual. Sigue: impresión de G-FSCA-009/010 (por solicitud y consolidada del día desde Reportes).
 
 **F5e parte 12 hecha (2026-12-21, D-038):** impresión de formatos. Falta: probar con impresora/PDF real y ajustar el diseño al papel original, el botón en Vigilancia, y la foto de la guía.
+**F5e parte 13 hecha (D-039):** exportar PDF. Falta: comparar con el usuario el PDF vs. la vista HTML; resolver la fuente para Render (Liberation Sans + `IFontResolver`) antes de desplegar.
