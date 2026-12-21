@@ -174,7 +174,17 @@
         var l = personasDe(s), acciones = accionesGrupo(s, l), elegida = null, marcados = {};
         var cuerpo = el('div', { class: 'stack' });
         var mod = CAF.modal('Verificación en grupo · ' + s.codigo, cuerpo, [{ texto: 'Cancelar', onclick: function (c) { c(); } }], 'ancho');
+        // F5e: cuántas personas de cada acción tienen ítems (equipos o herramientas) pendientes de conformidad o cotejo
+        var pend = { INGRESO: {}, SALIDA: {} }, enPaso1 = false;
+        CAF.pedir(d.urlItemsListar + '?solicitudId=' + s.solicitudId + '&personaId=0').then(function (r) {
+            (r.success ? r.data : []).forEach(function (i) {
+                if (i.estadoIngreso === 'PENDIENTE') pend.INGRESO[i.personaId] = (pend.INGRESO[i.personaId] || 0) + 1;
+                if (i.estadoIngreso === 'CONFORME' && i.estadoSalida === 'PENDIENTE') pend.SALIDA[i.personaId] = (pend.SALIDA[i.personaId] || 0) + 1;
+            });
+            if (enPaso1) paso1();
+        });
         function paso1() {
+            enPaso1 = true;
             cuerpo.textContent = '';
             cuerpo.appendChild(el('p', { class: 'field-h', text: (s.empresa || '') + ' · ' + s.codigo + ' · ' + l.length + ' personas' }));
             cuerpo.appendChild(el('h4', { text: 'Paso 1 de 3 · ¿Qué desea hacer?' }));
@@ -182,7 +192,7 @@
             acciones.forEach(function (a) {
                 var n = a.elegibles.length, off = !n; if (n) hay = true;
                 var b = el('button', { type: 'button', class: 'btn vgrp-op' + (off ? ' is-off' : ''), onclick: function () { elegir(a); } }, [
-                    el('strong', { text: a.titulo }), el('span', { class: 'field-h', text: ' · ' + n + (n === 1 ? ' persona puede' : ' personas pueden') }),
+                    el('strong', { text: a.titulo }), el('span', { class: 'field-h', text: ' · ' + n + (n === 1 ? ' persona puede' : ' personas pueden') + (function () { var k = a.elegibles.filter(function (x) { return (pend[a.id] || {})[x.id] > 0; }).length; return k ? ' · ' + k + (k === 1 ? ' con ítems pendientes' : ' con ítems pendientes') : ''; })() }),
                     el('span', { class: 'field-h', text: ' — ' + (off && a.nota ? a.nota : a.ayuda) })]);
                 if (off) { b.disabled = true; }
                 cuerpo.appendChild(b);
@@ -190,7 +200,7 @@
             if (!acciones.length) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Su perfil no permite registrar acciones en esta solicitud.' }));
             else if (!hay) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Por ahora ninguna persona de esta solicitud tiene una acción disponible.' }));
         }
-        function elegir(a) { elegida = a; marcados = {}; a.elegibles.forEach(function (x) { marcados[x.id] = true; }); paso2(); }
+        function elegir(a) { enPaso1 = false; elegida = a; marcados = {}; a.elegibles.forEach(function (x) { marcados[x.id] = true; }); paso2(); }
         function paso2() {
             cuerpo.textContent = '';
             var a = elegida;
