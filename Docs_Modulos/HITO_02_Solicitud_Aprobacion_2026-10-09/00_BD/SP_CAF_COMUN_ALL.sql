@@ -121,6 +121,9 @@ BEGIN
         IF "HV_Clave" = 'DOCUMENTO_INGRESO_MAX_MB' AND COALESCE("HV_Valor", '') !~ '^([1-9]|[12][0-9]|30)$' THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El tamaño máximo del documento de ingreso debe ser un número entero de 1 a 30 (MB).'; RETURN;
         END IF;
+        IF "HV_Clave" = 'EQUIPO_TIPOS_INVENTARIO' AND COALESCE("HV_Valor", '') !~ '^([0-9]{2})(,[0-9]{2})*$' THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Escriba los códigos de tipo de equipo de dos dígitos separados por coma (por ejemplo 07,14,23).'; RETURN;
+        END IF;
         IF "HV_Clave" = 'SOLICITUD_HORA_CORTE_VENCIMIENTO' AND COALESCE("HV_Valor", '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La hora de corte debe tener el formato HH:MM (de 00:00 a 23:59).'; RETURN;
         END IF;

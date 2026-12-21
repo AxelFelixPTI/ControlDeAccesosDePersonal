@@ -56,3 +56,7 @@ Cierre de poda (suite de checklist, documentos, índice) · ayuda técnica regen
 ## F5e en diseño (2026-12-18)
 
 Equipos y herramientas: secciones separadas (G-FSCA-009 / G-FSCA-010), declaración en la solicitud y en portería, ingreso detenido hasta la conformidad, cotejo en la salida, firma con el dedo, búsqueda con caché propia + inventario HANA (solo personal interno). Detalle en `Docs_Documentacion/DISENO_F5E_EQUIPOS_Y_HERRAMIENTAS.md`. Siguiente: aprobación de mockups y luego BD (`11_`).
+
+## F5e parte 1 de BD hecha (2026-12-21)
+
+Script 11, `SP_CAF_ITEM_EQUIPO_ALL.sql` y la suite `PRUEBAS_FASE1_EQUIPOS_HERRAMIENTAS.sql` (108/108). Portería: el ingreso se detiene con ítems sin conformidad o sin firma; la salida exige el cotejo y la firma, y un ítem «no presentado» obliga a registrar la desviación. Siguiente: capas .NET y pantallas (D-033).

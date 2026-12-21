@@ -217,7 +217,13 @@ DECLARE
     lv_franja   CHAR(1) := 'N';
     lv_fuera    BOOLEAN := FALSE;
     lv_desc     VARCHAR(2100);
+    lv_it_pend  INT := 0;
+    lv_it_eq    INT := 0;
+    lv_it_h     INT := 0;
+    lv_it_conf  TIMESTAMP;
+    lv_it_firma TIMESTAMP;
 BEGIN
+    -- V1.2 2026-12-21 (F5e): ítems declarados (equipos y herramientas) con conformidad y firma antes del ingreso
     -- V1.1 2026-11-09 (D-227): contratista con franja: ingresos repetidos y desviación si llega fuera de franja
     "HV_Codigo_Resp" := 500;
     "HV_Mensaje"     := 'Error interno en ERP_CAF_PORTERIA_INGRESO_REGISTRAR';
@@ -324,15 +330,43 @@ BEGIN
             END IF;
         END IF;
 
-        -- Quien trae equipos o herramientas y entra necesita su respaldo registrado (RN-14)
+        -- F5e: ítems declarados de la persona (los que ya salieron como NO_PRESENTADO no cuentan)
         IF lv_res IN ('INGRESA','INGRESA_RESTRINGIDO') THEN
-            IF lv_trae_eq = 'Y' AND NOT EXISTS (
+            SELECT COALESCE(SUM(CASE WHEN I."Estado_Ingreso" = 'PENDIENTE' THEN 1 ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN I."Clase" = 'EQUIPO' THEN 1 ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN I."Clase" = 'HERRAMIENTA' THEN 1 ELSE 0 END), 0),
+                   MAX(I."Fecha_Conformidad")
+              INTO lv_it_pend, lv_it_eq, lv_it_h, lv_it_conf
+              FROM "CAF_Persona_Item" I
+             WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Salida" <> 'NO_PRESENTADO';
+            IF lv_it_pend > 0 THEN
+                "HV_Codigo_Resp" := 101;
+                "HV_Mensaje" := 'Hay ' || CAST(lv_it_pend AS VARCHAR) || ' ítem(s) de equipos o herramientas sin conformidad: dé conformidad a cada uno antes del ingreso.'; RETURN;
+            END IF;
+            IF lv_it_eq > 0 AND lv_trae_eq <> 'Y' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La persona tiene equipos declarados: marque «Trae equipos».'; RETURN;
+            END IF;
+            IF lv_it_h > 0 AND lv_trae_h <> 'Y' THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'La persona tiene herramientas declaradas: marque «Trae herramientas o materiales».'; RETURN;
+            END IF;
+            IF lv_it_eq + lv_it_h > 0 THEN
+                SELECT MAX(F."Fecha_Firma") INTO lv_it_firma FROM "CAF_Persona_Firma" F
+                 WHERE F."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND F."Momento" = 'INGRESO';
+                IF lv_it_firma IS NULL OR lv_it_firma < lv_it_conf THEN
+                    "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'Falta la firma de quien ingresa, tomada después de la conformidad de los ítems.'; RETURN;
+                END IF;
+            END IF;
+        END IF;
+
+        -- Quien trae equipos o herramientas y entra necesita su respaldo registrado (RN-14); la lista declarada lo reemplaza
+        IF lv_res IN ('INGRESA','INGRESA_RESTRINGIDO') THEN
+            IF lv_trae_eq = 'Y' AND lv_it_eq = 0 AND NOT EXISTS (
                    SELECT 1 FROM "CAF_Respaldo_Persona" RP JOIN "CAF_Respaldo" RS ON RS."ID_Respaldo" = RP."ID_Respaldo"
                     WHERE RP."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND RP."Eliminado" = 'N'
                       AND RS."Eliminado" = 'N' AND RS."Categoria" = 'EQUIPOS') THEN
                 "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'Registre primero el respaldo de los equipos (formato G-FSCA-009).'; RETURN;
             END IF;
-            IF lv_trae_h = 'Y' AND NOT EXISTS (
+            IF lv_trae_h = 'Y' AND lv_it_h = 0 AND NOT EXISTS (
                    SELECT 1 FROM "CAF_Respaldo_Persona" RP JOIN "CAF_Respaldo" RS ON RS."ID_Respaldo" = RP."ID_Respaldo"
                     WHERE RP."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND RP."Eliminado" = 'N'
                       AND RS."Eliminado" = 'N' AND RS."Categoria" = 'HERRAMIENTAS_MATERIALES') THEN
@@ -439,7 +473,13 @@ DECLARE
     lv_msg_r    VARCHAR(250);
     lv_c        INT;
     lv_m        VARCHAR(250);
+    lv_it_tot   INT := 0;
+    lv_it_sin   INT := 0;
+    lv_it_falta INT := 0;
+    lv_it_cot   TIMESTAMP;
+    lv_it_firma TIMESTAMP;
 BEGIN
+    -- V1.1 2026-12-21 (F5e): cotejo de los ítems declarados y firma de salida
     -- V1.0 2026-10-17
     "HV_Codigo_Resp" := 500;
     "HV_Mensaje"     := 'Error interno en ERP_CAF_PORTERIA_SALIDA_REGISTRAR';
@@ -509,6 +549,30 @@ BEGIN
             "HV_Mensaje" := 'Responda todos los ítems del checklist, ni más ni menos, con el formato id:Y o id:N.'; RETURN;
         END IF;
 
+        -- F5e: cotejo de los ítems que ingresaron con conformidad
+        SELECT COUNT(*), COALESCE(SUM(CASE WHEN I."Estado_Salida" = 'PENDIENTE' THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN I."Estado_Salida" = 'NO_PRESENTADO' AND I."Fecha_Cotejo" >= lv_ingreso THEN 1 ELSE 0 END), 0),
+               MAX(I."Fecha_Cotejo")
+          INTO lv_it_tot, lv_it_sin, lv_it_falta, lv_it_cot
+          FROM "CAF_Persona_Item" I
+         WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Ingreso" = 'CONFORME'
+           AND (I."Estado_Salida" <> 'NO_PRESENTADO' OR I."Fecha_Cotejo" >= lv_ingreso);
+        IF lv_it_sin > 0 THEN
+            "HV_Codigo_Resp" := 101;
+            "HV_Mensaje" := 'Falta cotejar ' || CAST(lv_it_sin AS VARCHAR) || ' ítem(s) de equipos o herramientas antes de registrar la salida.'; RETURN;
+        END IF;
+        IF lv_it_tot > 0 THEN
+            SELECT MAX(F."Fecha_Firma") INTO lv_it_firma FROM "CAF_Persona_Firma" F
+             WHERE F."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND F."Momento" = 'SALIDA';
+            IF lv_it_firma IS NULL OR lv_it_firma < lv_it_cot THEN
+                "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'Falta la firma de quien sale, tomada después del cotejo de los ítems.'; RETURN;
+            END IF;
+        END IF;
+        IF lv_it_falta > 0 AND lv_incumple = 0 THEN
+            "HV_Codigo_Resp" := 400;
+            "HV_Mensaje" := 'Hay ítems que no se presentan: marque lo que no cumple en el checklist y registre la desviación.'; RETURN;
+        END IF;
+
         IF lv_incumple = 0 THEN
             IF ("HV_Desv_Descripcion" IS NOT NULL AND LENGTH(TRIM("HV_Desv_Descripcion")) > 0) OR "HV_ID_Tratamiento" IS NOT NULL THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Todos los ítems cumplen: no corresponde registrar una desviación.'; RETURN;
@@ -550,6 +614,13 @@ BEGIN
                "Fecha_Hora_Salida" = lv_hecho,
                "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
          WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+
+        -- F5e: si vuelve mañana (franja), los ítems que sí salieron se vuelven a confirmar y cotejar ese día
+        UPDATE "CAF_Persona_Item"
+           SET "Estado_Ingreso" = 'PENDIENTE', "Estado_Salida" = 'PENDIENTE', "Fecha_Conformidad" = NULL, "Fecha_Cotejo" = NULL,
+               "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
+         WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND "Eliminado" = 'N' AND "Estado_Salida" = 'PRESENTADO'
+           AND EXISTS (SELECT 1 FROM "CAF_Solicitud_Persona" X WHERE X."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND X."Estado" = 'ESPERADA');
 
         CALL "ERP_CAF_EVENTO_REGISTRAR"('REGISTRO_ACCESO', lv_reg, lv_sol, 'SALIDA',
              lv_nombre || ' · ' || lv_res || CASE WHEN lv_tardio = 'Y' THEN ' · registro tardío' ELSE '' END,

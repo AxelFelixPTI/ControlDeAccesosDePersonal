@@ -54,3 +54,7 @@ Visitante externo, contratista (por franja de días), visitante interno y person
 ## F5e · Equipos y herramientas (2026-12-18)
 
 Solo diseño y mockups; **sin código ni SQL todavía**. Ver `Docs_Documentacion/DISENO_F5E_EQUIPOS_Y_HERRAMIENTAS.md` (reglas, búsqueda con caché propia e inventario HANA, espejo ficticio, fases) y `Docs_Documentacion/mockups_F5e/`.
+
+## F5e · Equipos y herramientas — parte 1 de BD hecha (2026-12-21)
+
+Hecho (D-033), sin .NET ni web todavía: script `11_F5E_EQUIPOS_HERRAMIENTAS.sql` (espejo ficticio `TRIANONSATELITAL`, `CAF_Equipo_Conocido`, `CAF_Persona_Item`, `CAF_Persona_Firma`, parámetro `EQUIPO_TIPOS_INVENTARIO`), `SP_CAF_ITEM_EQUIPO_ALL.sql` (búsqueda, declarar, actualizar, quitar, conformidad, cotejo, firma, listar), ingreso y salida de portería con bloqueo y cotejo, suite `PRUEBAS_FASE1_EQUIPOS_HERRAMIENTAS.sql` (108/108). Falta: capas .NET, pantallas (solicitud y Vigilancia en celular), lectura de código de barras y firma en pantalla, lista de equipos en Coordinación y la ayuda. Diseño en `Docs_Documentacion/DISENO_F5E_EQUIPOS_Y_HERRAMIENTAS.md`.
