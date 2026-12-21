@@ -25,3 +25,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 7 hecha (2026-12-21):** grupo. Queda: cámara en celular real, rol del coordinador de activos y SST, baja/RAE (futuro).
 
 **F5e parte 8 hecha (2026-12-21):** grupo con ítems y salida forzada. Queda: cámara en celular real, rol del coordinador de activos y SST, baja/RAE (futuro).
+
+**F5e parte 9 hecha (2026-12-21, D-036):** marca y modelo separados, sugerencias, lupa/cámara. Queda: probar la cámara en un teléfono real, correr todas las suites en base limpia, aplicar el script 13 en las bases reales.

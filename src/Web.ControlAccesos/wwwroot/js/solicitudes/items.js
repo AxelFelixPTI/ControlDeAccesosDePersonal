@@ -9,7 +9,8 @@ var ITM = (function () {
         EQUIPO: { titulo: 'Equipos', formato: 'G-FSCA-009', vacio: 'No declaró equipos (laptop, celular, instrumentos…).', nombre: 'Equipo', ejemplo: 'LAPTOP, CELULAR, TABLET…' },
         HERRAMIENTA: { titulo: 'Herramientas y materiales', formato: 'G-FSCA-010', vacio: 'No declaró herramientas ni materiales.', nombre: 'Herramienta o material', ejemplo: 'TALADRO, CABLE UTP, CAJA DE PERNOS…' }
     };
-    var PROPIETARIOS = [['', 'No indica'], ['PERSONAL', 'Personal'], ['EMPRESA', 'Empresa'], ['GRUPO', 'Grupo Trianon']];
+    // Propietario = de quién es el equipo: de la persona que lo trae, de la empresa a la que pertenece o del Grupo Trianon (equipo del inventario).
+    var PROPIETARIOS = [['PERSONAL', 'De la persona'], ['EMPRESA', 'De su empresa'], ['GRUPO', 'Del Grupo Trianon']];
 
     function textoPropietario(v) { var f = PROPIETARIOS.filter(function (p) { return p[0] === v; })[0]; return f && v ? f[1] : ''; }
 
@@ -39,7 +40,7 @@ var ITM = (function () {
                 var fallos = [], seq = Promise.resolve();
                 l.forEach(function (i) {
                     seq = seq.then(function () {
-                        return almacen.agregar({ clase: i.clase, nombre: i.nombre, marcaModelo: i.marcaModelo, serie: i.serie, cantidad: i.cantidad, observacion: i.observacion, propietario: i.propietario, inventarioId: 0 })
+                        return almacen.agregar({ clase: i.clase, nombre: i.nombre, marca: i.marca, modelo: i.modelo, marcaModelo: i.marcaModelo, serie: i.serie, cantidad: i.cantidad, observacion: i.observacion, propietario: i.propietario, inventarioId: 0 })
                             .then(function (r) { if (!r.success) fallos.push(i.nombre + ': ' + SOL.errores(r)); });
                     });
                 });
@@ -100,10 +101,12 @@ var ITM = (function () {
     // Formulario para declarar un ítem (con búsqueda de lo ya conocido).
     function formulario(clase, almacen, alGuardar) {
         var esEq = clase === 'EQUIPO';
-        var busca = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Buscar por serie, código de activo o nombre (mínimo 3 letras)' }));
+        var busca = SOL.mayus(el('input', { type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Serie, código de activo (LP-00…) o nombre — mínimo 3 letras' }));
+        var dlN = el('datalist', { id: 'dl-n-' + clase }), dlMa = el('datalist', { id: 'dl-ma-' + clase }), dlMo = el('datalist', { id: 'dl-mo-' + clase });
         var sugs = el('ul', { class: 'plist' });
-        var nombre = SOL.mayus(el('input', { type: 'text', maxlength: '120', autocomplete: 'off', placeholder: FORMATOS[clase].ejemplo }));
-        var marca = SOL.mayus(el('input', { type: 'text', maxlength: '120', autocomplete: 'off' }));
+        var nombre = SOL.mayus(el('input', { type: 'text', maxlength: '120', autocomplete: 'off', placeholder: FORMATOS[clase].ejemplo, list: 'dl-n-' + clase }));
+        var marca = SOL.mayus(el('input', { type: 'text', maxlength: '100', autocomplete: 'off', list: 'dl-ma-' + clase }));
+        var modelo = SOL.mayus(el('input', { type: 'text', maxlength: '150', autocomplete: 'off', list: 'dl-mo-' + clase }));
         var serie = SOL.mayus(el('input', { type: 'text', maxlength: '80', autocomplete: 'off' }));
         var cant = el('input', { type: 'number', min: '1', max: '9999', value: '1' });
         var obs = el('input', { type: 'text', maxlength: '200', autocomplete: 'off' });
@@ -112,15 +115,22 @@ var ITM = (function () {
         var avSerie = el('span', { class: 'field-h' }); avSerie.style.color = 'var(--warn,#a15c00)';
         serie.addEventListener('input', function () { avSerie.textContent = avisoSerie(serie.value); });
 
+        // Sugerencias no restrictivas: se ofrecen mientras escribe, pero se puede escribir cualquier otro valor.
+        function sugerir(campo, caja, texto) {
+            if (!almacen.sugerir) return;
+            almacen.sugerir(campo, clase, marca.value, texto).then(function (l) { caja.textContent = ''; (l || []).forEach(function (v) { caja.appendChild(el('option', { value: v })); }); });
+        }
+        function cuando(campoEl, campo, caja) { var t = null; var f = function () { clearTimeout(t); t = setTimeout(function () { sugerir(campo, caja, campoEl.value); }, 200); }; campoEl.addEventListener('input', f); campoEl.addEventListener('focus', f); }
+        cuando(nombre, 'NOMBRE', dlN); cuando(marca, 'MARCA', dlMa); cuando(modelo, 'MODELO', dlMo);
         function limpiarSugs() { sugs.textContent = ''; }
         function usar(s) {
-            nombre.value = s.nombre || ''; marca.value = s.marcaModelo || ''; serie.value = s.serie || ''; avSerie.textContent = avisoSerie(serie.value); invId = s.inventarioId || 0;
+            nombre.value = s.nombre || ''; marca.value = s.marca || ''; modelo.value = s.modelo || (s.marca ? '' : s.marcaModelo || ''); serie.value = s.serie || ''; avSerie.textContent = avisoSerie(serie.value); invId = s.inventarioId || 0;
             if (s.fuente === 'INVENTARIO') prop.value = 'GRUPO';
             limpiarSugs(); busca.value = '';
         }
-        busca.addEventListener('input', function () {
+        function buscarAhora() {
             clearTimeout(tempo);
-            if (busca.value.trim().length < 3) { limpiarSugs(); return; }
+            if (busca.value.trim().length < 3) { limpiarSugs(); if (busca.value.trim()) sugs.appendChild(el('li', {}, [el('span', { class: 'vacio', text: 'Escriba al menos 3 caracteres para buscar.' })])); return; }
             tempo = setTimeout(function () {
                 almacen.buscar(busca.value.trim(), clase).then(function (l) {
                     limpiarSugs();
@@ -132,17 +142,26 @@ var ITM = (function () {
                             CAF.btn({ icono: 'aprobar', texto: 'Usar', clase: 'btn-sm', onclick: function () { usar(s); } })]));
                     });
                 });
-            }, 300);
-        });
-        var campoSerie = SOL.campo(esEq ? 'Número de serie' : 'Serie (opcional)', serie); campoSerie.appendChild(avSerie);
+            }, 0);
+        }
+        busca.addEventListener('input', function () { clearTimeout(tempo); if (busca.value.trim().length < 3) { limpiarSugs(); return; } tempo = setTimeout(buscarAhora, 300); });
+        busca.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarAhora(); } });
+        var buscaFila = el('div', {}); buscaFila.style.cssText = 'display:flex;gap:6px;align-items:center'; busca.style.flex = '1';
+        buscaFila.appendChild(busca);
+        buscaFila.appendChild(CAF.btn({ icono: 'buscar', texto: 'Buscar', modo: 'icono', onclick: buscarAhora }));
+        if (puedeEscanear()) buscaFila.appendChild(CAF.btn({ icono: 'camara', texto: 'Leer código con la cámara', modo: 'icono', onclick: function () { escanear(function (v) { busca.value = v.toUpperCase(); buscarAhora(); }); } }));
+        var serieFila = el('div', { class: 'row-i' }, [serie]); serieFila.style.cssText = 'display:flex;gap:6px;align-items:center'; serie.style.flex = '1';
+        // La cámara solo se ofrece donde se puede usar (teléfono o tableta con navegador compatible); en PC queda el teclado o un lector USB.
+        if (puedeEscanear()) serieFila.appendChild(CAF.btn({ icono: 'camara', texto: 'Leer serie con la cámara', modo: 'icono', onclick: function () { escanear(function (v) { serie.value = v.toUpperCase(); serie.dispatchEvent(new Event('input')); }); } }));
+        var campoSerie = SOL.campo(esEq ? 'Número de serie' : 'Serie (opcional)', serieFila); campoSerie.appendChild(avSerie);
         var nodo = el('div', { class: 'stack' }, [
-            SOL.campo('Buscar', busca, 'Si el equipo ya se declaró antes o está en el inventario del Grupo, se completa solo. Con un lector de barras USB, lea el código aquí.'),
-            puedeEscanear() ? el('div', { class: 'row-end' }, [CAF.btn({ icono: 'ver', texto: 'Leer código con la cámara', modo: 'texto', clase: 'btn-sm', onclick: function () { escanear(function (v) { busca.value = v.toUpperCase(); busca.dispatchEvent(new Event('input')); }); } })]) : null, sugs,
-            SOL.fila([SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-l', SOL.campo(esEq ? 'Marca y modelo' : 'Marca o descripción (opcional)', marca))]),
-            SOL.fila([SOL.w('f-l', campoSerie), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario', prop))]),
+            SOL.campo('Buscar', buscaFila, 'Por número de serie o por código de activo del Grupo (LP-00…). Si ya se declaró antes o está en el inventario, se completa solo. Un lector de barras USB escribe aquí.'),
+            sugs, dlN, dlMa, dlMo,
+            SOL.fila([SOL.w('f-l', SOL.campo(FORMATOS[clase].nombre, nombre)), SOL.w('f-m', SOL.campo(esEq ? 'Marca' : 'Marca (opcional)', marca)), SOL.w('f-m', SOL.campo(esEq ? 'Modelo' : 'Modelo (opcional)', modelo))]),
+            SOL.fila([SOL.w('f-l', campoSerie), esEq ? null : SOL.w('f-xs', SOL.campo('Cantidad', cant)), SOL.w('f-m', SOL.campo('Propietario del equipo', prop, 'De quién es: de la persona, de su empresa o del Grupo.'))]),
             SOL.campo('Observación (opcional)', obs), error]);
         function leer() {
-            return { nombre: nombre.value, marcaModelo: marca.value, serie: serie.value, cantidad: esEq ? 1 : Number(cant.value) || 0, observacion: obs.value, propietario: prop.value, inventarioId: invId, clase: clase };
+            return { nombre: nombre.value, marca: marca.value, modelo: modelo.value, marcaModelo: (marca.value + ' ' + modelo.value).trim(), serie: serie.value, cantidad: esEq ? 1 : Number(cant.value) || 0, observacion: obs.value, propietario: prop.value, inventarioId: invId, clase: clase };
         }
         return { nodo: nodo, leer: leer, error: error };
     }
@@ -235,6 +254,7 @@ var ITM = (function () {
             agregar: function (it) { it.personaId = o.personaId; return CAF.pedir(urls.declarar, { method: 'POST', body: it }).then(function (r) { if (r.success) pintar(); return r; }); },
             quitar: function (it) { return CAF.pedir(urls.quitar, { method: 'POST', body: { itemId: it.id } }); },
             ultimos: function () { return urls.ultimos ? CAF.pedir(urls.ultimos + '?personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }) : Promise.resolve([]); },
+            sugerir: urls.sugerir ? function (campo, clase, marca, texto) { return CAF.pedir(urls.sugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); } : null,
             buscar: function (texto, clase) { return CAF.pedir(urls.buscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); },
             extra: function (it, recargar) {
                 function mover(url, body) { return CAF.pedir(url, { method: 'POST', body: body }).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } pintar(); }); }

@@ -90,3 +90,7 @@ Hecho: (1) el modal de grupo trae el bloque de equipos y herramientas de cada pe
 Probado: SQL (EQUIPOS_HERRAMIENTAS 141/141; las 20 suites en verde en base nueva), compilación (0 errores) y navegador (salida forzada de punta a punta con historial; grupo de ingreso con una persona pendiente aparte). **No probado en navegador:** cotejo y firma dentro del modal de grupo (reutiliza el mismo componente del modal individual) y la salida en grupo. Pendiente menor: el contador del paso 1 del grupo cuenta a quien tiene ítems.
 
 Ajuste (2026-12-21): el paso 1 de la verificación en grupo muestra «N con ítems pendientes» junto a cada acción. Probado en navegador.
+
+## F5e · parte 9: marca/modelo separados, sugerencias, lupa y cámara (2026-12-21)
+
+D-036. Script `13_F5E_MARCA_MODELO.sql` (último = 13; el siguiente es `14_`). SP: `DECLARAR`/`ACTUALIZAR`/`CONOCIDO_REGISTRAR` con `HV_Marca` y `HV_Modelo`; `Marca` y `Modelo` en `LISTAR`, `ULTIMOS` y `BUSCAR*`; nueva `ERP_CAF_ITEM_SUGERIR`. .NET: `Sugerir` en `ItemsController`. Web: formulario con lupa, cámara solo donde se puede usar, sugerencias (datalist) y propietario reetiquetado. Verificado: suite EQUIPOS_HERRAMIENTAS 152/152 en base limpia, `dotnet build` 0 errores, navegador (lupa sin cámara en PC, sugerencias, guardado de «NOTEPAD ACME NP-7»). **No verificado:** cámara en un teléfono real; las demás suites tras este cambio (solo se corrió la de equipos); PG 14–16 y HANA.

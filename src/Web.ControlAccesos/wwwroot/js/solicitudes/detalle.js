@@ -154,6 +154,7 @@
             agregar: function (it) { it.personaId = p.id; return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: it }); },
             ultimos: function () { return CAF.pedir(d.urlItemsUltimos + '?personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
             quitar: function (it) { return CAF.pedir(d.urlItemsQuitar, { method: 'POST', body: { itemId: it.id } }); },
+            sugerir: function (campo, clase, marca, texto) { return CAF.pedir(d.urlItemsSugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); },
             buscar: function (texto, clase) { return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); }
         });
     }

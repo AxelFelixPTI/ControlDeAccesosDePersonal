@@ -21,14 +21,22 @@ public sealed class ItemsController : Controller
     private static object Sug(Dto_EquipoSugerido s) => new
     {
         fuente = s.Fuente, conocidoId = s.ID_Equipo_Conocido, inventarioId = s.ID_Inventario, nombre = s.Nombre,
-        marcaModelo = s.Marca_Modelo, serie = s.Serie, codigoActivo = s.Codigo_Activo, usos = s.Veces_Usado
+        marca = s.Marca, modelo = s.Modelo, marcaModelo = s.Marca_Modelo, serie = s.Serie, codigoActivo = s.Codigo_Activo, usos = s.Veces_Usado
     };
 
     private static Dto_ItemDeclarar Dto(ItemVM m) => new()
     {
-        Clase = m.Clase ?? string.Empty, Nombre = m.Nombre, Marca_Modelo = m.MarcaModelo, Serie = m.Serie, Cantidad = m.Cantidad,
+        Clase = m.Clase ?? string.Empty, Nombre = m.Nombre, Marca = m.Marca, Modelo = m.Modelo, Serie = m.Serie, Cantidad = m.Cantidad,
         Observacion = m.Observacion, Propietario = m.Propietario, ID_Inventario = m.InventarioId
     };
+
+    /// <summary>Sugerencias no restrictivas para escribir el nombre, la marca o el modelo (campo: NOMBRE, MARCA o MODELO).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Sugerir(string campo, string clase, string? marca, string? texto, CancellationToken ct)
+    {
+        var r = await _srv.SugerirAsync(campo ?? string.Empty, clase ?? string.Empty, marca, texto, ct);
+        return Json(new { success = r.Success, message = r.Message, data = r.Success ? r.Data : new List<string>() });
+    }
 
     /// <summary>Sugerencias: con una persona ya guardada (personaId) o, mientras se arma la solicitud, por tipo de ingreso y sede.</summary>
     [HttpGet]
@@ -52,7 +60,7 @@ public sealed class ItemsController : Controller
             data = r.Data!.Select(i => new
             {
                 id = i.ID_Persona_Item, personaId = i.ID_Solicitud_Persona, persona = i.Persona, clase = i.Clase, nombre = i.Nombre,
-                marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario,
+                marca = i.Marca, modelo = i.Modelo, marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario,
                 origen = i.Origen_Declaracion, estadoIngreso = i.Estado_Ingreso, estadoSalida = i.Estado_Salida, puedeEditar = i.Puede_Editar
             })
         });
@@ -127,7 +135,7 @@ public sealed class ItemsController : Controller
         return Json(new
         {
             success = true,
-            data = r.Data!.Select(i => new { clase = i.Clase, nombre = i.Nombre, marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario, fecha = i.Fecha_Visita.ToString("dd/MM/yyyy") })
+            data = r.Data!.Select(i => new { clase = i.Clase, nombre = i.Nombre, marca = i.Marca, modelo = i.Modelo, marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario, fecha = i.Fecha_Visita.ToString("dd/MM/yyyy") })
         });
     }
 }

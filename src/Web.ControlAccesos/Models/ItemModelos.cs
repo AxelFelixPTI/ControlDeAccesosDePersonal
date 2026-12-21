@@ -7,7 +7,8 @@ public sealed class ItemVM
     public long ItemId { get; set; }             // al actualizar o quitar
     public string? Clase { get; set; }
     public string? Nombre { get; set; }
-    public string? MarcaModelo { get; set; }
+    public string? Marca { get; set; }
+    public string? Modelo { get; set; }
     public string? Serie { get; set; }
     public int Cantidad { get; set; } = 1;
     public string? Observacion { get; set; }

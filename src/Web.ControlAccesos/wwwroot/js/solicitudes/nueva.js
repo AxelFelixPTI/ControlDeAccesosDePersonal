@@ -94,6 +94,7 @@
                 p.items.push(it); return Promise.resolve({ success: true });
             },
             quitar: function (it) { p.items = p.items.filter(function (x) { return x !== it && x.id !== it.id; }); return Promise.resolve({ success: true }); },
+            sugerir: function (campo, clase, marca, texto) { return CAF.pedir(d.urlItemsSugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); },
             buscar: function (texto, clase) {
                 return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&tipoId=' + v.tipoId + '&sedeId=' + v.sedeId).then(function (r) { return r.success ? r.data : []; });
             }
@@ -113,7 +114,7 @@
                 if (!sp) return;
                 p.items.forEach(function (it) {
                     seq = seq.then(function () {
-                        return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: { personaId: sp.id, clase: it.clase, nombre: it.nombre, marcaModelo: it.marcaModelo, serie: it.serie, cantidad: it.cantidad, observacion: it.observacion, propietario: it.propietario, inventarioId: it.inventarioId || 0 } })
+                        return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: { personaId: sp.id, clase: it.clase, nombre: it.nombre, marca: it.marca, modelo: it.modelo, serie: it.serie, cantidad: it.cantidad, observacion: it.observacion, propietario: it.propietario, inventarioId: it.inventarioId || 0 } })
                             .then(function (x) { if (!x.success) fallos.push(p.nombre + ' · ' + it.nombre + ': ' + SOL.errores(x)); });
                     });
                 });

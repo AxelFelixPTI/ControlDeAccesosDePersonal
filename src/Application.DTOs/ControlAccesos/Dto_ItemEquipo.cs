@@ -9,6 +9,9 @@ public sealed class Dto_ItemPersona
     /// <summary>EQUIPO o HERRAMIENTA.</summary>
     public string Clase { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+    public string Marca { get; set; } = string.Empty;
+    public string Modelo { get; set; } = string.Empty;
+    /// <summary>Marca y modelo unidos (es lo que se muestra y se imprime).</summary>
     public string Marca_Modelo { get; set; } = string.Empty;
     public string Serie { get; set; } = string.Empty;
     public int Cantidad { get; set; }
@@ -31,6 +34,9 @@ public sealed class Dto_EquipoSugerido
     public long ID_Equipo_Conocido { get; set; }
     public long ID_Inventario { get; set; }
     public string Nombre { get; set; } = string.Empty;
+    public string Marca { get; set; } = string.Empty;
+    public string Modelo { get; set; } = string.Empty;
+    /// <summary>Marca y modelo unidos (es lo que se muestra y se imprime).</summary>
     public string Marca_Modelo { get; set; } = string.Empty;
     public string Serie { get; set; } = string.Empty;
     public string Codigo_Activo { get; set; } = string.Empty;
@@ -42,7 +48,8 @@ public sealed class Dto_ItemDeclarar
 {
     public string Clase { get; set; } = string.Empty;
     public string? Nombre { get; set; }
-    public string? Marca_Modelo { get; set; }
+    public string? Marca { get; set; }
+    public string? Modelo { get; set; }
     public string? Serie { get; set; }
     public int Cantidad { get; set; } = 1;
     public string? Observacion { get; set; }
@@ -73,6 +80,9 @@ public sealed class Dto_ItemUltimo
 {
     public string Clase { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+    public string Marca { get; set; } = string.Empty;
+    public string Modelo { get; set; } = string.Empty;
+    /// <summary>Marca y modelo unidos (es lo que se muestra y se imprime).</summary>
     public string Marca_Modelo { get; set; } = string.Empty;
     public string Serie { get; set; } = string.Empty;
     public int Cantidad { get; set; }

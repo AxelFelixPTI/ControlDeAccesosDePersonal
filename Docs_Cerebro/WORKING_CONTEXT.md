@@ -68,3 +68,5 @@ Capas .NET + `items.js` + integración en el detalle y en el paso 2 del asistent
 ## F5e parte 3 hecha (2026-12-21)
 
 Vigilancia individual con ítems, conformidad, cotejo y firma (items.js). Pendiente: grupo, cámara, Coordinador, ayuda.
+
+- 2026-12-21 · F5e parte 9 (D-036): `Marca`/`Modelo` separados (script 13), `ERP_CAF_ITEM_SUGERIR`, lupa siempre y cámara solo si el navegador puede (BarcodeDetector).

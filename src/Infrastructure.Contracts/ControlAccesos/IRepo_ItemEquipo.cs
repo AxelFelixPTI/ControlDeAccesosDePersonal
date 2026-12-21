@@ -13,6 +13,7 @@ public interface IRepo_ItemEquipo
     Task<ResultSp> QuitarAsync(long itemId, long usuarioId, CancellationToken ct = default);
     Task<ResultSp> ConformidadAsync(long solicitudPersonaId, long itemId, long usuarioId, CancellationToken ct = default);
     Task<ResultSp> CotejarAsync(long solicitudPersonaId, long itemId, bool presentado, long usuarioId, CancellationToken ct = default);
+    Task<Result<List<string>>> SugerirAsync(string campo, string clase, string? marca, string? texto, CancellationToken ct = default);
     Task<ResultSp> FirmarAsync(long solicitudPersonaId, string momento, string? firma, long usuarioId, CancellationToken ct = default);
     Task<Result<Dto_ItemPermisos>> PermisosAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);
     Task<Result<List<Dto_ItemFirma>>> FirmasAsync(long solicitudPersonaId, long usuarioId, CancellationToken ct = default);

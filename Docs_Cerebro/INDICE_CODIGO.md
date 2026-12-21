@@ -433,3 +433,5 @@ _HITO_04_Incidencias_Reporte_Correos_2026-10-09_
 
 - F5e parte 2: `ERP_CAF_EQUIPO_BUSCAR_BASE`/`_BUSCAR`/`_BUSCAR_PREVIO` en `SP_CAF_ITEM_EQUIPO_ALL.sql`; .NET `Srv_ItemEquipo`, `Repo_ItemEquipo`, `ItemsController`; web `wwwroot/js/solicitudes/items.js`.
 - F5e parte 8 (2026-12-21): nuevas `ERP_CAF_ITEM_COTEJO_OMITIR` (ítems pendientes pasan a OMITIDO y evento `ITEM_COTEJO_OMITIDO`) y `ERP_CAF_PORTERIA_SALIDA_FORZAR` (misma firma que `SALIDA_REGISTRAR`; omite el cotejo y registra la salida, todo o nada); `SALIDA_REGISTRAR` V1.2 (los OMITIDOS no exigen firma y se reinician si la persona vuelve mañana).
+
+- `SP_CAF_ITEM_EQUIPO_ALL.sql` §17: `ERP_CAF_ITEM_SUGERIR(campo, clase, marca, texto)` (sugerencias de equipo, marca y modelo); `DECLARAR`/`ACTUALIZAR`/`CONOCIDO_REGISTRAR` reciben `HV_Marca` y `HV_Modelo` (D-036).

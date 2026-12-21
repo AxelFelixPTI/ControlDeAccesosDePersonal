@@ -111,10 +111,12 @@ $$;
 --    Busca por serie útil (o por nombre y marca/modelo si no hay) y suma un uso; si no existe, lo crea.
 --    HV_ID_Inventario > 0: viene del inventario del Grupo (se verifica que exista y no esté dado de baja).
 -- -----------------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS "ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR"(VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, BIGINT, BIGINT, INT, VARCHAR);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR"(
     IN    "HV_Clase"            VARCHAR(12),
     IN    "HV_Nombre"           VARCHAR(150),
-    IN    "HV_Marca_Modelo"     VARCHAR(200),
+    IN    "HV_Marca"            VARCHAR(100),
+    IN    "HV_Modelo"           VARCHAR(150),
     IN    "HV_Serie"            VARCHAR(100),
     IN    "HV_ID_Inventario"    BIGINT,
     IN    "HV_UsuarioID"        BIGINT,
@@ -130,6 +132,7 @@ DECLARE
     lv_origen VARCHAR(12) := 'DECLARADO';
     lv_inv    BIGINT := NULLIF("HV_ID_Inventario", 0);
     lv_n      INT;
+    lv_mm     VARCHAR(250) := NULLIF(TRIM(COALESCE("HV_Marca", '') || ' ' || COALESCE("HV_Modelo", '')), '');
 BEGIN
     "HV_Codigo_Resp" := 500;
     "HV_Mensaje"     := 'Error interno en ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR';
@@ -156,7 +159,7 @@ BEGIN
         IF lv_id IS NULL AND lv_serie IS NULL THEN
             SELECT MAX(K."ID_Equipo_Conocido") INTO lv_id FROM "CAF_Equipo_Conocido" K
              WHERE K."Clase" = "HV_Clase" AND K."Serie" IS NULL AND K."Eliminado" = 'N'
-               AND UPPER(K."Nombre") = UPPER("HV_Nombre") AND COALESCE(UPPER(K."Marca_Modelo"), '') = COALESCE(UPPER("HV_Marca_Modelo"), '');
+               AND UPPER(K."Nombre") = UPPER("HV_Nombre") AND COALESCE(UPPER(K."Marca_Modelo"), '') = COALESCE(UPPER(lv_mm), '');
         END IF;
 
         IF lv_id IS NOT NULL THEN
@@ -165,9 +168,9 @@ BEGIN
                    "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
              WHERE "ID_Equipo_Conocido" = lv_id;
         ELSE
-            INSERT INTO "CAF_Equipo_Conocido" ("Clase","Nombre","Marca_Modelo","Serie","Codigo_Activo","Origen","ID_Inventario",
+            INSERT INTO "CAF_Equipo_Conocido" ("Clase","Nombre","Marca","Modelo","Marca_Modelo","Serie","Codigo_Activo","Origen","ID_Inventario",
                                                "Fecha_Verificacion","UsuarioID_Create")
-            VALUES ("HV_Clase", "HV_Nombre", NULLIF("HV_Marca_Modelo", ''), lv_serie, lv_activo, lv_origen, lv_inv,
+            VALUES ("HV_Clase", "HV_Nombre", NULLIF("HV_Marca", ''), NULLIF("HV_Modelo", ''), lv_mm, lv_serie, lv_activo, lv_origen, lv_inv,
                     CASE WHEN lv_inv IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, "HV_UsuarioID")
             RETURNING "ID_Equipo_Conocido" INTO lv_id;
         END IF;
@@ -191,13 +194,16 @@ $$;
 --    5b. ERP_CAF_EQUIPO_BUSCAR       con una persona ya incluida en la solicitud (detalle de la solicitud, Vigilancia)
 --    5c. ERP_CAF_EQUIPO_BUSCAR_PREVIO  mientras se arma la solicitud (todavía no hay personas guardadas): por tipo de ingreso y sede
 -- -----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(VARCHAR, VARCHAR, BIGINT, BIGINT, BIGINT);
+DROP FUNCTION IF EXISTS "ERP_CAF_EQUIPO_BUSCAR"(VARCHAR, VARCHAR, BIGINT, BIGINT);
+DROP FUNCTION IF EXISTS "ERP_CAF_EQUIPO_BUSCAR_BASE"(VARCHAR, VARCHAR, VARCHAR);
 CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR_BASE"(
     "HV_Texto"       VARCHAR,
     "HV_Clase"       VARCHAR,
     "HV_Tipo_Codigo" VARCHAR
 )
 RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
-               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
+               "Marca" VARCHAR, "Modelo" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_t      VARCHAR := UPPER(TRIM(REPLACE(REPLACE(COALESCE("HV_Texto", ''), '%', ''), '_', '')));
@@ -207,7 +213,7 @@ BEGIN
     IF LENGTH(lv_t) < 3 OR "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') THEN RETURN; END IF;
     RETURN QUERY
     SELECT CAST('CONOCIDO' AS VARCHAR), K."ID_Equipo_Conocido", K."ID_Inventario", CAST(K."Nombre" AS VARCHAR),
-           CAST(K."Marca_Modelo" AS VARCHAR), CAST(K."Serie" AS VARCHAR), CAST(K."Codigo_Activo" AS VARCHAR), K."Veces_Usado"
+           CAST(K."Marca" AS VARCHAR), CAST(K."Modelo" AS VARCHAR), CAST(K."Marca_Modelo" AS VARCHAR), CAST(K."Serie" AS VARCHAR), CAST(K."Codigo_Activo" AS VARCHAR), K."Veces_Usado"
       FROM "CAF_Equipo_Conocido" K
      WHERE K."Eliminado" = 'N' AND K."Clase" = "HV_Clase"
        AND (UPPER(K."Serie") LIKE lv_t || '%' OR UPPER(K."Serie") LIKE '%' || lv_t
@@ -221,6 +227,7 @@ BEGIN
         RETURN QUERY
         SELECT CAST('INVENTARIO' AS VARCHAR), CAST(0 AS BIGINT), CAST(E."EquipoID" AS BIGINT),
                CAST(UPPER(TRIM(T."Descripcion")) AS VARCHAR),
+               CAST(TRIM(M."Descripcion") AS VARCHAR), CAST(TRIM(E."Modelo") AS VARCHAR),
                CAST(CASE WHEN M."Descripcion" IS NULL THEN TRIM(COALESCE(E."Modelo", ''))
                          WHEN UPPER(COALESCE(E."Modelo", '')) LIKE UPPER(M."Descripcion") || '%' THEN TRIM(E."Modelo")
                          ELSE TRIM(M."Descripcion" || ' ' || COALESCE(E."Modelo", '')) END AS VARCHAR),
@@ -249,7 +256,7 @@ CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR"(
     "HV_UsuarioID"            BIGINT
 )
 RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
-               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
+               "Marca" VARCHAR, "Modelo" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_sol  BIGINT;
@@ -276,7 +283,7 @@ CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(
     "HV_UsuarioID"            BIGINT
 )
 RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
-               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
+               "Marca" VARCHAR, "Modelo" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_tipo VARCHAR(40);
@@ -294,13 +301,14 @@ $$;
 --    HV_ID_Solicitud_Persona = 0: todas las personas de la solicitud. Sin acceso a la solicitud: ninguna fila.
 --    «Puede_Editar»: Y si el usuario puede cambiar los ítems de esa persona ahora.
 -- -----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS "ERP_CAF_ITEM_LISTAR"(BIGINT, BIGINT, BIGINT);
 CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_LISTAR"(
     "HV_ID_Solicitud"         BIGINT,
     "HV_ID_Solicitud_Persona" BIGINT,
     "HV_UsuarioID"            BIGINT
 )
 RETURNS TABLE ("ID_Persona_Item" BIGINT, "ID_Solicitud_Persona" BIGINT, "Persona" VARCHAR, "Clase" VARCHAR, "Nombre" VARCHAR,
-               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR, "Propietario" VARCHAR,
+               "Marca" VARCHAR, "Modelo" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR, "Propietario" VARCHAR,
                "Origen_Declaracion" VARCHAR, "Estado_Ingreso" VARCHAR, "Estado_Salida" VARCHAR, "Puede_Editar" CHAR)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
@@ -312,7 +320,7 @@ BEGIN
     RETURN QUERY
     SELECT I."ID_Persona_Item", I."ID_Solicitud_Persona",
            CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
-           CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
+           CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca" AS VARCHAR), CAST(I."Modelo" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
            I."Cantidad", CAST(I."Observacion" AS VARCHAR), CAST(I."Propietario" AS VARCHAR), CAST(I."Origen_Declaracion" AS VARCHAR),
            CAST(I."Estado_Ingreso" AS VARCHAR), CAST(I."Estado_Salida" AS VARCHAR),
            CAST(CASE WHEN lv_rol IN ('VIGILANCIA','SOLICITANTE','EDITOR') AND "ERP_CAF_FN_ITEM_ESTADO_EDICION"(lv_rol, I."ID_Solicitud_Persona") = ''
@@ -333,11 +341,13 @@ $$;
 --    Nombre, marca/modelo y serie se guardan en MAYÚSCULAS. HV_ID_Inventario > 0 solo para personal interno.
 --    HV_Propietario (opcional): GRUPO, PERSONAL o EMPRESA.
 -- -----------------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS "ERP_CAF_ITEM_DECLARAR"(BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, VARCHAR, BIGINT, BIGINT, BIGINT, INT, VARCHAR);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_DECLARAR"(
     IN    "HV_ID_Solicitud_Persona" BIGINT,
     IN    "HV_Clase"                VARCHAR(12),
     IN    "HV_Nombre"               VARCHAR(150),
-    IN    "HV_Marca_Modelo"         VARCHAR(200),
+    IN    "HV_Marca"                VARCHAR(100),
+    IN    "HV_Modelo"               VARCHAR(150),
     IN    "HV_Serie"                VARCHAR(100),
     IN    "HV_Cantidad"             INT,
     IN    "HV_Observacion"          VARCHAR(300),
@@ -352,7 +362,9 @@ LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_clase  VARCHAR(12)  := UPPER(TRIM(COALESCE("HV_Clase", '')));
     lv_nombre VARCHAR(150) := UPPER(TRIM(COALESCE("HV_Nombre", '')));
-    lv_marca  VARCHAR(200) := NULLIF(UPPER(TRIM(COALESCE("HV_Marca_Modelo", ''))), '');
+    lv_marca  VARCHAR(100) := NULLIF(UPPER(TRIM(COALESCE("HV_Marca", ''))), '');
+    lv_modelo VARCHAR(150) := NULLIF(UPPER(TRIM(COALESCE("HV_Modelo", ''))), '');
+    lv_mm     VARCHAR(250) := NULLIF(TRIM(COALESCE(UPPER(TRIM(COALESCE("HV_Marca", ''))), '') || ' ' || COALESCE(UPPER(TRIM(COALESCE("HV_Modelo", ''))), '')), '');
     lv_serie  VARCHAR(100) := NULLIF(UPPER(TRIM(COALESCE("HV_Serie", ''))), '');
     lv_obs    VARCHAR(300) := NULLIF(TRIM(COALESCE("HV_Observacion", '')), '');
     lv_prop   VARCHAR(10)  := NULLIF(UPPER(TRIM(COALESCE("HV_Propietario", ''))), '');
@@ -385,7 +397,7 @@ BEGIN
             "HV_Mensaje" := CASE WHEN lv_clase = 'EQUIPO' THEN 'Indique el nombre del equipo.' ELSE 'Indique la descripción de la herramienta o material.' END;
             RETURN;
         END IF;
-        IF LENGTH(lv_nombre) > 150 OR LENGTH(COALESCE(lv_marca, '')) > 200 OR LENGTH(COALESCE(lv_serie, '')) > 100 THEN
+        IF LENGTH(lv_nombre) > 150 OR LENGTH(COALESCE(lv_marca, '')) > 100 OR LENGTH(COALESCE(lv_modelo, '')) > 150 OR LENGTH(COALESCE(lv_serie, '')) > 100 THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Algún dato supera el largo permitido.'; RETURN;
         END IF;
         IF lv_obs IS NOT NULL AND LENGTH(lv_obs) > 300 THEN
@@ -395,7 +407,7 @@ BEGIN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El propietario debe ser GRUPO, PERSONAL o EMPRESA.'; RETURN;
         END IF;
         IF lv_clase = 'EQUIPO' THEN
-            IF lv_marca IS NULL THEN
+            IF lv_marca IS NULL OR lv_modelo IS NULL THEN
                 "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique la marca y el modelo del equipo.'; RETURN;
             END IF;
             IF lv_serie IS NULL THEN
@@ -441,12 +453,12 @@ BEGIN
             "HV_Codigo_Resp" := 409; "HV_Mensaje" := 'Ese número de serie ya está declarado para esta persona.'; RETURN;
         END IF;
 
-        CALL "ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR"(lv_clase, lv_nombre, lv_marca, lv_serie, lv_inv, "HV_UsuarioID", lv_conoc, lv_c, lv_m);
+        CALL "ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR"(lv_clase, lv_nombre, lv_marca, lv_modelo, lv_serie, lv_inv, "HV_UsuarioID", lv_conoc, lv_c, lv_m);
         IF lv_c <> 100 THEN "HV_Codigo_Resp" := lv_c; "HV_Mensaje" := lv_m; RETURN; END IF;
 
-        INSERT INTO "CAF_Persona_Item" ("ID_Solicitud_Persona","Clase","Nombre","Marca_Modelo","Serie","Cantidad","Observacion",
+        INSERT INTO "CAF_Persona_Item" ("ID_Solicitud_Persona","Clase","Nombre","Marca","Modelo","Marca_Modelo","Serie","Cantidad","Observacion",
                                         "Propietario","Origen_Declaracion","ID_Equipo_Conocido","UsuarioID_Create")
-        VALUES ("HV_ID_Solicitud_Persona", lv_clase, lv_nombre, lv_marca, lv_serie, lv_cant, lv_obs, lv_prop,
+        VALUES ("HV_ID_Solicitud_Persona", lv_clase, lv_nombre, lv_marca, lv_modelo, lv_mm, lv_serie, lv_cant, lv_obs, lv_prop,
                 CASE WHEN lv_rol IN ('VIGILANCIA','EDITOR') THEN 'PORTERIA' ELSE 'SOLICITUD' END, NULLIF(lv_conoc, 0), "HV_UsuarioID")
         RETURNING "ID_Persona_Item" INTO lv_id;
 
@@ -469,10 +481,12 @@ $$;
 -- -----------------------------------------------------------------------------
 -- 8. ERP_CAF_ITEM_ACTUALIZAR  (el ítem vuelve a PENDIENTE de conformidad)
 -- -----------------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS "ERP_CAF_ITEM_ACTUALIZAR"(BIGINT, VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR, VARCHAR, BIGINT, INT, VARCHAR);
 CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_ACTUALIZAR"(
     IN    "HV_ID_Persona_Item"      BIGINT,
     IN    "HV_Nombre"               VARCHAR(150),
-    IN    "HV_Marca_Modelo"         VARCHAR(200),
+    IN    "HV_Marca"                VARCHAR(100),
+    IN    "HV_Modelo"               VARCHAR(150),
     IN    "HV_Serie"                VARCHAR(100),
     IN    "HV_Cantidad"             INT,
     IN    "HV_Observacion"          VARCHAR(300),
@@ -484,7 +498,9 @@ CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_ACTUALIZAR"(
 LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_nombre VARCHAR(150) := UPPER(TRIM(COALESCE("HV_Nombre", '')));
-    lv_marca  VARCHAR(200) := NULLIF(UPPER(TRIM(COALESCE("HV_Marca_Modelo", ''))), '');
+    lv_marca  VARCHAR(100) := NULLIF(UPPER(TRIM(COALESCE("HV_Marca", ''))), '');
+    lv_modelo VARCHAR(150) := NULLIF(UPPER(TRIM(COALESCE("HV_Modelo", ''))), '');
+    lv_mm     VARCHAR(250) := NULLIF(TRIM(COALESCE(UPPER(TRIM(COALESCE("HV_Marca", ''))), '') || ' ' || COALESCE(UPPER(TRIM(COALESCE("HV_Modelo", ''))), '')), '');
     lv_serie  VARCHAR(100) := NULLIF(UPPER(TRIM(COALESCE("HV_Serie", ''))), '');
     lv_obs    VARCHAR(300) := NULLIF(TRIM(COALESCE("HV_Observacion", '')), '');
     lv_prop   VARCHAR(10)  := NULLIF(UPPER(TRIM(COALESCE("HV_Propietario", ''))), '');
@@ -522,7 +538,7 @@ BEGIN
         IF LENGTH(lv_nombre) = 0 THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Indique el nombre o la descripción.'; RETURN;
         END IF;
-        IF LENGTH(lv_nombre) > 150 OR LENGTH(COALESCE(lv_marca, '')) > 200 OR LENGTH(COALESCE(lv_serie, '')) > 100
+        IF LENGTH(lv_nombre) > 150 OR LENGTH(COALESCE(lv_marca, '')) > 100 OR LENGTH(COALESCE(lv_modelo, '')) > 150 OR LENGTH(COALESCE(lv_serie, '')) > 100
            OR (lv_obs IS NOT NULL AND LENGTH(lv_obs) > 300) THEN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Algún dato supera el largo permitido.'; RETURN;
         END IF;
@@ -530,8 +546,8 @@ BEGIN
             "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'El propietario debe ser GRUPO, PERSONAL o EMPRESA.'; RETURN;
         END IF;
         IF lv_clase = 'EQUIPO' THEN
-            IF lv_marca IS NULL OR lv_serie IS NULL THEN
-                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Un equipo necesita marca/modelo y número de serie.'; RETURN;
+            IF lv_marca IS NULL OR lv_modelo IS NULL OR lv_serie IS NULL THEN
+                "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Un equipo necesita marca, modelo y número de serie.'; RETURN;
             END IF;
             lv_cant := 1;
         ELSIF lv_cant < 1 OR lv_cant > 9999 THEN
@@ -545,7 +561,7 @@ BEGIN
         END IF;
 
         UPDATE "CAF_Persona_Item"
-           SET "Nombre" = lv_nombre, "Marca_Modelo" = lv_marca, "Serie" = lv_serie, "Cantidad" = lv_cant, "Observacion" = lv_obs,
+           SET "Nombre" = lv_nombre, "Marca" = lv_marca, "Modelo" = lv_modelo, "Marca_Modelo" = lv_mm, "Serie" = lv_serie, "Cantidad" = lv_cant, "Observacion" = lv_obs,
                "Propietario" = lv_prop, "Estado_Ingreso" = 'PENDIENTE', "Fecha_Conformidad" = NULL, "ID_Usuario_Conformidad" = NULL,
                "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
          WHERE "ID_Persona_Item" = "HV_ID_Persona_Item";
@@ -884,8 +900,9 @@ $$;
 --     Para «Traer los de su última visita»: la pantalla los declara uno a uno con ERP_CAF_ITEM_DECLARAR (así se aplican las mismas reglas).
 --     Solo para quien puede editar los ítems de esa persona; no devuelve lo que ya está declarado (misma serie o mismo nombre sin serie).
 -- -----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS "ERP_CAF_ITEM_ULTIMOS"(BIGINT, BIGINT);
 CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_ULTIMOS"("HV_ID_Solicitud_Persona" BIGINT, "HV_UsuarioID" BIGINT)
-RETURNS TABLE ("Clase" VARCHAR, "Nombre" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR,
+RETURNS TABLE ("Clase" VARCHAR, "Nombre" VARCHAR, "Marca" VARCHAR, "Modelo" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR,
                "Propietario" VARCHAR, "ID_Inventario" BIGINT, "Fecha_Visita" TIMESTAMP)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
@@ -910,7 +927,7 @@ BEGIN
      ORDER BY S2."Fecha_Hora_Prevista" DESC, P2."ID_Solicitud_Persona" DESC LIMIT 1;
     IF lv_prev IS NULL THEN RETURN; END IF;
     RETURN QUERY
-    SELECT CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
+    SELECT CAST(I."Clase" AS VARCHAR), CAST(I."Nombre" AS VARCHAR), CAST(I."Marca" AS VARCHAR), CAST(I."Modelo" AS VARCHAR), CAST(I."Marca_Modelo" AS VARCHAR), CAST(I."Serie" AS VARCHAR),
            I."Cantidad", CAST(I."Observacion" AS VARCHAR), CAST(I."Propietario" AS VARCHAR),
            CAST(COALESCE((SELECT K."ID_Inventario" FROM "CAF_Equipo_Conocido" K WHERE K."ID_Equipo_Conocido" = I."ID_Equipo_Conocido"), 0) AS BIGINT),
            S3."Fecha_Hora_Prevista"
@@ -987,5 +1004,60 @@ BEGIN
         "HV_Codigo_Resp" := 500;
         "HV_Mensaje" := 'Error interno en ERP_CAF_ITEM_COTEJO_OMITIR';
     END;
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 17. ERP_CAF_ITEM_SUGERIR  (sugerencias NO restrictivas para el formulario: la persona puede escribir otra cosa)
+--     HV_Campo: NOMBRE (tipo de equipo o descripción), MARCA o MODELO (este último, de la marca indicada si se da).
+--     Sale de lo ya declarado antes (primero lo más usado) y, para marcas y modelos, también del inventario del Grupo.
+--     HV_Texto vacío devuelve lo más usado; hasta 10 valores.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_SUGERIR"("HV_Campo" VARCHAR, "HV_Clase" VARCHAR, "HV_Marca" VARCHAR, "HV_Texto" VARCHAR)
+RETURNS TABLE ("Valor" VARCHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_t VARCHAR := UPPER(TRIM(REPLACE(REPLACE(COALESCE("HV_Texto", ''), '%', ''), '_', '')));
+    lv_m VARCHAR := UPPER(TRIM(COALESCE("HV_Marca", '')));
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    IF "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') OR "HV_Campo" NOT IN ('NOMBRE','MARCA','MODELO') THEN RETURN; END IF;
+    IF "HV_Campo" = 'NOMBRE' THEN
+        RETURN QUERY
+        SELECT CAST(X."V" AS VARCHAR) FROM (
+            SELECT K."Nombre" AS "V", SUM(K."Veces_Usado") AS "P" FROM "CAF_Equipo_Conocido" K
+             WHERE K."Eliminado" = 'N' AND K."Clase" = "HV_Clase" GROUP BY K."Nombre"
+            UNION ALL
+            SELECT B."V", 0 FROM (VALUES ('LAPTOP'), ('CELULAR'), ('TABLET'), ('IMPRESORA'), ('PROYECTOR'), ('CÁMARA'), ('EQUIPO DE MEDICIÓN')) AS B("V")
+             WHERE "HV_Clase" = 'EQUIPO'
+        ) X
+         WHERE (lv_t = '' OR UPPER(X."V") LIKE '%' || lv_t || '%')
+         GROUP BY X."V" ORDER BY SUM(X."P") DESC, X."V" LIMIT 10;
+    ELSIF "HV_Campo" = 'MARCA' THEN
+        RETURN QUERY
+        SELECT CAST(X."V" AS VARCHAR) FROM (
+            SELECT K."Marca" AS "V", SUM(K."Veces_Usado") AS "P" FROM "CAF_Equipo_Conocido" K
+             WHERE K."Eliminado" = 'N' AND K."Clase" = "HV_Clase" AND K."Marca" IS NOT NULL GROUP BY K."Marca"
+            UNION ALL
+            SELECT UPPER(TRIM(M."Descripcion")), 0 FROM "TRIANONSATELITAL"."Inventario_Tipo_Marca" M
+             WHERE M."Eliminado" = 'NO' AND "HV_Clase" = 'EQUIPO'
+        ) X
+         WHERE (lv_t = '' OR UPPER(X."V") LIKE '%' || lv_t || '%')
+         GROUP BY X."V" ORDER BY SUM(X."P") DESC, X."V" LIMIT 10;
+    ELSE
+        RETURN QUERY
+        SELECT CAST(X."V" AS VARCHAR) FROM (
+            SELECT K."Modelo" AS "V", SUM(K."Veces_Usado") AS "P" FROM "CAF_Equipo_Conocido" K
+             WHERE K."Eliminado" = 'N' AND K."Clase" = "HV_Clase" AND K."Modelo" IS NOT NULL
+               AND (lv_m = '' OR UPPER(K."Marca") = lv_m) GROUP BY K."Modelo"
+            UNION ALL
+            SELECT UPPER(TRIM(E."Modelo")), 0 FROM "TRIANONSATELITAL"."Inventario_Equipo" E
+              LEFT JOIN "TRIANONSATELITAL"."Inventario_Tipo_Marca" M ON M."Codigo" = E."Codigo_Marca"
+             WHERE E."Eliminado" = 'NO' AND "HV_Clase" = 'EQUIPO' AND E."Modelo" IS NOT NULL AND TRIM(E."Modelo") <> ''
+               AND (lv_m = '' OR UPPER(TRIM(M."Descripcion")) = lv_m)
+        ) X
+         WHERE (lv_t = '' OR UPPER(X."V") LIKE '%' || lv_t || '%')
+         GROUP BY X."V" ORDER BY SUM(X."P") DESC, X."V" LIMIT 10;
+    END IF;
 END;
 $$;

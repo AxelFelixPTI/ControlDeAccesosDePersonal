@@ -267,7 +267,7 @@
         return ul;
     }
     function ids(personas) { return personas.map(function (x) { return x.id; }); }
-    function urlsItems() { return { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos }; }
+    function urlsItems() { return { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, sugerir: d.urlItemsSugerir, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos }; }
     function listo() { }   // (2A) la selección ahora vive dentro del modal «Verificación en grupo»
 
     // D-275: en la verificación/ingreso en grupo, Vigilancia marca por persona quién trae equipos o herramientas (lo descubre en la puerta).
