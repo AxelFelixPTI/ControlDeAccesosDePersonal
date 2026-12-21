@@ -31,3 +31,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 10 hecha (2026-12-21):** ajustes de Vigilancia (visor, firma opcional, sin casillas «trae», conformidad en bloque). Siguen: impresión de los formatos bajo demanda y guía de remisión en herramientas.
 
 **F5e parte 11 hecha (2026-12-21, D-037):** guía de remisión o manual. Sigue: impresión de G-FSCA-009/010 (por solicitud y consolidada del día desde Reportes).
+
+**F5e parte 12 hecha (2026-12-21, D-038):** impresión de formatos. Falta: probar con impresora/PDF real y ajustar el diseño al papel original, el botón en Vigilancia, y la foto de la guía.

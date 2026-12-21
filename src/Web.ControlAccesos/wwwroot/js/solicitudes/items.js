@@ -231,6 +231,9 @@ var ITM = (function () {
             cuerpo.textContent = '';
             cuerpo.appendChild(almacen.editable ? el('div', { class: 'aviso a-info', text: 'Declare lo que trae esta persona. Vigilancia lo verificará al ingreso y a la salida.' })
                                                 : el('div', { class: 'aviso a-info', text: 'Solo puede ver estos ítems.' + (pm.motivo && pm.motivo !== 'Solo puede ver los ítems.' ? ' ' + pm.motivo : '') }));
+            if (almacen.formato) cuerpo.appendChild(el('div', { class: 'row-end' }, [
+                el('a', { class: 'btn btn-sm', href: almacen.formato('EQUIPO'), target: '_blank', rel: 'noopener', text: 'Imprimir formato de equipos (G-FSCA-009)' }),
+                el('a', { class: 'btn btn-sm', href: almacen.formato('HERRAMIENTA'), target: '_blank', rel: 'noopener', text: 'Imprimir formato de herramientas (G-FSCA-010)' })]));
             var zonaUlt = el('div', {}); cuerpo.appendChild(zonaUlt);
             function ultimos() { zonaUlt.textContent = ''; zonaUlt.appendChild(bloqueUltimos(almacen, function () { ultimos(); lista.textContent = ''; lista.appendChild(seccion('EQUIPO', almacen)); lista.appendChild(seccion('HERRAMIENTA', almacen)); })); }
             var lista = el('div', { class: 'stack' }); cuerpo.appendChild(lista);

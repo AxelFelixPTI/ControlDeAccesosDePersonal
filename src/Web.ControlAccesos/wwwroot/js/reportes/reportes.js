@@ -85,4 +85,10 @@
     });
     document.getElementById('r-imprimir').addEventListener('click', function () { window.print(); });
     cargar();
+    // Formato de equipos del día (G-FSCA-009 consolidado): abre la vista imprimible en otra pestaña.
+    var fdia = document.getElementById('r-fdia'), fdiaIr = document.getElementById('r-fdia-ir');
+    if (fdia && fdiaIr) {
+        var hoy = new Date(); fdia.value = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
+        fdiaIr.addEventListener('click', function () { if (!fdia.value) return; window.open(fdiaIr.getAttribute('data-url') + '?clase=EQUIPO&solicitudId=0&fecha=' + fdia.value, '_blank', 'noopener'); });
+    }
 })();

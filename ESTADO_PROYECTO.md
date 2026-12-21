@@ -98,3 +98,7 @@ D-036. Script `13_F5E_MARCA_MODELO.sql` (último = 13; el siguiente es `14_`). S
 ## F5e · parte 11: guía de remisión o manual (2026-12-21)
 
 D-037, script `14_` (último = 14; el siguiente es `15_`). Suite EQUIPOS_HERRAMIENTAS 160/160 en base limpia; probado en navegador (Vigilancia). No probado: la guía en Nueva solicitud, Detalle y Coordinación (mismo componente, no recorridas), ni las demás suites tras este cambio.
+
+## F5e · parte 12: impresión de formatos (2026-12-21)
+
+D-038. `ERP_CAF_ITEM_FORMATO`, `ItemsController.Formato`, `Views/Items/Formato.cshtml`. Suite EQUIPOS_HERRAMIENTAS 163/163 en base limpia; vista revisada en el navegador (equipos y herramientas por solicitud). **No verificado:** impresión real o PDF, parecido exacto con el papel original (partí de las columnas del diseño y de la captura; no tuve el PDF), el consolidado del día desde Reportes en pantalla (solo la consulta SQL con el coordinador demo), firmas en el formato.

@@ -16,6 +16,14 @@
         </label>
         <label class="chk-all"><input type="checkbox" id="r-desv" /> Solo con desviación</label>
     </section>
+    <section class="card">
+        <p class="card-cap">Formato de equipos del día (G-FSCA-009)</p>
+        <p class="field-h">Reúne en un solo formato todos los equipos de quienes ingresaron o salieron ese día. Se imprime o se guarda como PDF desde la ventana que se abre.</p>
+        <div class="acc">
+            <input type="date" id="r-fdia" aria-label="Día del formato" />
+            <button type="button" class="btn" id="r-fdia-ir" data-url="@Url.Action("Formato", "Items")">Generar formato del día</button>
+        </div>
+    </section>
     <div class="pills" id="r-resumen" aria-live="polite"></div>
     <div class="aviso a-warn" id="r-aviso" hidden></div>
     <section class="card">

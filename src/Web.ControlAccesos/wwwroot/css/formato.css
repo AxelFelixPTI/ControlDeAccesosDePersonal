@@ -1,0 +1,26 @@
+@page { margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #111; margin: 0; padding: 12px; }
+    .barra { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .barra button { padding: 6px 14px; font-size: 13px; cursor: pointer; }
+    .pagina { page-break-after: always; }
+    .pagina:last-child { page-break-after: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #333; padding: 4px 5px; vertical-align: middle; }
+    th { background: #17315c; color: #fff; font-size: 10px; text-transform: uppercase; }
+    .cab td { border: 1px solid #333; }
+    .cab .logo { width: 130px; font-weight: bold; font-size: 18px; color: #17315c; text-align: center; }
+    .cab .tit { background: #17315c; color: #fff; text-align: center; font-weight: bold; font-size: 14px; }
+    .cab .cod { width: 170px; font-size: 10px; }
+    .c { text-align: center; }
+    .firma { height: 38px; text-align: center; padding: 1px; }
+    .firma img { max-height: 36px; max-width: 100%; }
+    .meta { margin: 8px 0; }
+    .meta span { display: inline-block; margin-right: 18px; }
+    .pie { margin-top: 10px; font-size: 10px; color: #444; }
+    .vacio { text-align: center; padding: 30px; border: 1px dashed #999; }
+    @media print { .barra { display: none; } body { padding: 0; } }
+
+    .sep { margin-top: 6px; }
+    .sep8 { margin-top: 8px; }
+    body.vertical { }

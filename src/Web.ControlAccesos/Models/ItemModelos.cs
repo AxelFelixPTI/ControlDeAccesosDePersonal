@@ -26,3 +26,12 @@ public sealed class ItemMovimientoVM
     public string? Momento { get; set; }
     public string? Firma { get; set; }
 }
+
+/// <summary>Datos de la vista imprimible de los formatos G-FSCA-009 y G-FSCA-010.</summary>
+public sealed class FormatoVM
+{
+    public string Clase { get; set; } = "EQUIPO";
+    public DateTime? Fecha { get; set; }
+    public bool PorSolicitud { get; set; }
+    public List<Application.DTOs.ControlAccesos.Dto_ItemFormato> Filas { get; set; } = new();
+}

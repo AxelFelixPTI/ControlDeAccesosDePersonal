@@ -80,6 +80,25 @@ public sealed class ItemsController : Controller
         return Json(new { success = r.Success, message = r.Message });
     }
 
+    /// <summary>
+    /// Formato impreso a pedido: G-FSCA-009 (equipos) o G-FSCA-010 (herramientas y materiales), ya con los datos. Con solicitudId = lo de esa solicitud;
+    /// sin solicitudId pero con fecha = consolidado de todo lo que ingresó o salió ese día. Se imprime o se guarda como PDF desde el navegador.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Formato(string clase, long solicitudId, string? fecha, CancellationToken ct)
+    {
+        clase = (clase ?? string.Empty).ToUpperInvariant();
+        DateTime? f = null;
+        if (solicitudId <= 0)
+        {
+            if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)) return BadRequest("Indique la fecha (aaaa-mm-dd).");
+            f = d.Date;
+        }
+        var r = await _srv.FormatoAsync(clase, solicitudId, f, User.UsuarioId(), ct);
+        if (!r.Success) return BadRequest(r.Message);
+        return View("Formato", new FormatoVM { Clase = clase, Fecha = f, PorSolicitud = solicitudId > 0, Filas = r.Data ?? new List<Dto_ItemFormato>() });
+    }
+
     /// <summary>Guía de remisión o guía manual de las herramientas de una persona.</summary>
     [HttpGet]
     public async Task<IActionResult> Guia(long personaId, CancellationToken ct)

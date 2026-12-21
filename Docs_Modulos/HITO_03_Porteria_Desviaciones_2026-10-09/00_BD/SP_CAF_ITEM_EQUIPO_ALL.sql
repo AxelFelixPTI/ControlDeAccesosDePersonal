@@ -1150,3 +1150,49 @@ BEGIN
     END;
 END;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 19. ERP_CAF_ITEM_FORMATO  (datos para imprimir G-FSCA-009 equipos / G-FSCA-010 herramientas, a pedido)
+--     HV_ID_Solicitud > 0: lo de esa solicitud (quien tiene acceso a sus ítems).
+--     HV_ID_Solicitud = 0: consolidado del día HV_Fecha: lo de las personas que ingresaron o salieron ese día (exige LIC_CAF_REPORTE_VER en la sede).
+--     Una fila por ítem; con la hora de ingreso y de salida del día y las firmas guardadas (imagen).
+-- -----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS "ERP_CAF_ITEM_FORMATO"(VARCHAR, BIGINT, DATE, BIGINT);
+CREATE OR REPLACE FUNCTION "ERP_CAF_ITEM_FORMATO"("HV_Clase" VARCHAR, "HV_ID_Solicitud" BIGINT, "HV_Fecha" DATE, "HV_UsuarioID" BIGINT)
+RETURNS TABLE ("ID_Persona_Item" BIGINT, "ID_Solicitud" BIGINT, "Codigo_Solicitud" VARCHAR, "Persona" VARCHAR, "Documento" VARCHAR, "Empresa" VARCHAR,
+               "Motivo" VARCHAR, "Nombre" VARCHAR, "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Cantidad" INT, "Observacion" VARCHAR, "Propietario" VARCHAR,
+               "Fecha_Ingreso" TIMESTAMP, "Fecha_Salida" TIMESTAMP, "Estado_Salida" VARCHAR, "Firma_Ingreso" TEXT, "Firma_Salida" TEXT,
+               "Guia_Tipo" VARCHAR, "Guia_Numero" VARCHAR)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    IF "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') THEN RETURN; END IF;
+    IF "HV_ID_Solicitud" > 0 AND "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", "HV_ID_Solicitud") = 'NINGUNO' THEN RETURN; END IF;
+    IF "HV_ID_Solicitud" = 0 AND "HV_Fecha" IS NULL THEN RETURN; END IF;
+    RETURN QUERY
+    SELECT I."ID_Persona_Item", S."ID_Solicitud", CAST(S."Codigo" AS VARCHAR),
+           CAST(PE."Apellido_Paterno" || COALESCE(' ' || PE."Apellido_Materno", '') || ', ' || PE."Nombres" AS VARCHAR),
+           CAST(PE."Numero_Documento" AS VARCHAR), CAST(COALESCE(S."Empresa_Visitante", '') AS VARCHAR), CAST(COALESCE(S."Motivo_Detalle", '') AS VARCHAR),
+           CAST(I."Nombre" AS VARCHAR), CAST(COALESCE(I."Marca_Modelo", '') AS VARCHAR), CAST(COALESCE(I."Serie", '') AS VARCHAR),
+           I."Cantidad", CAST(COALESCE(I."Observacion", '') AS VARCHAR), CAST(COALESCE(I."Propietario", '') AS VARCHAR),
+           (SELECT MIN(R."Fecha_Hora") FROM "CAF_Registro_Acceso" R WHERE R."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND R."Eliminado" = 'N'
+               AND R."Tipo_Movimiento" = 'INGRESO' AND ("HV_ID_Solicitud" > 0 OR CAST(R."Fecha_Hora" AS DATE) = "HV_Fecha")),
+           (SELECT MAX(R."Fecha_Hora") FROM "CAF_Registro_Acceso" R WHERE R."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND R."Eliminado" = 'N'
+               AND R."Tipo_Movimiento" = 'SALIDA' AND ("HV_ID_Solicitud" > 0 OR CAST(R."Fecha_Hora" AS DATE) = "HV_Fecha")),
+           CAST(I."Estado_Salida" AS VARCHAR),
+           (SELECT F."Firma" FROM "CAF_Persona_Firma" F WHERE F."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND F."Momento" = 'INGRESO' ORDER BY F."ID_Persona_Firma" DESC LIMIT 1),
+           (SELECT F."Firma" FROM "CAF_Persona_Firma" F WHERE F."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND F."Momento" = 'SALIDA' ORDER BY F."ID_Persona_Firma" DESC LIMIT 1),
+           CAST(COALESCE(P."Guia_Tipo", '') AS VARCHAR), CAST(COALESCE(P."Guia_Numero", '') AS VARCHAR)
+      FROM "CAF_Persona_Item" I
+      JOIN "CAF_Solicitud_Persona" P ON P."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND P."Eliminado" = 'N'
+      JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud" AND S."Eliminado" = 'N'
+      JOIN "CAF_Persona_Externa" PE ON PE."ID_Persona_Externa" = P."ID_Persona_Externa"
+     WHERE I."Eliminado" = 'N' AND I."Clase" = "HV_Clase"
+       AND ( ("HV_ID_Solicitud" > 0 AND S."ID_Solicitud" = "HV_ID_Solicitud")
+          OR ("HV_ID_Solicitud" = 0
+              AND "ERP_CAF_FN_USUARIO_TIENE_PERMISO"("HV_UsuarioID", 'LIC_CAF_REPORTE_VER', S."ID_Catalogo_Sede") = 'Y'
+              AND EXISTS (SELECT 1 FROM "CAF_Registro_Acceso" R WHERE R."ID_Solicitud_Persona" = I."ID_Solicitud_Persona" AND R."Eliminado" = 'N'
+                             AND CAST(R."Fecha_Hora" AS DATE) = "HV_Fecha")) )
+     ORDER BY 14, S."Codigo", PE."Apellido_Paterno", I."ID_Persona_Item";
+END;
+$$;

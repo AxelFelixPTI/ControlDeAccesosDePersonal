@@ -98,3 +98,28 @@ public sealed class Dto_ItemGuia
     public string Guia_Numero { get; set; } = string.Empty;
     public bool Puede_Editar { get; set; }
 }
+
+/// <summary>Una fila para imprimir los formatos G-FSCA-009 (equipos) y G-FSCA-010 (herramientas y materiales).</summary>
+public sealed class Dto_ItemFormato
+{
+    public long ID_Persona_Item { get; set; }
+    public long ID_Solicitud { get; set; }
+    public string Codigo_Solicitud { get; set; } = string.Empty;
+    public string Persona { get; set; } = string.Empty;
+    public string Documento { get; set; } = string.Empty;
+    public string Empresa { get; set; } = string.Empty;
+    public string Motivo { get; set; } = string.Empty;
+    public string Nombre { get; set; } = string.Empty;
+    public string Marca_Modelo { get; set; } = string.Empty;
+    public string Serie { get; set; } = string.Empty;
+    public int Cantidad { get; set; }
+    public string Observacion { get; set; } = string.Empty;
+    public string Propietario { get; set; } = string.Empty;
+    public DateTime? Fecha_Ingreso { get; set; }
+    public DateTime? Fecha_Salida { get; set; }
+    public string Estado_Salida { get; set; } = string.Empty;
+    public string Firma_Ingreso { get; set; } = string.Empty;
+    public string Firma_Salida { get; set; } = string.Empty;
+    public string Guia_Tipo { get; set; } = string.Empty;
+    public string Guia_Numero { get; set; } = string.Empty;
+}

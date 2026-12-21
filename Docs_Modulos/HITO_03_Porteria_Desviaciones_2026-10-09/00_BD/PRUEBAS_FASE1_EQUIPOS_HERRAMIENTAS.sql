@@ -387,6 +387,12 @@ BEGIN
     PERFORM pg_temp.chk('Sin permiso no se lee la guía', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_u_nada || ')'));
     CALL "ERP_CAF_ITEM_GUIA_GUARDAR"(v_pf, '', '', v_demo_sol, v_cod, v_msg);
     PERFORM pg_temp.chk('Quitar la guía', '100|', v_cod || '|' || pg_temp.q('SELECT "Guia_Tipo" FROM "ERP_CAF_ITEM_GUIA_OBTENER"(' || v_pf || ', ' || v_demo_sol || ')'));
+
+    -- ===================================================== O. DATOS PARA IMPRIMIR LOS FORMATOS
+    PERFORM pg_temp.chk('Formato por solicitud: devuelve los equipos con su responsable', '1', pg_temp.q('SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM "ERP_CAF_ITEM_FORMATO"(''EQUIPO'', ' || v_sf || ', NULL, ' || v_demo_sol || ')'));
+    PERFORM pg_temp.chk('Formato por solicitud: sin acceso no devuelve nada', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_FORMATO"(''EQUIPO'', ' || v_sf || ', NULL, ' || v_u_nada || ')'));
+    PERFORM pg_temp.chk('Formato consolidado del día: sin permiso de reporte no devuelve nada', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_FORMATO"(''EQUIPO'', 0, CURRENT_DATE, ' || v_u_nada || ')'));
+    
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

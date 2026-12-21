@@ -340,6 +340,7 @@
                 quitar: function (it) { return CAF.pedir(d.urlItemsQuitar, { method: 'POST', body: { itemId: it.id } }); },
                           guia: { obtener: function () { return CAF.pedir(d.urlItemsGuia + '?personaId=' + p.id).then(function (r) { return r.success ? r : { tipo: '', numero: '', puedeEditar: false }; }); },
                 guardar: function (tipo, numero) { return CAF.pedir(d.urlItemsGuiaGuardar, { method: 'POST', body: { personaId: p.id, guiaTipo: tipo, guiaNumero: numero } }); } },
+            formato: function (clase) { return d.urlItemsFormato + '?clase=' + clase + '&solicitudId=' + s.id; },
             sugerir: function (campo, clase, marca, texto) { return CAF.pedir(d.urlItemsSugerir + '?campo=' + campo + '&clase=' + clase + '&marca=' + encodeURIComponent(marca || '') + '&texto=' + encodeURIComponent(texto || '')).then(function (r) { return r.success ? r.data : []; }); },
             buscar: function (texto, clase) { return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
                 firmas: function () { return CAF.pedir(d.urlItemsFirmas + '?personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); }

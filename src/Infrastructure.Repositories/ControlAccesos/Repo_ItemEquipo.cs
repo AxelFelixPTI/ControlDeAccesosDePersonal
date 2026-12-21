@@ -164,4 +164,24 @@ public sealed class Repo_ItemEquipo : RepoHelpers, IRepo_ItemEquipo
     public Task<ResultSp> GuiaGuardarAsync(long solicitudPersonaId, string? tipo, string? numero, long usuarioId, CancellationToken ct = default)
         => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_GUIA_GUARDAR",
             p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddStr(p, "HV_Tipo", tipo); AddStr(p, "HV_Numero", numero); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public async Task<Result<List<Dto_ItemFormato>>> FormatoAsync(string clase, long solicitudId, DateTime? fecha, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_FORMATO",
+                p => { AddStrReq(p, "HV_Clase", clase); AddLongReq(p, "HV_ID_Solicitud", solicitudId); AddDate(p, "HV_Fecha", fecha); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemFormato
+                {
+                    ID_Persona_Item = RdLong(rd, "ID_Persona_Item"), ID_Solicitud = RdLong(rd, "ID_Solicitud"), Codigo_Solicitud = RdStr(rd, "Codigo_Solicitud"),
+                    Persona = RdStr(rd, "Persona"), Documento = RdStr(rd, "Documento"), Empresa = RdStr(rd, "Empresa"), Motivo = RdStr(rd, "Motivo"),
+                    Nombre = RdStr(rd, "Nombre"), Marca_Modelo = RdStr(rd, "Marca_Modelo"), Serie = RdStr(rd, "Serie"), Cantidad = RdInt(rd, "Cantidad"),
+                    Observacion = RdStr(rd, "Observacion"), Propietario = RdStr(rd, "Propietario"), Fecha_Ingreso = RdDtN(rd, "Fecha_Ingreso"), Fecha_Salida = RdDtN(rd, "Fecha_Salida"),
+                    Estado_Salida = RdStr(rd, "Estado_Salida"), Firma_Ingreso = RdStr(rd, "Firma_Ingreso"), Firma_Salida = RdStr(rd, "Firma_Salida"),
+                    Guia_Tipo = RdStr(rd, "Guia_Tipo"), Guia_Numero = RdStr(rd, "Guia_Numero"),
+                }, ct).ConfigureAwait(false);
+            return Result<List<Dto_ItemFormato>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_ItemFormato>>.Fail(MensajesError.Inesperado); }
+    }
 }
