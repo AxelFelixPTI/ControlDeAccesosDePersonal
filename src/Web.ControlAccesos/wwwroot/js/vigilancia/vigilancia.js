@@ -190,25 +190,30 @@
             if (!acciones.length) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Su perfil no permite registrar acciones en esta solicitud.' }));
             else if (!hay) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Por ahora ninguna persona de esta solicitud tiene una acción disponible.' }));
         }
-        function elegir(a) { elegida = a; marcados = {}; a.elegibles.forEach(function (x) { marcados[x.id] = true; }); paso2(); }
+        // F5e: quien tiene equipos o herramientas declarados no se atiende en grupo (cada uno necesita su conformidad, cotejo y firma): se registra individualmente.
+        var conItems = {}, itemsCargados = CAF.pedir(d.urlItemsListar + '?solicitudId=' + s.solicitudId + '&personaId=0').then(function (r) {
+            (r.success ? r.data : []).forEach(function (i) { if (i.estadoSalida !== 'NO_PRESENTADO') conItems[i.personaId] = (conItems[i.personaId] || 0) + 1; });
+        });
+        function elegir(a) { itemsCargados.then(function () { elegida = a; marcados = {}; a.elegibles.forEach(function (x) { if (!conItems[x.id]) marcados[x.id] = true; }); paso2(); }); }
         function paso2() {
             cuerpo.textContent = '';
             var a = elegida;
             cuerpo.appendChild(el('h4', { text: 'Paso 2 de 3 · ¿A quiénes? (' + a.titulo + ')' }));
-            function marcar(f) { marcados = {}; a.elegibles.forEach(function (x) { if (f(x)) marcados[x.id] = true; }); paso2(); }
+            function marcar(f) { marcados = {}; a.elegibles.forEach(function (x) { if (f(x) && !conItems[x.id]) marcados[x.id] = true; }); paso2(); }
             var atajos = [el('span', { class: 'field-h', text: 'Atajos:' })];
             atajos.push(el('button', { type: 'button', class: 'btn btn-sm', text: 'Todos', onclick: function () { marcar(function () { return true; }); } }));
             atajos.push(el('button', { type: 'button', class: 'btn btn-sm', text: 'Ninguno', onclick: function () { marcar(function () { return false; }); } }));
             cuerpo.appendChild(el('div', { class: 'vrow-e' }, atajos));
+            if (a.elegibles.some(function (x) { return conItems[x.id]; })) cuerpo.appendChild(el('div', { class: 'aviso a-info', text: 'Quien trae equipos o herramientas declarados no se atiende en grupo: se registra individualmente con «Validar ingreso» o «Registrar salida», donde se da la conformidad, el cotejo y la firma.' }));
             var ul = el('div', { class: 'stack' });
             l.forEach(function (x) {
-                var puedeX = a.elegibles.indexOf(x) >= 0;
+                var puedeBase = a.elegibles.indexOf(x) >= 0, tieneItems = puedeBase && !!conItems[x.id], puedeX = puedeBase && !tieneItems;
                 var cb = el('input', { type: 'checkbox', 'aria-label': 'Elegir a ' + x.nombre });
                 cb.checked = !!marcados[x.id]; cb.disabled = !puedeX;
                 cb.addEventListener('change', function () { if (cb.checked) marcados[x.id] = true; else delete marcados[x.id]; sinc(); });
                 var rol = x.subtipo || '';
                 ul.appendChild(el('label', { class: 'chk' + (puedeX ? '' : ' is-off') }, [cb, el('span', {}, [el('strong', { text: x.nombre }),
-                    el('span', { class: 'field-h', text: ' ' + docTexto(x) + (rol ? ' · ' + rol : '') + ' · ' + (ESTADO[x.estado] || [x.estado])[0] + (puedeX ? '' : ' · no disponible para esta acción') })])]));
+                    el('span', { class: 'field-h', text: ' ' + docTexto(x) + (rol ? ' · ' + rol : '') + ' · ' + (ESTADO[x.estado] || [x.estado])[0] + (tieneItems ? ' · trae ' + conItems[x.id] + ' equipo(s) o herramienta(s): regístrelo individualmente' : puedeX ? '' : ' · no disponible para esta acción') })])]));
             });
             cuerpo.appendChild(ul);
             var sig = CAF.btn({ icono: 'continuar', texto: 'Siguiente', modo: 'texto', clase: 'btn-primary' });

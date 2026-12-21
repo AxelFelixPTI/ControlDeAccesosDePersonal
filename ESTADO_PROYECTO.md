@@ -79,3 +79,7 @@ Hecho: «Traer los de su última visita» (ERP_CAF_ITEM_ULTIMOS, se declaran con
 
 Manual (yuda/manual.js) con equipos y herramientas en Nueva solicitud, Coordinación y Vigilancia (incluye permisos, firma por parámetro, atajos de registro y la limitación de la verificación en grupo); ficha técnica regenerada. Solo se verificó la sintaxis (
 ode --check); no se recorrió el panel de ayuda en navegador.
+
+## F5e · parte 7: verificación en grupo (2026-12-21)
+
+En la verificación en grupo de Vigilancia, quien tiene equipos o herramientas declarados (no «no presentados») se muestra bloqueado y sin marcar, con aviso, y se registra individualmente (conformidad, cotejo y firma). Solo cambia el JS (igilancia.js): el servidor ya bloqueaba. Probado en navegador con una persona con ítems; el contador del paso 1 aún cuenta a esa persona como elegible.
