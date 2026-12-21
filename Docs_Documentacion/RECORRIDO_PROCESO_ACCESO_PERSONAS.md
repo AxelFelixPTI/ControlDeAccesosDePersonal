@@ -2,6 +2,8 @@
 
 **Del pedido de acceso a la reconciliación de lo que trajo y se lleva**
 
+> **Versión 1.2 · 2026-12-21:** la etapa 4 (equipos, herramientas y materiales) ya está construida: declaración por persona, conformidad, firma en pantalla, cotejo a la salida, guía de remisión o manual y formatos G-FSCA-009/010 en PDF; se define el **modo mixto** (digital como principal, papel solo en contingencia o con guía física). Las 8 etapas no cambian. Ver sección 2 bis y la etapa 4.
+>
 > **Actualizado el 2026-12-17:** se agregó la sección «2 bis» con lo que ya cubre el sistema «solo personas» y lo que falta (F5); el proceso en sí no cambió.
 >
 > **Estado: BORRADOR para validar con Vigilancia y con el Coordinador de Control de Activos y SST.** Construido a partir de los procedimientos G-PSCA-002 (personal interno, V1 28.05.26) y G-PSCA-003 (externos), los formularios G-FSCA-009 (equipos) y G-FSCA-010 (guía manual) y el formato del «Recorrido del proceso» de Trianon Satelital. No es todavía el diseño del sistema: primero se acuerda el proceso y de él se derivará el sistema. Lo marcado con **(?)** es una duda a resolver con quien opera la puerta.
@@ -53,7 +55,7 @@ Estado del sistema «solo personas» frente a cada etapa. **Verificado en navega
 | 1 · Programación | **Existe** para visitante externo y contratista | Formulario por pasos (datos, personas, revisión), reutilizar una solicitud con fecha nueva. **Falta (F5):** interno visitante con búsqueda en la base de trabajadores; ingreso no programado. |
 | 2 · Autorización | **Existe** | Bandeja del Coordinador: aprobar, observar o rechazar por persona; historial; aviso a Vigilancia. **Falta (F5):** autorización de ingreso fuera de horario. |
 | 3 · Llegada e identidad | **Existe** para quien tiene solicitud aprobada | Lista «Hoy» y «Aprobadas (todas las fechas)», búsqueda, ingreso individual y en grupo. **Falta (F5):** personal interno sin solicitud; registro rápido; ingreso temporal sin fotocheck. |
-| 4 · Equipos y herramientas | **Parcial** | Se marca «Trae equipos» y «Trae herramientas» al ingreso, y la salida agrega los ítems de checklist de equipos y herramientas. **Falta (F5):** control detallado de equipos y herramientas (G-FSCA-009 y G-FSCA-010). |
+| 4 · Equipos y herramientas | **Existe (v1.2)** | Lista por persona de equipos (descripción, marca, modelo, serie, cantidad) y de herramientas y materiales (sin marca ni modelo); el solicitante declara desde la solicitud y Vigilancia también en la puerta; conformidad al ingreso (individual o «Todos conformes»), firma en pantalla opcional (parámetro), cotejo y segunda firma a la salida; guía de remisión (con N°) o guía manual (N° opcional); sugerencias por lo ya registrado, búsqueda en el inventario de equipos conocidos y lectura de código de barras con la cámara. Formatos G-FSCA-009 y 010 por solicitud o por día, en PDF. **Falta:** firma desde PC, adjuntar el archivo de la guía dentro del ítem, probar la cámara en un celular real. |
 | 5 · Controles de seguridad | **Existe** | Checklist de ingreso por tipo, con ítems críticos y ítems condicionados a la zona (EPP, SCTR); la identidad no cumplida solo permite denegar. Administración del checklist por tipo y subtipo. |
 | 6 · Permanencia | **Parcial** | Se registran las zonas de la solicitud. **No verifica** el acceso por zona (ver punto 5 de la sección 8). Incidencias: existe. |
 | 7 · Salida | **Existe** | Salida individual y en grupo, con checklist de salida y registro tardío con la hora real. |
@@ -140,7 +142,22 @@ No ingresa; se comunica al Coordinador.
 - Sin guía, autorización o registro, no se retira ningún activo.
 - Si el movimiento involucra activos de la empresa, aplica además G-PSCA-001.
 
-**Queda registrado:** cada ítem declarado con su descripción, serie y cantidad, ligado a la persona.
+**Cómo funciona hoy (v1.2)**
+1. **Declaración.** El solicitante registra por persona lo que trae; si no lo hizo, Vigilancia lo agrega en la puerta. Los equipos llevan marca, modelo y serie; las herramientas y materiales solo descripción y cantidad (serie y observación opcionales).
+2. **Guía.** Para herramientas se indica la guía de remisión (con número) o la guía manual (número opcional). Se ofrece siempre, aunque aún no haya ítems cargados.
+3. **Ingreso.** Vigilancia da la conformidad ítem por ítem o con «Todos conformes»; si la firma está habilitada, la persona firma en pantalla.
+4. **Salida.** Se coteja lo que sale contra lo que entró («Presenta todos») y se toma la segunda firma. Lo no presentado queda como desviación.
+5. **Formatos.** G-FSCA-009 y G-FSCA-010 salen del sistema, por solicitud o por día (Vigilancia, Coordinación y Reportes), y se exportan a PDF. Solo se ofrecen los que tienen contenido.
+
+**Modo mixto (digital principal, papel de contingencia)**
+| Situación | Qué se hace |
+|---|---|
+| Normal | Todo en pantalla; el formato impreso sale del sistema. |
+| Sistema caído o sin tableta | Se imprime o se usa el formato en papel, se firma a mano y después se escanea en «Documentos de ingreso». |
+| El proveedor trae guía física o electrónica | Se registra el número de la guía en el sistema y se sube el archivo (escaneo, foto o PDF) en «Documentos de ingreso». |
+| Archivo de guía de remisión sin subir | Aparece un aviso (burbuja) en «Documentos de ingreso». **Nunca bloquea** el ingreso ni la salida. |
+
+**Queda registrado:** cada ítem con su descripción, marca y modelo (equipos), serie y cantidad, la conformidad y el cotejo con quién y cuándo, las firmas de ingreso y de salida, y la guía asociada.
 
 ---
 
