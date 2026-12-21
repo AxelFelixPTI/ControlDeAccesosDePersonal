@@ -244,7 +244,7 @@ public sealed class VigilanciaController : Controller
         if (errFecha is not null) return Falla(errFecha);
         var r = await _por.SalidaRegistrarAsync(new Dto_Porteria_Salida
         {
-            ID_Solicitud_Persona = m.PersonaId, Items = Items(m), Observacion = Vacio(m.Observacion), Desviacion = Desv(m), Fecha_Hora_Hecho = fh,
+            ID_Solicitud_Persona = m.PersonaId, Items = Items(m), Observacion = Vacio(m.Observacion), Desviacion = Desv(m), Fecha_Hora_Hecho = fh, Forzar = m.Forzar,
         }, User.UsuarioId(), ct);
         return Json(new { success = r.Success, message = r.Message, errors = Errores(r), data = r.Success ? new { registroId = r.Data!.ID_Registro_Acceso, desviacionId = r.Data.ID_Desviacion, resultado = r.Data.Resultado } : null });
     }

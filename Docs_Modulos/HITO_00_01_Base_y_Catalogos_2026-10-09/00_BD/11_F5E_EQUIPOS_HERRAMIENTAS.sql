@@ -227,7 +227,7 @@ CREATE TABLE IF NOT EXISTS "CAF_Persona_Item" (
     CONSTRAINT "CK_CAF_Persona_Item_Prop"    CHECK ("Propietario" IS NULL OR "Propietario" IN ('GRUPO','PERSONAL','EMPRESA')),
     CONSTRAINT "CK_CAF_Persona_Item_Origen"  CHECK ("Origen_Declaracion" IN ('SOLICITUD','PORTERIA')),
     CONSTRAINT "CK_CAF_Persona_Item_Ingreso" CHECK ("Estado_Ingreso" IN ('PENDIENTE','CONFORME')),
-    CONSTRAINT "CK_CAF_Persona_Item_Salida"  CHECK ("Estado_Salida" IN ('PENDIENTE','PRESENTADO','NO_PRESENTADO')),
+    CONSTRAINT "CK_CAF_Persona_Item_Salida"  CHECK ("Estado_Salida" IN ('PENDIENTE','PRESENTADO','NO_PRESENTADO','OMITIDO')),
     CONSTRAINT "CK_CAF_Persona_Item_Elim"    CHECK ("Eliminado" IN ('Y','N'))
 );
 CREATE INDEX IF NOT EXISTS "IX_CAF_Persona_Item_Persona" ON "CAF_Persona_Item" ("ID_Solicitud_Persona");

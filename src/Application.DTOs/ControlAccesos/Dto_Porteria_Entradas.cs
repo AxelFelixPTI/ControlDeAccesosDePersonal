@@ -61,6 +61,8 @@ public sealed class Dto_Porteria_Salida
     public string? Observacion { get; set; }
     public Dto_Porteria_Desviacion_Entrada? Desviacion { get; set; }
     public DateTime? Fecha_Hora_Hecho { get; set; }
+    /// <summary>F5e: dar la salida aunque queden ítems sin cotejar (queda en el historial). Solo de a una persona.</summary>
+    public bool Forzar { get; set; }
 }
 
 /// <summary>Resultado de registrar un movimiento.</summary>

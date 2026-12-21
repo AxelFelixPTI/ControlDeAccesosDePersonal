@@ -925,3 +925,67 @@ BEGIN
      ORDER BY I."Clase", I."ID_Persona_Item";
 END;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 16. ERP_CAF_ITEM_COTEJO_OMITIR  (salida forzada; la llama ERP_CAF_PORTERIA_SALIDA_FORZAR)
+--     Vigilancia deja salir a una persona SIN cotejar los ítems que le quedan por cotejar: pasan a OMITIDO y queda en el historial
+--     de la solicitud (acción ITEM_COTEJO_OMITIDO) con el nombre de cada ítem. Solo una persona a la vez, nunca en grupo.
+--     409 = no había nada por cotejar (la salida sigue normal).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE "ERP_CAF_ITEM_COTEJO_OMITIR"(
+    IN    "HV_ID_Solicitud_Persona" BIGINT,
+    IN    "HV_UsuarioID"            BIGINT,
+    INOUT "HV_Codigo_Resp"          INT DEFAULT NULL,
+    INOUT "HV_Mensaje"              VARCHAR(250) DEFAULT NULL
+)
+LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol    BIGINT;
+    lv_estado VARCHAR(20);
+    lv_n      INT;
+    lv_nombres VARCHAR(1500);
+    lv_c      INT;
+    lv_m      VARCHAR(250);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    "HV_Codigo_Resp" := 500;
+    "HV_Mensaje"     := 'Error interno en ERP_CAF_ITEM_COTEJO_OMITIR';
+    BEGIN
+        IF "HV_UsuarioID" IS NULL OR "HV_UsuarioID" < 0 THEN
+            "HV_Codigo_Resp" := 400; "HV_Mensaje" := 'Usuario no válido.'; RETURN;
+        END IF;
+        SELECT MAX(P."ID_Solicitud"), MAX(P."Estado") INTO lv_sol, lv_estado FROM "CAF_Solicitud_Persona" P
+         WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+        IF lv_sol IS NULL THEN
+            "HV_Codigo_Resp" := 404; "HV_Mensaje" := 'La persona no figura en ninguna solicitud.'; RETURN;
+        END IF;
+        UPDATE "CAF_Solicitud_Persona" SET "UpdateDate" = "UpdateDate" WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona";
+        IF "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol) <> 'VIGILANCIA' THEN
+            "HV_Codigo_Resp" := 101; "HV_Mensaje" := 'Solo Vigilancia puede dar salida sin cotejar los ítems.'; RETURN;
+        END IF;
+        IF lv_estado <> 'DENTRO' THEN
+            "HV_Codigo_Resp" := 409; "HV_Mensaje" := 'La persona no está dentro.'; RETURN;
+        END IF;
+        SELECT COUNT(*), LEFT(STRING_AGG(I."Nombre" || CASE WHEN I."Serie" IS NOT NULL THEN ' (' || I."Serie" || ')' ELSE '' END ||
+                              CASE WHEN I."Clase" = 'HERRAMIENTA' AND I."Cantidad" > 1 THEN ' x' || CAST(I."Cantidad" AS VARCHAR) ELSE '' END, ', ' ORDER BY I."ID_Persona_Item"), 1500)
+          INTO lv_n, lv_nombres
+          FROM "CAF_Persona_Item" I
+         WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Ingreso" = 'CONFORME' AND I."Estado_Salida" = 'PENDIENTE';
+        IF lv_n = 0 THEN
+            "HV_Codigo_Resp" := 409; "HV_Mensaje" := 'No hay ítems por cotejar.'; RETURN;
+        END IF;
+        UPDATE "CAF_Persona_Item"
+           SET "Estado_Salida" = 'OMITIDO', "Fecha_Cotejo" = CURRENT_TIMESTAMP, "ID_Usuario_Cotejo" = "HV_UsuarioID",
+               "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
+         WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND "Eliminado" = 'N' AND "Estado_Ingreso" = 'CONFORME' AND "Estado_Salida" = 'PENDIENTE';
+        CALL "ERP_CAF_EVENTO_REGISTRAR"('SOLICITUD_PERSONA', "HV_ID_Solicitud_Persona", lv_sol, 'ITEM_COTEJO_OMITIDO',
+             'Salida SIN cotejar ' || CAST(lv_n AS VARCHAR) || ' ítem(s): ' || lv_nombres, "HV_UsuarioID", lv_c, lv_m);
+        IF lv_c <> 100 THEN RAISE EXCEPTION 'evento: %', lv_m; END IF;
+        "HV_Codigo_Resp" := 100;
+        "HV_Mensaje" := 'Ítems sin cotejar registrados en el historial.';
+    EXCEPTION WHEN OTHERS THEN
+        "HV_Codigo_Resp" := 500;
+        "HV_Mensaje" := 'Error interno en ERP_CAF_ITEM_COTEJO_OMITIR';
+    END;
+END;
+$$;

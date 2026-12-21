@@ -83,3 +83,8 @@ ode --check); no se recorrió el panel de ayuda en navegador.
 ## F5e · parte 7: verificación en grupo (2026-12-21)
 
 En la verificación en grupo de Vigilancia, quien tiene equipos o herramientas declarados (no «no presentados») se muestra bloqueado y sin marcar, con aviso, y se registra individualmente (conformidad, cotejo y firma). Solo cambia el JS (igilancia.js): el servidor ya bloqueaba. Probado en navegador con una persona con ítems; el contador del paso 1 aún cuenta a esa persona como elegible.
+
+## F5e · parte 8: equipos en la verificación en grupo y salida forzada (2026-12-21)
+
+Hecho: (1) el modal de grupo trae el bloque de equipos y herramientas de cada persona (conformidad, cotejo, firma si está habilitada); quien queda pendiente se deja aparte, con aviso, y se registra a las demás; (2) salida forzada individual: advertencia que no impide, `ERP_CAF_PORTERIA_SALIDA_FORZAR` + `ERP_CAF_ITEM_COTEJO_OMITIR` (ítems `OMITIDO`, evento `ITEM_COTEJO_OMITIDO` en el historial). Decisión D-035. El estado `OMITIDO` entró en el script `11_F5E_` (no hace falta script nuevo).
+Probado: SQL (EQUIPOS_HERRAMIENTAS 141/141; las 20 suites en verde en base nueva), compilación (0 errores) y navegador (salida forzada de punta a punta con historial; grupo de ingreso con una persona pendiente aparte). **No probado en navegador:** cotejo y firma dentro del modal de grupo (reutiliza el mismo componente del modal individual) y la salida en grupo. Pendiente menor: el contador del paso 1 del grupo cuenta a quien tiene ítems.

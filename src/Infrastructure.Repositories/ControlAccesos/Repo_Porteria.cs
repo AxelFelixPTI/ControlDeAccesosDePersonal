@@ -180,7 +180,7 @@ public sealed class Repo_Porteria : RepoHelpers, IRepo_Porteria
     {
         var r = await _exec.EjecutarEscrituraConSalidasAsync(
             clave: Conn,
-            procedimiento: "ERP_CAF_PORTERIA_SALIDA_REGISTRAR",
+            procedimiento: dto.Forzar ? "ERP_CAF_PORTERIA_SALIDA_FORZAR" : "ERP_CAF_PORTERIA_SALIDA_REGISTRAR",
             columnasSalida: new[] { "HV_ID_Registro_Acceso_Result", "HV_ID_Desviacion_Result", "HV_Resultado_Result" },
             bind: p =>
             {

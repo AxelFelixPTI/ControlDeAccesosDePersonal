@@ -23,3 +23,5 @@ Fecha: 2026-12-18. Complementa `ESTADO_PROYECTO.md`, `CLAUDE.md` y `Docs_Cerebro
 **F5e parte 6 hecha (2026-12-21):** ayuda. Queda: ítems en la verificación en grupo, probar la cámara en un celular real, rol del coordinador de activos y SST, y la baja/RAE de activos (futuro).
 
 **F5e parte 7 hecha (2026-12-21):** grupo. Queda: cámara en celular real, rol del coordinador de activos y SST, baja/RAE (futuro).
+
+**F5e parte 8 hecha (2026-12-21):** grupo con ítems y salida forzada. Queda: cámara en celular real, rol del coordinador de activos y SST, baja/RAE (futuro).

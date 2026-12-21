@@ -481,6 +481,7 @@ DECLARE
     lv_it_firma TIMESTAMP;
     lv_it_pc    INT;
 BEGIN
+    -- V1.2 2026-12-21 (F5e): ítems OMITIDOS (salida forzada) no exigen firma
     -- V1.1 2026-12-21 (F5e): cotejo de los ítems declarados y firma de salida
     -- V1.0 2026-10-17
     "HV_Codigo_Resp" := 500;
@@ -552,9 +553,10 @@ BEGIN
         END IF;
 
         -- F5e: cotejo de los ítems que ingresaron con conformidad
-        SELECT COUNT(*), COALESCE(SUM(CASE WHEN I."Estado_Salida" = 'PENDIENTE' THEN 1 ELSE 0 END), 0),
+        -- (los OMITIDOS, que salieron sin cotejo por decisión de Vigilancia, no cuentan para la firma)
+        SELECT COALESCE(SUM(CASE WHEN I."Estado_Salida" <> 'OMITIDO' THEN 1 ELSE 0 END), 0), COALESCE(SUM(CASE WHEN I."Estado_Salida" = 'PENDIENTE' THEN 1 ELSE 0 END), 0),
                COALESCE(SUM(CASE WHEN I."Estado_Salida" = 'NO_PRESENTADO' AND I."Fecha_Cotejo" >= lv_ingreso THEN 1 ELSE 0 END), 0),
-               MAX(I."Fecha_Cotejo")
+               MAX(CASE WHEN I."Estado_Salida" <> 'OMITIDO' THEN I."Fecha_Cotejo" END)
           INTO lv_it_tot, lv_it_sin, lv_it_falta, lv_it_cot
           FROM "CAF_Persona_Item" I
          WHERE I."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND I."Eliminado" = 'N' AND I."Estado_Ingreso" = 'CONFORME'
@@ -628,7 +630,7 @@ BEGIN
         UPDATE "CAF_Persona_Item"
            SET "Estado_Ingreso" = 'PENDIENTE', "Estado_Salida" = 'PENDIENTE', "Fecha_Conformidad" = NULL, "Fecha_Cotejo" = NULL,
                "UsuarioID_Update" = "HV_UsuarioID", "UpdateDate" = CURRENT_TIMESTAMP
-         WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND "Eliminado" = 'N' AND "Estado_Salida" = 'PRESENTADO'
+         WHERE "ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND "Eliminado" = 'N' AND "Estado_Salida" IN ('PRESENTADO','OMITIDO')
            AND EXISTS (SELECT 1 FROM "CAF_Solicitud_Persona" X WHERE X."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND X."Estado" = 'ESPERADA');
 
         CALL "ERP_CAF_EVENTO_REGISTRAR"('REGISTRO_ACCESO', lv_reg, lv_sol, 'SALIDA',
@@ -645,6 +647,56 @@ BEGIN
         "HV_ID_Registro_Acceso_Result" := 0; "HV_ID_Desviacion_Result" := 0; "HV_Resultado_Result" := NULL;
         "HV_Codigo_Resp" := 500;
         "HV_Mensaje"     := 'Error interno en ERP_CAF_PORTERIA_SALIDA_REGISTRAR';
+    END;
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 4b. ERP_CAF_PORTERIA_SALIDA_FORZAR   (F5e) misma firma y mismas reglas que SALIDA_REGISTRAR
+--     Vigilancia da la salida aunque queden ítems sin cotejar, conscientemente y de una persona a la vez: antes omite el cotejo
+--     (ERP_CAF_ITEM_COTEJO_OMITIR deja constancia en el historial) y luego registra la salida. Si la salida falla, se deshace todo.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE "ERP_CAF_PORTERIA_SALIDA_FORZAR"(
+    IN    "HV_ID_Solicitud_Persona"   BIGINT,
+    IN    "HV_Items"                  VARCHAR(2000),
+    IN    "HV_Observacion"            VARCHAR(1000),
+    IN    "HV_Desv_Descripcion"       VARCHAR(2000),
+    IN    "HV_ID_Coordinador"         BIGINT,
+    IN    "HV_ID_Tratamiento"         BIGINT,
+    IN    "HV_Tratamiento_Detalle"    VARCHAR(500),
+    IN    "HV_Resultado_Elegido"      VARCHAR(30),
+    IN    "HV_Fecha_Hora_Hecho"       TIMESTAMP,
+    IN    "HV_UsuarioID"              BIGINT,
+    INOUT "HV_ID_Registro_Acceso_Result" BIGINT DEFAULT NULL,
+    INOUT "HV_ID_Desviacion_Result"   BIGINT DEFAULT NULL,
+    INOUT "HV_Resultado_Result"       VARCHAR(30) DEFAULT NULL,
+    INOUT "HV_Codigo_Resp"            INT DEFAULT NULL,
+    INOUT "HV_Mensaje"                VARCHAR(250) DEFAULT NULL
+)
+LANGUAGE plpgsql SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_c INT;
+    lv_m VARCHAR(250);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    "HV_Codigo_Resp" := 500;
+    "HV_Mensaje"     := 'Error interno en ERP_CAF_PORTERIA_SALIDA_FORZAR';
+    "HV_ID_Registro_Acceso_Result" := 0; "HV_ID_Desviacion_Result" := 0; "HV_Resultado_Result" := NULL;
+    BEGIN
+        CALL "ERP_CAF_ITEM_COTEJO_OMITIR"("HV_ID_Solicitud_Persona", "HV_UsuarioID", lv_c, lv_m);
+        IF lv_c NOT IN (100, 409) THEN   -- 409: no había nada por cotejar; la salida sigue normal
+            "HV_Codigo_Resp" := lv_c; "HV_Mensaje" := lv_m; RETURN;
+        END IF;
+        CALL "ERP_CAF_PORTERIA_SALIDA_REGISTRAR"("HV_ID_Solicitud_Persona", "HV_Items", "HV_Observacion", "HV_Desv_Descripcion", "HV_ID_Coordinador",
+             "HV_ID_Tratamiento", "HV_Tratamiento_Detalle", "HV_Resultado_Elegido", "HV_Fecha_Hora_Hecho", "HV_UsuarioID",
+             "HV_ID_Registro_Acceso_Result", "HV_ID_Desviacion_Result", "HV_Resultado_Result", "HV_Codigo_Resp", "HV_Mensaje");
+        IF "HV_Codigo_Resp" <> 100 THEN RAISE EXCEPTION 'forzar'; END IF;
+    EXCEPTION WHEN OTHERS THEN
+        -- se deshace la omisión; la respuesta de la salida (ya en los INOUT) se conserva
+        IF SQLERRM <> 'forzar' THEN
+            "HV_ID_Registro_Acceso_Result" := 0; "HV_ID_Desviacion_Result" := 0; "HV_Resultado_Result" := NULL;
+            "HV_Codigo_Resp" := 500; "HV_Mensaje" := 'Error interno en ERP_CAF_PORTERIA_SALIDA_FORZAR';
+        END IF;
     END;
 END;
 $$;

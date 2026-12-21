@@ -336,6 +336,25 @@ BEGIN
     PERFORM pg_temp.chk('Última visita: se repite el equipo con las mismas reglas', '100', v_cod::TEXT, v_msg);
     PERFORM pg_temp.chk('Última visita: ya no se ofrece lo que ya está declarado', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_ITEM_ULTIMOS"(' || v_n || ', ' || v_u_vig || ')'));
     PERFORM pg_temp.chk('Búsqueda por el final del código de activo', 'INVENTARIO', pg_temp.q('SELECT MAX("Fuente") FROM "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(''' || RIGHT(v_inv2_act, 4) || ''', ''EQUIPO'', ' || v_t5 || ', ' || v_ves || ', ' || v_demo_sol || ')'));
+
+    -- ===================================================== L. SALIDA FORZADA (con ítems sin cotejar, solo Vigilancia, queda en el historial)
+    UPDATE "CAF_Solicitud_Persona" SET "Estado" = 'DENTRO', "Fecha_Hora_Ingreso" = CURRENT_TIMESTAMP - INTERVAL '1 hour' WHERE "ID_Solicitud_Persona" = v_n;
+    UPDATE "CAF_Persona_Item" SET "Estado_Ingreso" = 'CONFORME', "Fecha_Conformidad" = CURRENT_TIMESTAMP - INTERVAL '50 minutes' WHERE "ID_Solicitud_Persona" = v_n AND "Estado_Ingreso" = 'PENDIENTE';
+    INSERT INTO "CAF_Persona_Item" ("ID_Solicitud_Persona","Clase","Nombre","Cantidad","Origen_Declaracion","Estado_Ingreso","Estado_Salida","Fecha_Conformidad","UsuarioID_Create")
+    VALUES (v_n, 'EQUIPO', 'Proyector', 1, 'SOLICITUD', 'CONFORME', 'PENDIENTE', CURRENT_TIMESTAMP - INTERVAL '50 minutes', 0),
+           (v_n, 'HERRAMIENTA', 'Amoladora', 2, 'SOLICITUD', 'CONFORME', 'PENDIENTE', CURRENT_TIMESTAMP - INTERVAL '50 minutes', 0);
+    CALL "ERP_CAF_PORTERIA_SALIDA_REGISTRAR"(v_n, pg_temp.items(v_n, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
+    PERFORM pg_temp.chk('Salida normal con ítems sin cotejar: se detiene', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_PORTERIA_SALIDA_FORZAR"(v_n, pg_temp.items(v_n, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_sol, v_reg, v_des, v_res, v_cod, v_msg);
+    PERFORM pg_temp.chk('Salida forzada: el solicitante no puede', '101', v_cod::TEXT, v_msg);
+    CALL "ERP_CAF_PORTERIA_SALIDA_FORZAR"(v_n, '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
+    PERFORM pg_temp.chk('Salida forzada con el checklist incompleto: se rechaza', '400', v_cod::TEXT, v_msg);
+    PERFORM pg_temp.chk('...y no deja nada omitido (se deshace)', '0|0', pg_temp.q('SELECT (SELECT COUNT(*) FROM "CAF_Persona_Item" WHERE "ID_Solicitud_Persona" = ' || v_n || ' AND "Estado_Salida" = ''OMITIDO'') || ''|'' || (SELECT COUNT(*) FROM "CAF_Evento" WHERE "ID_Entidad" = ' || v_n || ' AND "Accion" = ''ITEM_COTEJO_OMITIDO'')'));
+    CALL "ERP_CAF_PORTERIA_SALIDA_FORZAR"(v_n, pg_temp.items(v_n, 'SALIDA', 'N', 'N', ''), NULL, NULL, NULL, NULL, NULL, NULL, NULL, v_u_vig, v_reg, v_des, v_res, v_cod, v_msg);
+    PERFORM pg_temp.chk('Salida forzada de Vigilancia (sin firma: ya no hay nada cotejado)', '100|SALE', v_cod || '|' || COALESCE(v_res, ''), v_msg);
+    PERFORM pg_temp.chk('Los tres ítems (el repetido y los dos nuevos) quedan OMITIDOS', '3', pg_temp.q('SELECT COUNT(*) FROM "CAF_Persona_Item" WHERE "ID_Solicitud_Persona" = ' || v_n || ' AND "Estado_Salida" = ''OMITIDO'''));
+    PERFORM pg_temp.chk('Queda en el historial con el nombre de los ítems', '1', pg_temp.q('SELECT COUNT(*) FROM "CAF_Evento" WHERE "ID_Entidad" = ' || v_n || ' AND "Accion" = ''ITEM_COTEJO_OMITIDO'' AND "Detalle" LIKE ''%Proyector%'' AND "Detalle" LIKE ''%Amoladora%'''));
+    PERFORM pg_temp.chk('La persona salió', 'SALIO', pg_temp.q('SELECT "Estado" FROM "CAF_Solicitud_Persona" WHERE "ID_Solicitud_Persona" = ' || v_n));
 END $$;
 
 SELECT "N", "Caso", "Esperado", "Obtenido", CASE WHEN "Esperado" = "Obtenido" THEN 'OK' ELSE '*** FALLA ***' END AS "Estado", "Mensaje" FROM "_Prueba" ORDER BY "N";

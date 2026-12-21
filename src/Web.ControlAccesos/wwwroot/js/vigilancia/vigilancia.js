@@ -190,30 +190,25 @@
             if (!acciones.length) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Su perfil no permite registrar acciones en esta solicitud.' }));
             else if (!hay) cuerpo.appendChild(el('p', { class: 'vacio', text: 'Por ahora ninguna persona de esta solicitud tiene una acción disponible.' }));
         }
-        // F5e: quien tiene equipos o herramientas declarados no se atiende en grupo (cada uno necesita su conformidad, cotejo y firma): se registra individualmente.
-        var conItems = {}, itemsCargados = CAF.pedir(d.urlItemsListar + '?solicitudId=' + s.solicitudId + '&personaId=0').then(function (r) {
-            (r.success ? r.data : []).forEach(function (i) { if (i.estadoSalida !== 'NO_PRESENTADO') conItems[i.personaId] = (conItems[i.personaId] || 0) + 1; });
-        });
-        function elegir(a) { itemsCargados.then(function () { elegida = a; marcados = {}; a.elegibles.forEach(function (x) { if (!conItems[x.id]) marcados[x.id] = true; }); paso2(); }); }
+        function elegir(a) { elegida = a; marcados = {}; a.elegibles.forEach(function (x) { marcados[x.id] = true; }); paso2(); }
         function paso2() {
             cuerpo.textContent = '';
             var a = elegida;
             cuerpo.appendChild(el('h4', { text: 'Paso 2 de 3 · ¿A quiénes? (' + a.titulo + ')' }));
-            function marcar(f) { marcados = {}; a.elegibles.forEach(function (x) { if (f(x) && !conItems[x.id]) marcados[x.id] = true; }); paso2(); }
+            function marcar(f) { marcados = {}; a.elegibles.forEach(function (x) { if (f(x)) marcados[x.id] = true; }); paso2(); }
             var atajos = [el('span', { class: 'field-h', text: 'Atajos:' })];
             atajos.push(el('button', { type: 'button', class: 'btn btn-sm', text: 'Todos', onclick: function () { marcar(function () { return true; }); } }));
             atajos.push(el('button', { type: 'button', class: 'btn btn-sm', text: 'Ninguno', onclick: function () { marcar(function () { return false; }); } }));
             cuerpo.appendChild(el('div', { class: 'vrow-e' }, atajos));
-            if (a.elegibles.some(function (x) { return conItems[x.id]; })) cuerpo.appendChild(el('div', { class: 'aviso a-info', text: 'Quien trae equipos o herramientas declarados no se atiende en grupo: se registra individualmente con «Validar ingreso» o «Registrar salida», donde se da la conformidad, el cotejo y la firma.' }));
             var ul = el('div', { class: 'stack' });
             l.forEach(function (x) {
-                var puedeBase = a.elegibles.indexOf(x) >= 0, tieneItems = puedeBase && !!conItems[x.id], puedeX = puedeBase && !tieneItems;
+                var puedeX = a.elegibles.indexOf(x) >= 0;
                 var cb = el('input', { type: 'checkbox', 'aria-label': 'Elegir a ' + x.nombre });
                 cb.checked = !!marcados[x.id]; cb.disabled = !puedeX;
                 cb.addEventListener('change', function () { if (cb.checked) marcados[x.id] = true; else delete marcados[x.id]; sinc(); });
                 var rol = x.subtipo || '';
                 ul.appendChild(el('label', { class: 'chk' + (puedeX ? '' : ' is-off') }, [cb, el('span', {}, [el('strong', { text: x.nombre }),
-                    el('span', { class: 'field-h', text: ' ' + docTexto(x) + (rol ? ' · ' + rol : '') + ' · ' + (ESTADO[x.estado] || [x.estado])[0] + (tieneItems ? ' · trae ' + conItems[x.id] + ' equipo(s) o herramienta(s): regístrelo individualmente' : puedeX ? '' : ' · no disponible para esta acción') })])]));
+                    el('span', { class: 'field-h', text: ' ' + docTexto(x) + (rol ? ' · ' + rol : '') + ' · ' + (ESTADO[x.estado] || [x.estado])[0] + (puedeX ? '' : ' · no disponible para esta acción') })])]));
             });
             cuerpo.appendChild(ul);
             var sig = CAF.btn({ icono: 'continuar', texto: 'Siguiente', modo: 'texto', clase: 'btn-primary' });
@@ -262,6 +257,7 @@
         return ul;
     }
     function ids(personas) { return personas.map(function (x) { return x.id; }); }
+    function urlsItems() { return { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos }; }
     function listo() { }   // (2A) la selección ahora vive dentro del modal «Verificación en grupo»
 
     // D-275: en la verificación/ingreso en grupo, Vigilancia marca por persona quién trae equipos o herramientas (lo descubre en la puerta).
@@ -312,7 +308,7 @@
             zonaResp.textContent = '';
             ['eq', 'he'].forEach(function (cat) {
                 var marcadas = personas.filter(function (x) { return marcas[x.id][cat]; });
-                var pend = marcadas.filter(function (x) { return !ctx.respOk[cat][x.id]; });
+                var pend = marcadas.filter(function (x) { return !ctx.respOk[cat][x.id] && !(ctx.itemsDe && ctx.itemsDe[x.id] && ctx.itemsDe[x.id][cat]); });
                 if (pend.length) zonaResp.appendChild(cajaRespaldoGrupo(ctx, cat, pend, pintarResp));
                 else if (marcadas.length) zonaResp.appendChild(el('div', { class: 'regbox-h' }, [el('strong', { text: (cat === 'eq' ? 'Respaldo de equipos' : 'Respaldo de herramientas o materiales') }), chip('Registrado', 'c-ok')]));
             });
@@ -354,9 +350,31 @@
             if (u.error) { cuerpo.appendChild(el('p', { class: 'err', text: u.error })); return; }
             ctx = { etapa: etapa, s: s, personas: personas, anticipada: !!anticipada, items: u.items, resp: {}, marcas: marcas, respOk: { eq: {}, he: {} }, error: el('p', { class: 'err', hidden: true, role: 'alert' }), desv: null };
             cuerpo.appendChild(el('p', { class: 'field-h', text: (s.empresa || '') + ' · ' + s.codigo }));
-            cuerpo.appendChild(ingreso ? quienesTrae(ctx, personas, marcas, function () { if (ctx.recargar) ctx.recargar(); }) : nombres(personas));
+            ctx.itemsDe = {}; ctx.zonasItems = {};
+            var quienesHost = el('div');
+            function pintarQuienes() { quienesHost.textContent = ''; quienesHost.appendChild(ingreso ? quienesTrae(ctx, personas, marcas, function () { if (ctx.recargar) ctx.recargar(); }) : nombres(personas)); }
+            pintarQuienes(); cuerpo.appendChild(quienesHost);
             cuerpo.appendChild(el('div', { class: 'aviso a-info', text: 'Un solo checklist para todos los marcados.' + (u.mixto ? ' Los ítems que dicen «Solo conductores» se exigen únicamente a ellos.' : '') +
                 (ingreso ? ' Si alguien no cumple, ciérrelo y verifíquelo aparte para que la desviación sea solo suya. Si alguien trae equipos o herramientas, márquelo arriba: su respaldo se registra aquí mismo.' : '') }));
+            // F5e: equipos y herramientas de cada persona (conformidad al ingreso, cotejo y firma a la salida). Quien quede pendiente se deja aparte al registrar.
+            cuerpo.appendChild(el('h4', { text: 'Equipos y herramientas de cada persona' }));
+            cuerpo.appendChild(el('p', { class: 'field-h', text: ingreso ? 'Dé la conformidad y, si la firma está habilitada, tome la firma de cada persona que trae equipos o herramientas. Quien quede pendiente no se registra ahora: se atiende aparte.' : 'Marque a la salida si cada persona presenta sus equipos y herramientas y, si la firma está habilitada, tome su firma. Quien quede pendiente no se registra ahora: se atiende aparte (allí puede forzar la salida).' }));
+            personas.forEach(function (x) {
+                var sum = el('summary', { text: x.nombre + ' · cargando…' }), det = el('details', { class: 'sub-card' }, [sum]), abierto = false;
+                var z = ITM.vigilancia({ personaId: x.id, solicitudId: s.solicitudId, etapa: etapa, urls: urlsItems(), alListar: function (todos) {
+                    var eq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length, he = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;
+                    var antes = JSON.stringify(ctx.itemsDe[x.id] || {}); ctx.itemsDe[x.id] = { eq: eq, he: he };
+                    sum.textContent = x.nombre + ' · ' + (todos.length ? todos.length + ' ítem(s)' : 'sin ítems declarados');
+                    if (todos.length && !abierto) { abierto = true; det.open = true; }
+                    if (ingreso) {
+                        var cambio = false;
+                        if (eq && !marcas[x.id].eq) { marcas[x.id].eq = true; cambio = true; }
+                        if (he && !marcas[x.id].he) { marcas[x.id].he = true; cambio = true; }
+                        if (cambio || antes !== JSON.stringify(ctx.itemsDe[x.id])) { pintarQuienes(); if (cambio && ctx.recargar) ctx.recargar(); }
+                    }
+                } });
+                ctx.zonasItems[x.id] = z; det.appendChild(z.nodo); cuerpo.appendChild(det);
+            });
             var zonaCheck = el('div', { class: 'stack' }), zonaDesv = el('div');
             cuerpo.appendChild(el('h4', { text: 'Checklist de ' + (ingreso ? 'ingreso' : 'salida') }));
             cuerpo.appendChild(zonaCheck); cuerpo.appendChild(zonaDesv);
@@ -415,21 +433,42 @@
         if (ctx.anticipada && (ctx.motivo.value || '').trim().length < 5) { falla('Escriba el motivo de la salida anticipada (mínimo 5 caracteres).'); ctx.motivo.focus(); return; }   // D-245: el motivo es obligatorio
         if (!ctx.items.length && ingreso) { falla('No hay ítems de checklist para responder.'); return; }   // la salida puede no tener ítems (p. ej. un ayudante de descarga)
         if (ctx.fallan && ctx.fallan.length && !ctx.desv) { falla('Espere a que se carguen las opciones de la desviación.'); return; }
+        // F5e: quien tiene ítems sin resolver (conformidad, cotejo o firma) no se registra ahora: queda aparte para atenderlo individualmente
+        var listos = [], aparte = [];
+        ctx.personas.forEach(function (x) {
+            var z = ctx.zonasItems && ctx.zonasItems[x.id], es = z ? z.estado() : null, falta = '';
+            if (es && es.pendientes > 0) falta = ingreso ? 'falta dar conformidad a ' + es.nombres.join(', ') : 'falta cotejar ' + es.nombres.join(', ');
+            else if (es && es.necesitaFirma) falta = 'falta su firma';
+            else if (es && es.noPresentados) falta = 'tiene ítems que no presenta (requiere desviación propia)';
+            if (falta) aparte.push({ p: x, falta: falta }); else listos.push(x);
+        });
+        if (!listos.length) { falla('Nadie está listo para registrar: ' + aparte.map(function (a) { return a.p.nombre + ' (' + a.falta + ')'; }).join('; ') + '.'); return; }
+        if (aparte.length && !ctx.confirmoAparte) {
+            CAF.modal('Algunas personas quedan aparte', el('div', { class: 'stack' }, [
+                el('p', { text: 'Se registrará a ' + listos.length + ' persona(s). Estas quedan sin registrar para atenderlas individualmente:' }),
+                el('ul', { class: 'vlista' }, aparte.map(function (a) { return el('li', { text: a.p.nombre + ' — ' + a.falta }); }))]),
+                [{ texto: 'Volver', onclick: function (c) { c(); } },
+                 { texto: 'Registrar a las demás', tipo: 'primary', onclick: function (c) { c(); ctx.confirmoAparte = true; enviarGrupo(ctx, cerrar, marcar); } }], 'chico');
+            return;
+        }
+        ctx.confirmoAparte = false;
         var cuerpo = {
-            solicitudId: ctx.s.solicitudId, personasIds: ids(ctx.personas),
+            solicitudId: ctx.s.solicitudId, personasIds: ids(listos),
             items: ctx.items.map(function (i) { return { id: i.id, cumple: ctx.resp[i.id] === true }; }),
             observacion: ctx.obs.value, desviacion: ctx.fallan && ctx.fallan.length && ctx.desv ? ctx.desv.valores() : null
         };
         if (ctx.anticipada) cuerpo.motivo = (ctx.motivo.value || '').trim();
         if (ingreso && ctx.marcas) {   // D-275
-            cuerpo.conEquiposIds = ctx.personas.filter(function (x) { return ctx.marcas[x.id].eq; }).map(function (x) { return x.id; });
-            cuerpo.conHerramientasIds = ctx.personas.filter(function (x) { return ctx.marcas[x.id].he; }).map(function (x) { return x.id; });
+            cuerpo.conEquiposIds = listos.filter(function (x) { return ctx.marcas[x.id].eq; }).map(function (x) { return x.id; });
+            cuerpo.conHerramientasIds = listos.filter(function (x) { return ctx.marcas[x.id].he; }).map(function (x) { return x.id; });
         }
         marcar(true);
         CAF.pedir(ingreso ? d.urlVerificarGrupo : d.urlSalidaGrupo, { method: 'POST', body: cuerpo }).then(function (r) {
             marcar(false);
             if (!r.success) { falla(r.message || 'No se pudo registrar.'); return; }
-            listo(ctx.personas); cerrar(); CAF.aviso(r.message || 'Registrado.'); cargar();
+            listo(listos); cerrar();
+            CAF.aviso((r.message || 'Registrado.') + (aparte.length ? ' Quedaron aparte: ' + aparte.map(function (a) { return a.p.nombre; }).join(', ') + '.' : ''), aparte.length ? 'warn' : undefined);
+            cargar();
         });
     }
 
@@ -491,7 +530,7 @@
         ctx.itemsEq = 0; ctx.itemsHe = 0;
         var zonaItems = ITM.vigilancia({
             personaId: p.id, solicitudId: p.solicitudId, etapa: etapa,
-            urls: { listar: d.urlItemsListar, declarar: d.urlItemsDeclarar, quitar: d.urlItemsQuitar, conformidad: d.urlItemsConformidad, cotejar: d.urlItemsCotejar, firmar: d.urlItemsFirmar, buscar: d.urlItemsBuscar, permisos: d.urlItemsPermisos, ultimos: d.urlItemsUltimos },
+            urls: urlsItems(),
             alListar: function (todos) {
                 ctx.itemsEq = todos.filter(function (i) { return i.clase === 'EQUIPO'; }).length;
                 ctx.itemsHe = todos.filter(function (i) { return i.clase === 'HERRAMIENTA'; }).length;
@@ -502,6 +541,7 @@
                 if (typeof pintarResp === 'function') pintarResp();
             }
         });
+        ctx.zonaItems = zonaItems;
         cuerpo.appendChild(el('h4', { text: 'Equipos y herramientas' }));
         cuerpo.appendChild(zonaItems.nodo);
 
@@ -690,12 +730,23 @@
         };
     }
 
-    function enviar(ctx, cerrar, marcar) {
+    // F5e: advertencia de salida con ítems sin cotejar. No impide: si Vigilancia continúa, la persona sale y queda en el historial.
+    function advertenciaSalida(es, seguir) {
+        CAF.modal('Advertencia · ítems sin cotejar', el('div', { class: 'stack' }, [
+            el('div', { class: 'aviso a-warn', text: 'Quedan ' + es.pendientes + ' ítem(s) sin cotejar: ' + es.nombres.join(', ') + '.' }),
+            el('p', { text: 'Si continúa, la persona sale sin que se verifiquen estos ítems y queda registrado en el historial de la solicitud. Si prefiere verificarlos, cancele y márquelos «Lo presenta» o «No lo presenta».' })]),
+            [{ texto: 'Cancelar', onclick: function (c) { c(); } }, { texto: 'Continuar y dar la salida', tipo: 'danger', onclick: function (c) { c(); seguir(); } }], 'chico');
+    }
+    function enviar(ctx, cerrar, marcar, forzar) {
         if (ctx.bloqueado) { cerrar(); return; }
         var ingreso = ctx.etapa === 'INGRESO';
         ctx.error.hidden = true;
         function falla(t) { ctx.error.textContent = t; ctx.error.hidden = false; }
         if (!ctx.items.length && ingreso) { falla('No hay ítems de checklist para responder.'); return; }   // la salida puede no tener ítems (p. ej. un ayudante de descarga)
+        if (!ingreso && !forzar && ctx.zonaItems) {
+            var es = ctx.zonaItems.estado();
+            if (es.pendientes > 0) { advertenciaSalida(es, function () { enviar(ctx, cerrar, marcar, true); }); return; }
+        }
         var tardio = ctx.tardio.checked;
         if (tardio && !ctx.hora.value) { falla('Indique la hora real.'); return; }
         if (tardio && !ctx.obs.value.trim()) { falla('Explique por qué el registro es tardío.'); return; }
@@ -706,6 +757,7 @@
             observacion: ctx.obs.value, horaReal: tardio ? ctx.hora.value : null,
             desviacion: ctx.fallan && ctx.fallan.length && ctx.desv ? ctx.desv.valores() : null
         };
+        if (forzar) cuerpo.forzar = true;
         marcar(true);
         CAF.pedir(ingreso ? d.urlIngreso : d.urlSalida, { method: 'POST', body: cuerpo }).then(function (r) {
             marcar(false);

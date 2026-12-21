@@ -29,6 +29,8 @@ public sealed class MovimientoVM
     public DesviacionVM? Desviacion { get; set; }
     /// <summary>HH:mm de hoy. Solo en el registro tardío.</summary>
     public string? HoraReal { get; set; }
+    /// <summary>F5e: dar la salida aunque queden ítems sin cotejar (solo salida individual).</summary>
+    public bool Forzar { get; set; }
 }
 
 /// <summary>Respaldo de equipos (G-FSCA-009) o de herramientas/materiales (guía de remisión o G-FSCA-010).</summary>

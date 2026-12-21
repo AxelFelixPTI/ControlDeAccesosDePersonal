@@ -15,8 +15,9 @@ var ITM = (function () {
 
     function fila(it, clase, almacen, recargar) {
         var datos = [it.marcaModelo, it.serie ? 'Serie ' + it.serie : '', clase === 'HERRAMIENTA' ? 'Cantidad ' + it.cantidad : '', textoPropietario(it.propietario), it.observacion].filter(Boolean).join(' · ');
-        var estado = it.estadoIngreso === 'CONFORME' ? el('span', { class: 'chip c-ok', text: it.estadoSalida === 'PRESENTADO' ? 'Presentado' : it.estadoSalida === 'NO_PRESENTADO' ? 'No lo presentó' : 'Conforme' }) : null;
+        var estado = it.estadoIngreso === 'CONFORME' ? el('span', { class: 'chip c-ok', text: it.estadoSalida === 'PRESENTADO' ? 'Presentado' : it.estadoSalida === 'NO_PRESENTADO' ? 'No lo presentó' : it.estadoSalida === 'OMITIDO' ? 'Salió sin cotejar' : 'Conforme' }) : null;
         if (estado && it.estadoSalida === 'NO_PRESENTADO') estado.className = 'chip c-err';
+        if (estado && it.estadoSalida === 'OMITIDO') estado.className = 'chip c-obs';
         var acc = almacen.extra ? almacen.extra(it, recargar) : [];
         if (almacen.editable && it.puedeEditar !== false) acc.push(CAF.btn({ icono: 'rechazar', texto: 'Quitar', clase: 'btn-sm btn-danger-o', onclick: function () {
             almacen.quitar(it).then(function (r) { if (!r.success) { CAF.aviso(SOL.errores(r), 'warn'); return; } recargar(); });
@@ -225,7 +226,7 @@ var ITM = (function () {
     // o: {personaId, solicitudId, etapa: 'INGRESO'|'SALIDA', urls: {listar, declarar, quitar, conformidad, cotejar, firmar, buscar}, alListar(items)}
     function vigilancia(o) {
         var ingreso = o.etapa === 'INGRESO', urls = o.urls, raiz = el('div', { class: 'stack' }), zona = el('div', { class: 'stack' }), pie = el('div', { class: 'stack' });
-        var firmado = false, firmaObligatoria = true;
+        var firmado = false, firmaObligatoria = true, ultimo = [];
         if (urls.permisos) CAF.pedir(urls.permisos + '?personaId=' + o.personaId).then(function (r) { if (r.success && r.firmaRequerida === false) { firmaObligatoria = false; pintar(); } });
         function listar() { return CAF.pedir(urls.listar + '?solicitudId=' + o.solicitudId + '&personaId=' + o.personaId).then(function (r) { return r.success ? r.data : []; }); }
         var almacen = {
@@ -246,6 +247,7 @@ var ITM = (function () {
         };
         function pintar() {
             listar().then(function (todos) {
+                ultimo = todos; firmado = false;   // si algo cambia, la firma se pide de nuevo
                 zona.textContent = ''; pie.textContent = '';
                 if (ingreso) zona.appendChild(bloqueUltimos(almacen, pintar));
                 var activos = todos.filter(function (i) { return ingreso ? true : i.estadoIngreso === 'CONFORME'; });
@@ -272,7 +274,19 @@ var ITM = (function () {
         }
         raiz.appendChild(zona); raiz.appendChild(pie);
         pintar();
-        return { nodo: raiz, repintar: pintar };
+        // Qué falta resolver de esta persona (lo usa la verificación en grupo y la advertencia de salida): sale de lo último listado.
+        function estado() {
+            var base = ingreso ? ultimo : ultimo.filter(function (i) { return i.estadoIngreso === 'CONFORME'; });
+            var pend = ingreso ? ultimo.filter(function (i) { return i.estadoIngreso === 'PENDIENTE'; }) : base.filter(function (i) { return i.estadoSalida === 'PENDIENTE'; });
+            var cotejados = base.some(function (i) { return i.estadoSalida !== 'OMITIDO'; });
+            return {
+                total: ultimo.length, pendientes: pend.length,
+                nombres: pend.map(function (i) { return i.nombre + (i.serie ? ' (' + i.serie + ')' : ''); }),
+                necesitaFirma: base.length > 0 && firmaObligatoria && !firmado && (ingreso || cotejados),
+                noPresentados: !ingreso && base.some(function (i) { return i.estadoSalida === 'NO_PRESENTADO'; })
+            };
+        }
+        return { nodo: raiz, repintar: pintar, estado: estado };
     }
 
     return { abrir: abrir, seccion: seccion, vigilancia: vigilancia, firmaPad: firmaPad };

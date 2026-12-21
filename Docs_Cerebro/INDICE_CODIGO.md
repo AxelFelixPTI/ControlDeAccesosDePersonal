@@ -432,3 +432,4 @@ _HITO_04_Incidencias_Reporte_Correos_2026-10-09_
 - Cambiados: `ERP_CAF_PORTERIA_INGRESO_REGISTRAR` (V1.2: conformidad y firma antes del ingreso) y `ERP_CAF_PORTERIA_SALIDA_REGISTRAR` (V1.1: cotejo, firma y desviación), sin cambiar sus firmas; `ERP_CAF_PARAMETRO_GUARDAR` valida `EQUIPO_TIPOS_INVENTARIO`; la matriz de `ERP_CAF_EVENTO_REGISTRAR` admite `SOLICITUD_PERSONA:ITEM_*`.
 
 - F5e parte 2: `ERP_CAF_EQUIPO_BUSCAR_BASE`/`_BUSCAR`/`_BUSCAR_PREVIO` en `SP_CAF_ITEM_EQUIPO_ALL.sql`; .NET `Srv_ItemEquipo`, `Repo_ItemEquipo`, `ItemsController`; web `wwwroot/js/solicitudes/items.js`.
+- F5e parte 8 (2026-12-21): nuevas `ERP_CAF_ITEM_COTEJO_OMITIR` (ítems pendientes pasan a OMITIDO y evento `ITEM_COTEJO_OMITIDO`) y `ERP_CAF_PORTERIA_SALIDA_FORZAR` (misma firma que `SALIDA_REGISTRAR`; omite el cotejo y registra la salida, todo o nada); `SALIDA_REGISTRAR` V1.2 (los OMITIDOS no exigen firma y se reinician si la persona vuelve mañana).
