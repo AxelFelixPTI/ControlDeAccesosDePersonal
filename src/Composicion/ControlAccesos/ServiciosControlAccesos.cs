@@ -49,6 +49,7 @@ public static class ServiciosControlAccesos
         s.AddScoped<IRepo_Parametro, Repo_Parametro>();
         s.AddScoped<IRepo_SedeControl, Repo_SedeControl>();
         s.AddScoped<IRepo_Horario, Repo_Horario>();
+        s.AddScoped<IRepo_ItemEquipo, Repo_ItemEquipo>();
         s.AddScoped<IRepo_Catalogo_Tipo_Documento, Repo_Catalogo_Tipo_Documento>();
         s.AddScoped<IRepo_Catalogo_Tipo_Incidencia, Repo_Catalogo_Tipo_Incidencia>();
         s.AddScoped<IRepo_Catalogo_Tratamiento_Desviacion, Repo_Catalogo_Tratamiento_Desviacion>();
@@ -84,6 +85,7 @@ public static class ServiciosControlAccesos
         s.AddScoped<ISrv_Parametro, Srv_Parametro>();
         s.AddScoped<ISrv_SedeControl, Srv_SedeControl>();
         s.AddScoped<ISrv_Horario, Srv_Horario>();
+        s.AddScoped<ISrv_ItemEquipo, Srv_ItemEquipo>();
         s.AddScoped<ISrv_Catalogo_Tipo_Documento, Srv_Catalogo_Tipo_Documento>();
         s.AddScoped<ISrv_Catalogo_Tipo_Incidencia, Srv_Catalogo_Tipo_Incidencia>();
         s.AddScoped<ISrv_Catalogo_Tratamiento_Desviacion, Srv_Catalogo_Tratamiento_Desviacion>();

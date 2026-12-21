@@ -145,6 +145,17 @@
         ]);
     }
 
+    // F5e: equipos y herramientas de la persona, guardados en el servidor. El procedimiento decide quién puede editar (solicitante, Vigilancia) y quién solo lee.
+    function abrirItems(p) {
+        ITM.abrir('Equipos y herramientas de ' + p.nombre, {
+            editable: true,
+            listar: function () { return CAF.pedir(d.urlItemsListar + '?solicitudId=' + id + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); },
+            agregar: function (it) { it.personaId = p.id; return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: it }); },
+            quitar: function (it) { return CAF.pedir(d.urlItemsQuitar, { method: 'POST', body: { itemId: it.id } }); },
+            buscar: function (texto, clase) { return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&personaId=' + p.id).then(function (r) { return r.success ? r.data : []; }); }
+        });
+    }
+
     function pintarPersonas() {
         caja.textContent = '';
         var tit = [el('h3', { text: 'Personas (' + s.total + ')' })];
@@ -155,6 +166,7 @@
         s.personas.forEach(function (p) {
             var acc = [];
             if (p.puedeCorregir) acc.push(CAF.btn({ icono: 'persona-editar', texto: p.aprobacion === 'OBSERVADA' ? 'Corregir y reenviar' : 'Editar', clase: 'btn-sm', onclick: function () { corregir(p); } }));
+            if (p.aprobacion !== 'RETIRADA' && p.aprobacion !== 'RECHAZADA') acc.push(CAF.btn({ icono: 'adjunto', texto: 'Equipos y herramientas', clase: 'btn-sm', onclick: function () { abrirItems(p); } }));
             if (p.puedeRetirar) acc.push(CAF.btn({ icono: 'persona-menos', texto: 'Retirar', clase: 'btn-sm btn-danger-o', onclick: function () { retirar(p); } }));
             if (p.puedeReactivar) acc.push(CAF.btn({ icono: 'persona-mas', texto: 'Volver a agregar', clase: 'btn-sm', onclick: function () { accion(d.urlAgregar, { solicitudId: id, personaId: p.personaId }, null, null, 'Persona agregada de nuevo.'); } }));
             ul.appendChild(el('li', { class: p.aprobacion === 'RETIRADA' ? 'ret' : '' }, [

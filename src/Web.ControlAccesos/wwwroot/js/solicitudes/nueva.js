@@ -45,6 +45,7 @@
             personas.forEach(function (p, i) {
                 lista.appendChild(el('li', {}, [
                     el('div', { class: 'plist-m' }, [el('div', { class: 'pn', text: p.nombre }), el('div', { class: 'field-h', text: p.detalle || (p.doc + (p.subtipoTexto ? ' · ' + p.subtipoTexto : '')) }), p.detalle && p.subtipoTexto ? el('div', { class: 'field-h', text: 'Rol: ' + p.subtipoTexto }) : null]),
+                    CAF.btn({ icono: 'adjunto', texto: 'Equipos y herramientas' + (p.items && p.items.length ? ' (' + p.items.length + ')' : ''), clase: 'btn-sm', onclick: function () { abrirItems(p, pintarLista); } }),
                     CAF.btn({ icono: 'persona-menos', texto: 'Quitar', clase: 'btn-sm btn-danger-o', onclick: function () { personas.splice(i, 1); pintarLista(); } })
                 ]));
             });
@@ -77,6 +78,48 @@
         if (!adj) adj = ADJ.selector(d.urlAdj);
         var guia = el('div', { class: 'aviso a-info', text: 'Todas las personas necesitan documento y nombres. Si ya la registró antes, se completa sola con su documento.' });
         return el('div', { class: 'stack' }, [guia, el('h4', { text: 'Agregar persona' }), caja, SOL.fila([rolSel ? SOL.w('f-m', SOL.campo('Rol de la persona', rolSel)) : null]), error, el('div', { class: 'row-end' }, [agregar]), el('hr'), titulo, lista, el('hr'), adj.nodo]);
+    }
+
+    // F5e: equipos y herramientas de una persona; mientras se arma la solicitud quedan en memoria y se guardan al enviarla.
+    function abrirItems(p, alCerrar) {
+        p.items = p.items || [];
+        var v = formDatos.leer();
+        ITM.abrir('Equipos y herramientas de ' + p.nombre, {
+            editable: true,
+            listar: function () { return Promise.resolve(p.items.slice()); },
+            agregar: function (it) {
+                if (p.items.some(function (x) { return x.clase === it.clase && it.serie && x.serie === it.serie.toUpperCase(); })) return Promise.resolve({ success: false, message: 'Esa serie ya está en la lista.' });
+                if (!it.nombre.trim()) return Promise.resolve({ success: false, message: 'Indique el nombre.' });
+                it.nombre = it.nombre.trim().toUpperCase(); it.serie = (it.serie || '').trim().toUpperCase(); it.id = 'n' + Date.now();
+                p.items.push(it); return Promise.resolve({ success: true });
+            },
+            quitar: function (it) { p.items = p.items.filter(function (x) { return x !== it && x.id !== it.id; }); return Promise.resolve({ success: true }); },
+            buscar: function (texto, clase) {
+                return CAF.pedir(d.urlItemsBuscar + '?texto=' + encodeURIComponent(texto) + '&clase=' + clase + '&tipoId=' + v.tipoId + '&sedeId=' + v.sedeId).then(function (r) { return r.success ? r.data : []; });
+            }
+        }, alCerrar);
+    }
+
+    // Tras crear la solicitud: declara en el servidor los equipos y herramientas de cada persona. Devuelve los avisos de lo que no se pudo guardar.
+    function guardarItems(solicitudId) {
+        var conItems = personas.filter(function (p) { return p.items && p.items.length; });
+        if (!conItems.length) return Promise.resolve([]);
+        return CAF.pedir(d.urlDatos + '?id=' + solicitudId).then(function (r) {
+            var fallos = [];
+            if (!r.success) return ['No se pudo leer la solicitud para guardar los equipos.'];
+            var seq = Promise.resolve();
+            conItems.forEach(function (p) {
+                var sp = (r.data.personas || []).filter(function (x) { return x.personaId === p.id; })[0];
+                if (!sp) return;
+                p.items.forEach(function (it) {
+                    seq = seq.then(function () {
+                        return CAF.pedir(d.urlItemsDeclarar, { method: 'POST', body: { personaId: sp.id, clase: it.clase, nombre: it.nombre, marcaModelo: it.marcaModelo, serie: it.serie, cantidad: it.cantidad, observacion: it.observacion, propietario: it.propietario, inventarioId: it.inventarioId || 0 } })
+                            .then(function (x) { if (!x.success) fallos.push(p.nombre + ' · ' + it.nombre + ': ' + SOL.errores(x)); });
+                    });
+                });
+            });
+            return seq.then(function () { return fallos; });
+        });
     }
 
     function paso3() {
@@ -115,6 +158,12 @@
         window.scrollTo(0, 0);
     }
 
+    function mostrarIr(destino) {
+        CAF.rotular(sigue, 'ver', 'Ir a la solicitud'); atras.hidden = true; sigue.disabled = false; enviando = false;
+        var nuevo = sigue.cloneNode(true); sigue.parentNode.replaceChild(nuevo, sigue); sigue = nuevo;
+        sigue.addEventListener('click', function () { location.href = destino; });
+    }
+
     atras.addEventListener('click', function () { if (paso > 1) { paso--; mostrar(); } });
     sigue.addEventListener('click', function () {
         if (enviando) return;
@@ -134,16 +183,17 @@
             enviando = false; sigue.disabled = false;
             if (!r.success) { err.textContent = SOL.errores(r); return; }
             var destino = d.urlDetalle.replace('__ID__', r.data.id) + '?nueva=1';
-            if (!adj || !adj.archivos().length) { location.href = destino; return; }
+            guardarItems(r.data.id).then(function (fallosItems) {
+            if (fallosItems.length) { err.textContent = 'La solicitud ' + r.data.codigo + ' se creó, pero algunos equipos no se guardaron: ' + fallosItems.join('; ') + ' Agréguelos desde el detalle de la solicitud.'; }
+            if (!adj || !adj.archivos().length) { if (fallosItems.length) { mostrarIr(destino); return; } location.href = destino; return; }
             // La solicitud ya existe: se suben los documentos. Si alguno falla no se pierde la solicitud; se avisa y se puede adjuntar desde su detalle.
             enviando = true; sigue.disabled = true; CAF.rotular(sigue, 'adjunto', 'Subiendo documentos...');
             adj.subirTodos(r.data.id).then(function (fallos) {
                 enviando = false; sigue.disabled = false;
-                if (!fallos.length) { location.href = destino; return; }
-                err.textContent = 'La solicitud ' + r.data.codigo + ' se creó, pero no se pudo adjuntar: ' + fallos.map(function (f) { return f.nombre + ' (' + f.mensaje + ')'; }).join('; ') + ' Puede adjuntarlo desde el detalle de la solicitud.';
-                CAF.rotular(sigue, 'ver', 'Ir a la solicitud'); atras.hidden = true;
-                var nuevo = sigue.cloneNode(true); sigue.parentNode.replaceChild(nuevo, sigue); sigue = nuevo;
-                sigue.addEventListener('click', function () { location.href = destino; });
+                if (!fallos.length && !fallosItems.length) { location.href = destino; return; }
+                if (fallos.length) err.textContent = 'La solicitud ' + r.data.codigo + ' se creó, pero no se pudo adjuntar: ' + fallos.map(function (f) { return f.nombre + ' (' + f.mensaje + ')'; }).join('; ') + ' Puede adjuntarlo desde el detalle de la solicitud.';
+                mostrarIr(destino);
+            });
             });
         });
     });

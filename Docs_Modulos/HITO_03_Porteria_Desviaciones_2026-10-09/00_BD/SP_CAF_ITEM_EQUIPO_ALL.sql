@@ -18,7 +18,7 @@
 --   ERP_CAF_FN_ITEM_ESTADO_EDICION      '' si el rol puede cambiar los ítems de esa persona ahora; si no, el motivo
 --   ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR   alimenta el catálogo propio (la caché de la búsqueda)
 -- Para la aplicación
---   ERP_CAF_EQUIPO_BUSCAR       sugerencias: primero lo ya conocido, después el inventario del Grupo (solo personal interno)
+--   ERP_CAF_EQUIPO_BUSCAR / _PREVIO   sugerencias: primero lo ya conocido, después el inventario del Grupo (solo personal interno)
 --   ERP_CAF_ITEM_LISTAR         ítems de una persona o de toda una solicitud
 --   ERP_CAF_ITEM_DECLARAR       agrega un ítem a una persona
 --   ERP_CAF_ITEM_ACTUALIZAR     corrige un ítem (vuelve a pedir conformidad)
@@ -179,37 +179,28 @@ END;
 $$;
 
 -- -----------------------------------------------------------------------------
--- 5. ERP_CAF_EQUIPO_BUSCAR
+-- 5. Búsqueda de equipos
 --    Texto de 3 o más caracteres: por inicio o FINAL de la serie, por código de activo, por IMEI o por parte del nombre o modelo.
 --    Primero lo ya conocido (sirve a todos los tipos de solicitud). El inventario del Grupo solo se ofrece para personal interno
 --    (visitante interno e ingreso fuera de horario), solo para equipos y solo de los tipos del parámetro EQUIPO_TIPOS_INVENTARIO.
+--    5a. ERP_CAF_EQUIPO_BUSCAR_BASE  (interna, sin permisos: la usan las dos de abajo)
+--    5b. ERP_CAF_EQUIPO_BUSCAR       con una persona ya incluida en la solicitud (detalle de la solicitud, Vigilancia)
+--    5c. ERP_CAF_EQUIPO_BUSCAR_PREVIO  mientras se arma la solicitud (todavía no hay personas guardadas): por tipo de ingreso y sede
 -- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR"(
-    "HV_Texto"                VARCHAR,
-    "HV_Clase"                VARCHAR,
-    "HV_ID_Solicitud_Persona" BIGINT,
-    "HV_UsuarioID"            BIGINT
+CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR_BASE"(
+    "HV_Texto"       VARCHAR,
+    "HV_Clase"       VARCHAR,
+    "HV_Tipo_Codigo" VARCHAR
 )
 RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
                "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
 LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
 DECLARE
     lv_t      VARCHAR := UPPER(TRIM(REPLACE(REPLACE(COALESCE("HV_Texto", ''), '%', ''), '_', '')));
-    lv_sol    BIGINT;
-    lv_tipo   VARCHAR(40);
-    lv_rol    VARCHAR(12);
     lv_tipos  VARCHAR(200);
 BEGIN
     -- V1.0 2026-12-21 (F5e)
     IF LENGTH(lv_t) < 3 OR "HV_Clase" NOT IN ('EQUIPO','HERRAMIENTA') THEN RETURN; END IF;
-    SELECT P."ID_Solicitud", A."Codigo" INTO lv_sol, lv_tipo
-      FROM "CAF_Solicitud_Persona" P JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud"
-      JOIN "Catalogo_Tipo_Acceso" A ON A."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
-     WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
-    IF lv_sol IS NULL THEN RETURN; END IF;
-    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
-    IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN RETURN; END IF;
-
     RETURN QUERY
     SELECT CAST('CONOCIDO' AS VARCHAR), K."ID_Equipo_Conocido", K."ID_Inventario", CAST(K."Nombre" AS VARCHAR),
            CAST(K."Marca_Modelo" AS VARCHAR), CAST(K."Serie" AS VARCHAR), CAST(K."Codigo_Activo" AS VARCHAR), K."Veces_Usado"
@@ -221,7 +212,7 @@ BEGIN
      ORDER BY K."Veces_Usado" DESC, K."Nombre"
      LIMIT 10;
 
-    IF "HV_Clase" = 'EQUIPO' AND lv_tipo IN ('INTERNO_VISITANTE','INGRESO_FUERA_HORARIO') THEN
+    IF "HV_Clase" = 'EQUIPO' AND "HV_Tipo_Codigo" IN ('INTERNO_VISITANTE','INGRESO_FUERA_HORARIO') THEN
         lv_tipos := ',' || COALESCE("ERP_CAF_PARAMETRO_VALOR"('EQUIPO_TIPOS_INVENTARIO'), '') || ',';
         RETURN QUERY
         SELECT CAST('INVENTARIO' AS VARCHAR), CAST(0 AS BIGINT), CAST(E."EquipoID" AS BIGINT),
@@ -244,6 +235,53 @@ BEGIN
          ORDER BY E."Codigo_Activo"
          LIMIT 10;
     END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR"(
+    "HV_Texto"                VARCHAR,
+    "HV_Clase"                VARCHAR,
+    "HV_ID_Solicitud_Persona" BIGINT,
+    "HV_UsuarioID"            BIGINT
+)
+RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
+               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_sol  BIGINT;
+    lv_tipo VARCHAR(40);
+    lv_rol  VARCHAR(12);
+BEGIN
+    -- V1.0 2026-12-21 (F5e)
+    SELECT P."ID_Solicitud", A."Codigo" INTO lv_sol, lv_tipo
+      FROM "CAF_Solicitud_Persona" P JOIN "CAF_Solicitud" S ON S."ID_Solicitud" = P."ID_Solicitud"
+      JOIN "Catalogo_Tipo_Acceso" A ON A."ID_Catalogo_Tipo_Acceso" = S."ID_Catalogo_Tipo_Acceso"
+     WHERE P."ID_Solicitud_Persona" = "HV_ID_Solicitud_Persona" AND P."Eliminado" = 'N';
+    IF lv_sol IS NULL THEN RETURN; END IF;
+    lv_rol := "ERP_CAF_FN_ITEM_ACCESO"("HV_UsuarioID", lv_sol);
+    IF lv_rol NOT IN ('VIGILANCIA','SOLICITANTE') THEN RETURN; END IF;
+    RETURN QUERY SELECT * FROM "ERP_CAF_EQUIPO_BUSCAR_BASE"("HV_Texto", "HV_Clase", lv_tipo);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(
+    "HV_Texto"                VARCHAR,
+    "HV_Clase"                VARCHAR,
+    "HV_ID_Catalogo_Tipo_Acceso" BIGINT,
+    "HV_ID_Catalogo_Sede"     BIGINT,
+    "HV_UsuarioID"            BIGINT
+)
+RETURNS TABLE ("Fuente" VARCHAR, "ID_Equipo_Conocido" BIGINT, "ID_Inventario" BIGINT, "Nombre" VARCHAR,
+               "Marca_Modelo" VARCHAR, "Serie" VARCHAR, "Codigo_Activo" VARCHAR, "Veces_Usado" INT)
+LANGUAGE plpgsql STABLE SET search_path TO "TRIANONSATELITAL_CAF_PRODD" AS $$
+DECLARE
+    lv_tipo VARCHAR(40);
+BEGIN
+    -- V1.0 2026-12-21 (F5e): para el asistente «Nueva solicitud», cuando las personas aún no están guardadas
+    IF "ERP_CAF_FN_ES_SOLICITANTE"("HV_UsuarioID", "HV_ID_Catalogo_Sede") <> 'Y' THEN RETURN; END IF;
+    SELECT A."Codigo" INTO lv_tipo FROM "Catalogo_Tipo_Acceso" A WHERE A."ID_Catalogo_Tipo_Acceso" = "HV_ID_Catalogo_Tipo_Acceso" AND A."Eliminado" = 'N';
+    IF lv_tipo IS NULL THEN RETURN; END IF;
+    RETURN QUERY SELECT * FROM "ERP_CAF_EQUIPO_BUSCAR_BASE"("HV_Texto", "HV_Clase", lv_tipo);
 END;
 $$;
 

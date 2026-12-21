@@ -1,0 +1,99 @@
+// F5e (D-033). Rutinas: ERP_CAF_EQUIPO_BUSCAR / _PREVIO, ERP_CAF_ITEM_LISTAR, _DECLARAR, _ACTUALIZAR, _QUITAR, _CONFORMIDAD, _COTEJAR, _FIRMAR.
+using Application.DTOs.ControlAccesos;
+using Infrastructure.Contracts.ControlAccesos;
+using Infrastructure.Persistence;
+using Shared.Results;
+
+namespace Infrastructure.Repositories.ControlAccesos;
+
+public sealed class Repo_ItemEquipo : RepoHelpers, IRepo_ItemEquipo
+{
+    private readonly EjecutorSp _exec;
+    private const string Conn = ConexionesCaf.Modulo;
+
+    public Repo_ItemEquipo(EjecutorSp exec) => _exec = exec;
+
+    private static Dto_EquipoSugerido LeerSugerido(System.Data.Common.DbDataReader rd) => new()
+    {
+        Fuente = RdStr(rd, "Fuente"), ID_Equipo_Conocido = RdLong(rd, "ID_Equipo_Conocido"), ID_Inventario = RdLong(rd, "ID_Inventario"),
+        Nombre = RdStr(rd, "Nombre"), Marca_Modelo = RdStr(rd, "Marca_Modelo"), Serie = RdStr(rd, "Serie"),
+        Codigo_Activo = RdStr(rd, "Codigo_Activo"), Veces_Usado = RdInt(rd, "Veces_Usado"),
+    };
+
+    public async Task<Result<List<Dto_EquipoSugerido>>> BuscarAsync(string? texto, string clase, long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_EQUIPO_BUSCAR",
+                p => { AddStr(p, "HV_Texto", texto); AddStrReq(p, "HV_Clase", clase); AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                LeerSugerido, ct).ConfigureAwait(false);
+            return Result<List<Dto_EquipoSugerido>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_EquipoSugerido>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<List<Dto_EquipoSugerido>>> BuscarPrevioAsync(string? texto, string clase, long tipoAccesoId, long sedeId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_EQUIPO_BUSCAR_PREVIO",
+                p => { AddStr(p, "HV_Texto", texto); AddStrReq(p, "HV_Clase", clase); AddLongReq(p, "HV_ID_Catalogo_Tipo_Acceso", tipoAccesoId); AddLongReq(p, "HV_ID_Catalogo_Sede", sedeId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                LeerSugerido, ct).ConfigureAwait(false);
+            return Result<List<Dto_EquipoSugerido>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_EquipoSugerido>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public async Task<Result<List<Dto_ItemPersona>>> ListarAsync(long solicitudId, long solicitudPersonaId, long usuarioId, CancellationToken ct = default)
+    {
+        try
+        {
+            var l = await _exec.EjecutarLecturaAsync(Conn, "ERP_CAF_ITEM_LISTAR",
+                p => { AddLongReq(p, "HV_ID_Solicitud", solicitudId); AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_UsuarioID", usuarioId); },
+                rd => new Dto_ItemPersona
+                {
+                    ID_Persona_Item = RdLong(rd, "ID_Persona_Item"), ID_Solicitud_Persona = RdLong(rd, "ID_Solicitud_Persona"), Persona = RdStr(rd, "Persona"),
+                    Clase = RdStr(rd, "Clase"), Nombre = RdStr(rd, "Nombre"), Marca_Modelo = RdStr(rd, "Marca_Modelo"), Serie = RdStr(rd, "Serie"),
+                    Cantidad = RdInt(rd, "Cantidad"), Observacion = RdStr(rd, "Observacion"), Propietario = RdStr(rd, "Propietario"),
+                    Origen_Declaracion = RdStr(rd, "Origen_Declaracion"), Estado_Ingreso = RdStr(rd, "Estado_Ingreso"), Estado_Salida = RdStr(rd, "Estado_Salida"),
+                    Puede_Editar = RdBool(rd, "Puede_Editar"),
+                }, ct).ConfigureAwait(false);
+            return Result<List<Dto_ItemPersona>>.Ok(l);
+        }
+        catch (Exception) { return Result<List<Dto_ItemPersona>>.Fail(MensajesError.Inesperado); }
+    }
+
+    public Task<ResultSp<long>> DeclararAsync(long solicitudPersonaId, Dto_ItemDeclarar d, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraConIdAsync(Conn, "ERP_CAF_ITEM_DECLARAR", "HV_ID_Persona_Item_Result",
+            p =>
+            {
+                AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddStr(p, "HV_Clase", d.Clase); AddStr(p, "HV_Nombre", d.Nombre);
+                AddStr(p, "HV_Marca_Modelo", d.Marca_Modelo); AddStr(p, "HV_Serie", d.Serie); AddInt(p, "HV_Cantidad", d.Cantidad);
+                AddStr(p, "HV_Observacion", d.Observacion); AddStr(p, "HV_Propietario", d.Propietario); AddLong(p, "HV_ID_Inventario", d.ID_Inventario);
+                AddLongReq(p, "HV_UsuarioID", usuarioId);
+            }, ct);
+
+    public Task<ResultSp> ActualizarAsync(long itemId, Dto_ItemDeclarar d, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_ACTUALIZAR",
+            p =>
+            {
+                AddLongReq(p, "HV_ID_Persona_Item", itemId); AddStr(p, "HV_Nombre", d.Nombre); AddStr(p, "HV_Marca_Modelo", d.Marca_Modelo);
+                AddStr(p, "HV_Serie", d.Serie); AddInt(p, "HV_Cantidad", d.Cantidad); AddStr(p, "HV_Observacion", d.Observacion);
+                AddStr(p, "HV_Propietario", d.Propietario); AddLongReq(p, "HV_UsuarioID", usuarioId);
+            }, ct);
+
+    public Task<ResultSp> QuitarAsync(long itemId, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_QUITAR", p => { AddLongReq(p, "HV_ID_Persona_Item", itemId); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public Task<ResultSp> ConformidadAsync(long solicitudPersonaId, long itemId, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_CONFORMIDAD",
+            p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_ID_Persona_Item", itemId); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public Task<ResultSp> CotejarAsync(long solicitudPersonaId, long itemId, bool presentado, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_COTEJAR",
+            p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddLongReq(p, "HV_ID_Persona_Item", itemId); AddChar1(p, "HV_Presentado", presentado ? "Y" : "N"); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+
+    public Task<ResultSp> FirmarAsync(long solicitudPersonaId, string momento, string? firma, long usuarioId, CancellationToken ct = default)
+        => _exec.EjecutarEscrituraAsync(Conn, "ERP_CAF_ITEM_FIRMAR",
+            p => { AddLongReq(p, "HV_ID_Solicitud_Persona", solicitudPersonaId); AddStr(p, "HV_Momento", momento); AddStr(p, "HV_Firma", firma); AddLongReq(p, "HV_UsuarioID", usuarioId); }, ct);
+}

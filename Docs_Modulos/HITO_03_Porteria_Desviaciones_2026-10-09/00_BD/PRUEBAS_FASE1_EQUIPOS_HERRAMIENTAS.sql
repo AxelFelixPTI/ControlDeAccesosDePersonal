@@ -32,7 +32,7 @@ DECLARE
     v_s1 BIGINT; v_s2 BIGINT; v_sf BIGINT; v_p1 BIGINT; v_p2 BIGINT; v_p3 BIGINT; v_p4 BIGINT; v_pf BIGINT;
     v_hoy TIMESTAMP; v_cs1 VARCHAR(20);
     v_i1 BIGINT; v_i2 BIGINT; v_i3 BIGINT; v_i4 BIGINT; v_i5 BIGINT; v_id BIGINT; v_conoc BIGINT;
-    v_demo_sol BIGINT; v_pa BIGINT; v_efh BIGINT; v_inv_serie TEXT; v_inv_id BIGINT; v_inv_id2 BIGINT; v_inv_act TEXT;
+    v_demo_sol BIGINT; v_inv2_act TEXT; v_pa BIGINT; v_efh BIGINT; v_inv_serie TEXT; v_inv_id BIGINT; v_inv_id2 BIGINT; v_inv_act TEXT;
 BEGIN
     -- ===================================================== PREPARACIÓN
     SELECT "ID_Catalogo_Sede" INTO v_ves FROM "Catalogo_Sede" WHERE "Codigo" = 'VES';
@@ -140,6 +140,7 @@ BEGIN
      WHERE E."Codigo_Tipo_Equipo" = '07' AND E."Eliminado" = 'NO' AND E."Serie" LIKE 'PF%' ORDER BY E."EquipoID" LIMIT 1;
     SELECT E."EquipoID" INTO v_inv_id2 FROM "TRIANONSATELITAL"."Inventario_Equipo" E
      WHERE E."Codigo_Tipo_Equipo" = '30' AND E."Eliminado" = 'NO' ORDER BY E."EquipoID" LIMIT 1;
+    SELECT E."Codigo_Activo" INTO v_inv2_act FROM "TRIANONSATELITAL"."Inventario_Equipo" E WHERE E."EquipoID" = v_inv_id2;
     PERFORM pg_temp.chk('Prep.: hay un laptop en el espejo del inventario', 'S', CASE WHEN v_inv_serie IS NOT NULL AND v_inv_id2 IS NOT NULL THEN 'S' ELSE 'N' END);
     PERFORM pg_temp.chk('Visita externa: el inventario del Grupo NO se ofrece', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_EQUIPO_BUSCAR"(''' || v_inv_serie || ''', ''EQUIPO'', ' || v_p3 || ', ' || v_u_vig || ')'));
 
@@ -180,6 +181,11 @@ BEGIN
     PERFORM pg_temp.chk('Se copia al catálogo propio con su origen y su código de activo', 'INVENTARIO|' || v_inv_act, pg_temp.q('SELECT "Origen" || ''|'' || "Codigo_Activo" FROM "CAF_Equipo_Conocido" WHERE "ID_Inventario" = ' || v_inv_id));
     PERFORM pg_temp.chk('Después de usarlo sale como conocido y no repetido del inventario', 'CONOCIDO|1', pg_temp.q('SELECT MAX("Fuente") || ''|'' || COUNT(*) FROM "ERP_CAF_EQUIPO_BUSCAR"(''' || v_inv_serie || ''', ''EQUIPO'', ' || v_pf || ', ' || v_demo_sol || ')'));
     PERFORM pg_temp.chk('Ahora también lo encuentran los de visita externa (catálogo propio)', 'CONOCIDO|1', pg_temp.q('SELECT MAX("Fuente") || ''|'' || COUNT(*) FROM "ERP_CAF_EQUIPO_BUSCAR"(''' || v_inv_serie || ''', ''EQUIPO'', ' || v_p3 || ', ' || v_u_vig || ')'));
+
+    -- búsqueda previa (el asistente «Nueva solicitud» aún no tiene personas guardadas)
+    PERFORM pg_temp.chk('Previo: visita externa solo ve lo conocido', 'CONOCIDO|1', pg_temp.q('SELECT MAX("Fuente") || ''|'' || COUNT(*) FROM "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(''pf1abc'', ''EQUIPO'', ' || v_ext || ', ' || v_ves || ', ' || v_u_sol || ')'));
+    PERFORM pg_temp.chk('Previo: fuera de horario ve también el inventario', 'INVENTARIO', pg_temp.q('SELECT MAX("Fuente") FROM "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(''' || v_inv2_act || ''', ''EQUIPO'', ' || v_t5 || ', ' || v_ves || ', ' || v_demo_sol || ')'));
+    PERFORM pg_temp.chk('Previo: sin ser solicitante no ve nada', '0', pg_temp.q('SELECT COUNT(*) FROM "ERP_CAF_EQUIPO_BUSCAR_PREVIO"(''pf1abc'', ''EQUIPO'', ' || v_ext || ', ' || v_ves || ', ' || v_u_nada || ')'));
 
     -- ===================================================== E. CONFORMIDAD, ACTUALIZAR, QUITAR
     CALL "ERP_CAF_ITEM_CONFORMIDAD"(v_p1, v_i1, v_u_sol, v_cod, v_msg);

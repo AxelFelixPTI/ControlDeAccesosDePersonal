@@ -430,3 +430,5 @@ _HITO_04_Incidencias_Reporte_Correos_2026-10-09_
 - Internas: `ERP_CAF_FN_SERIE_UTIL`, `ERP_CAF_FN_ITEM_ACCESO` (rol sobre la solicitud: VIGILANCIA, SOLICITANTE, LECTURA, NINGUNO), `ERP_CAF_FN_ITEM_ESTADO_EDICION`, `ERP_CAF_EQUIPO_CONOCIDO_REGISTRAR`.
 - Para la aplicación: `ERP_CAF_EQUIPO_BUSCAR` (fn tabla), `ERP_CAF_ITEM_LISTAR` (fn tabla), `ERP_CAF_ITEM_DECLARAR`, `ERP_CAF_ITEM_ACTUALIZAR`, `ERP_CAF_ITEM_QUITAR`, `ERP_CAF_ITEM_CONFORMIDAD`, `ERP_CAF_ITEM_COTEJAR`, `ERP_CAF_ITEM_FIRMAR`.
 - Cambiados: `ERP_CAF_PORTERIA_INGRESO_REGISTRAR` (V1.2: conformidad y firma antes del ingreso) y `ERP_CAF_PORTERIA_SALIDA_REGISTRAR` (V1.1: cotejo, firma y desviación), sin cambiar sus firmas; `ERP_CAF_PARAMETRO_GUARDAR` valida `EQUIPO_TIPOS_INVENTARIO`; la matriz de `ERP_CAF_EVENTO_REGISTRAR` admite `SOLICITUD_PERSONA:ITEM_*`.
+
+- F5e parte 2: `ERP_CAF_EQUIPO_BUSCAR_BASE`/`_BUSCAR`/`_BUSCAR_PREVIO` en `SP_CAF_ITEM_EQUIPO_ALL.sql`; .NET `Srv_ItemEquipo`, `Repo_ItemEquipo`, `ItemsController`; web `wwwroot/js/solicitudes/items.js`.

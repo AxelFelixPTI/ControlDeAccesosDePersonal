@@ -60,3 +60,7 @@ Equipos y herramientas: secciones separadas (G-FSCA-009 / G-FSCA-010), declaraci
 ## F5e parte 1 de BD hecha (2026-12-21)
 
 Script 11, `SP_CAF_ITEM_EQUIPO_ALL.sql` y la suite `PRUEBAS_FASE1_EQUIPOS_HERRAMIENTAS.sql` (108/108). Portería: el ingreso se detiene con ítems sin conformidad o sin firma; la salida exige el cotejo y la firma, y un ítem «no presentado» obliga a registrar la desviación. Siguiente: capas .NET y pantallas (D-033).
+
+## F5e parte 2 hecha (2026-12-21)
+
+Capas .NET + `items.js` + integración en el detalle y en el paso 2 del asistente. Ver ESTADO_PROYECTO.md. Siguiente: Vigilancia (celular), cámara, firma, Coordinador, ayuda.

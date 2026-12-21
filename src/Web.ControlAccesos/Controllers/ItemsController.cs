@@ -1,0 +1,102 @@
+// ============================================================
+// F5e (D-033): equipos (G-FSCA-009) y herramientas o materiales (G-FSCA-010) que trae cada persona.
+// El permiso y las reglas por rol (solicitante, Vigilancia, Coordinación solo lectura) los valida cada procedimiento ERP_CAF_ITEM_* y ERP_CAF_EQUIPO_BUSCAR*.
+// ============================================================
+
+using Application.Contracts.ControlAccesos;
+using Application.DTOs.ControlAccesos;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Web.ControlAccesos.Models;
+using Web.ControlAccesos.Seguridad;
+
+namespace Web.ControlAccesos.Controllers;
+
+[Authorize]
+public sealed class ItemsController : Controller
+{
+    private readonly ISrv_ItemEquipo _srv;
+    public ItemsController(ISrv_ItemEquipo srv) => _srv = srv;
+
+    private static object Sug(Dto_EquipoSugerido s) => new
+    {
+        fuente = s.Fuente, conocidoId = s.ID_Equipo_Conocido, inventarioId = s.ID_Inventario, nombre = s.Nombre,
+        marcaModelo = s.Marca_Modelo, serie = s.Serie, codigoActivo = s.Codigo_Activo, usos = s.Veces_Usado
+    };
+
+    private static Dto_ItemDeclarar Dto(ItemVM m) => new()
+    {
+        Clase = m.Clase ?? string.Empty, Nombre = m.Nombre, Marca_Modelo = m.MarcaModelo, Serie = m.Serie, Cantidad = m.Cantidad,
+        Observacion = m.Observacion, Propietario = m.Propietario, ID_Inventario = m.InventarioId
+    };
+
+    /// <summary>Sugerencias: con una persona ya guardada (personaId) o, mientras se arma la solicitud, por tipo de ingreso y sede.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Buscar(string? texto, string clase, long personaId, long tipoId, long sedeId, CancellationToken ct)
+    {
+        var r = personaId > 0
+            ? await _srv.BuscarAsync(texto, clase, personaId, User.UsuarioId(), ct)
+            : await _srv.BuscarPrevioAsync(texto, clase, tipoId, sedeId, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new { success = true, data = r.Data!.Select(Sug) });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Listar(long solicitudId, long personaId, CancellationToken ct)
+    {
+        var r = await _srv.ListarAsync(solicitudId, personaId, User.UsuarioId(), ct);
+        if (!r.Success) return Json(new { success = false, message = r.Message });
+        return Json(new
+        {
+            success = true,
+            data = r.Data!.Select(i => new
+            {
+                id = i.ID_Persona_Item, personaId = i.ID_Solicitud_Persona, persona = i.Persona, clase = i.Clase, nombre = i.Nombre,
+                marcaModelo = i.Marca_Modelo, serie = i.Serie, cantidad = i.Cantidad, observacion = i.Observacion, propietario = i.Propietario,
+                origen = i.Origen_Declaracion, estadoIngreso = i.Estado_Ingreso, estadoSalida = i.Estado_Salida, puedeEditar = i.Puede_Editar
+            })
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Declarar([FromBody] ItemVM m, CancellationToken ct)
+    {
+        var r = await _srv.DeclararAsync(m.PersonaId, Dto(m), User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message, id = r.Data });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Actualizar([FromBody] ItemVM m, CancellationToken ct)
+    {
+        var r = await _srv.ActualizarAsync(m.ItemId, Dto(m), User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Quitar([FromBody] ItemVM m, CancellationToken ct)
+    {
+        var r = await _srv.QuitarAsync(m.ItemId, User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Conformidad([FromBody] ItemMovimientoVM m, CancellationToken ct)
+    {
+        var r = await _srv.ConformidadAsync(m.PersonaId, m.ItemId, User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cotejar([FromBody] ItemMovimientoVM m, CancellationToken ct)
+    {
+        var r = await _srv.CotejarAsync(m.PersonaId, m.ItemId, m.Presentado, User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Firmar([FromBody] ItemMovimientoVM m, CancellationToken ct)
+    {
+        var r = await _srv.FirmarAsync(m.PersonaId, m.Momento ?? string.Empty, m.Firma, User.UsuarioId(), ct);
+        return Json(new { success = r.Success, message = r.Message });
+    }
+}
