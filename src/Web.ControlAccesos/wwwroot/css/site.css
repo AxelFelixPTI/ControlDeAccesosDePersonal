@@ -384,3 +384,13 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .modal-chico{max-width:440px}
 .row-i{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row-i>input,.row-i>select{flex:1 1 180px;min-width:0}
 .modal-b .plist>li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+
+/* Distintivo de cuenta y rol en la cabecera: franja superior + etiqueta + avatar del color del rol */
+.top-rol{border-top:5px solid var(--rc);--rc:#6B7686;--rs:#EEF0F3;--ri:#3B4452}
+.top-rol.r-sol{--rc:#2563EB;--rs:#E3ECFD;--ri:#14386F}
+.top-rol.r-coo{--rc:#0B7A6E;--rs:#E6F4F1;--ri:#0B5E54}
+.top-rol.r-vig{--rc:#D97706;--rs:#FDEFD6;--ri:#7A4B00}
+.top-rol.r-adm{--rc:#7C3AED;--rs:#EFE7FD;--ri:#4C1D95}
+.top-rol.r-per{--rc:#DB2777;--rs:#FCE7F1;--ri:#831843}
+.rol-chip{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--rs,#EEF0F3);color:var(--ri,#3B4452);border:1px solid var(--rc,#6B7686);font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
+.top-rol .avatar{background:var(--rc);color:#fff}
