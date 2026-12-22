@@ -392,7 +392,7 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .top-rol.r-vig{--rc:#D97706;--rs:#FDEFD6;--ri:#7A4B00}
 .top-rol.r-adm{--rc:#7C3AED;--rs:#EFE7FD;--ri:#4C1D95}
 .top-rol.r-per{--rc:#DB2777;--rs:#FCE7F1;--ri:#831843}
-.rol-chip{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--rs,#EEF0F3);color:var(--ri,#3B4452);border:1px solid var(--rc,#6B7686);font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
+.rol-chip-x{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--rs,#EEF0F3);color:var(--ri,#3B4452);border:1px solid var(--rc,#6B7686);font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:middle}
 .top-rol .avatar{background:var(--rc);color:#fff}
 
 /* Control de accesos (propuesta A): buscador destacado, filtros rápidos y contadores por estado */
@@ -420,6 +420,23 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .atiende{display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:2px 10px;border-radius:999px;background:#EFE7FD;border:1px solid #7C3AED}
 .atiende-l{font-size:11px;font-weight:600;color:#4C1D95;text-transform:uppercase;letter-spacing:.04em}
 .atiende strong{font-size:14px;color:#3B1F7A}
-:root[data-theme="dark"] .atiende{background:#2A1F4A;border-color:#C4B0F5}:root[data-theme="dark"] .atiende strong,:root[data-theme="dark"] .atiende-l{color:#E4D9FB}
+
 :root[data-theme="dark"] .c-st-esp,:root[data-theme="dark"] .c-eq{background:#16305A;color:#CFE0FF}
 :root[data-theme="dark"] .c-st-salio{background:#3A4352;color:#E5E7EB}
+
+/* Panel del rol (centro de la cabecera) y menú de la cuenta */
+.panel-rol{flex:1 1 auto;text-align:center;font-size:20px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--rc,var(--ink))}
+.cuenta{position:relative}
+button.avatar{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:14px}
+button.avatar:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.cuenta-m{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:260px;background:var(--sf);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:14px;display:flex;flex-direction:column;gap:12px}
+.cuenta-m[hidden]{display:none}
+.cuenta-n{display:flex;flex-direction:column;gap:2px;text-align:left}.cuenta-n b{font-size:15px}.cuenta-n small{color:var(--muted);font-size:13px}.cuenta-n .cuenta-r{color:var(--ink);font-weight:600}
+.cuenta-m select{width:100%;min-height:36px}
+.cuenta-s{border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:flex-end}
+@media (max-width:760px){.panel-rol{text-align:left;font-size:16px}.cuenta-m{right:auto;left:0}}
+/* «Lo recibe»: texto sobrio y más grande, sin etiqueta */
+.atiende{display:inline;margin-left:14px;padding:0;border:0;background:none;border-radius:0}
+.atiende-l{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-right:6px}
+.atiende strong{font-size:16px;font-weight:700;color:var(--ink);margin-right:6px}
+:root[data-theme="dark"] .atiende,:root[data-theme="dark"] .atiende strong,:root[data-theme="dark"] .atiende-l{background:none;border:0;color:inherit}

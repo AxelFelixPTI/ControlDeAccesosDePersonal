@@ -8,6 +8,21 @@
     var rolSel = document.getElementById('rol-sel');
     if (rolSel && rolSel.form) rolSel.addEventListener('change', function () { rolSel.form.submit(); });
 
+    // Menú de la cuenta (clic en el avatar): datos, rol activo y cierre de sesión con confirmación.
+    var cb = document.getElementById('cuenta-b'), cm = document.getElementById('cuenta-m');
+    if (cb && cm) {
+        function abrir(v) { cm.hidden = !v; cb.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+        cb.addEventListener('click', function (e) { e.stopPropagation(); abrir(cm.hidden); });
+        document.addEventListener('click', function (e) { if (!cm.hidden && !cm.contains(e.target)) abrir(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !cm.hidden) { abrir(false); cb.focus(); } });
+        var sf = document.getElementById('salir-f');
+        if (sf) sf.addEventListener('submit', function (e) {
+            if (!window.CAF || !CAF.confirmar) return;
+            e.preventDefault(); abrir(false);
+            CAF.confirmar('¿Desea cerrar la sesión?', function () { sf.submit(); }, 'Cerrar sesión');
+        });
+    }
+
     var tema = document.getElementById('btn-tema');
     if (tema) tema.addEventListener('click', function () {
         var nuevo = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
