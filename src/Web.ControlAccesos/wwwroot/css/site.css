@@ -443,3 +443,11 @@ button.avatar:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 .seg{align-items:center}.seg .seg-der{margin-left:auto}
 .seg button.seg-der{border:1px solid var(--info-ink);background:var(--info-bg);color:var(--info-ink);border-radius:8px;padding:6px 14px;min-height:34px;margin:0 0 6px auto;font-size:13px}
+
+.blk-i{display:flex;flex-direction:column;gap:4px;min-width:0}
+.blk-f2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.blk-hora{font-size:15px;font-weight:600;color:var(--ink)}
+.blk-zonas{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.blk-zonas-l{font-size:12px;font-weight:600;color:var(--muted)}
+.blk-zonas strong{font-size:15px;font-weight:700;color:var(--teal-ink)}
+.blk-h .atiende{margin-left:0}

@@ -144,10 +144,15 @@
             var l = por[sid], s = l[0];
             var exige = [s.exigeSctr ? 'SCTR' : null, s.exigeEpp ? 'EPP' : null].filter(Boolean).join(' y ');
             var cab = el('div', { class: 'blk-h' }, [
-                el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h' }, [document.createTextNode(s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora)),
-                    s.atiende ? el('span', { class: 'atiende' }, [el('span', { class: 'atiende-l', text: 'Lo recibe' }), el('strong', { text: s.atiende }), s.atiendeFicha ? el('span', { class: 'field-h', text: s.atiendeFicha }) : null]) : null])]),
-                el('div', { class: 'vrow-e vrow-der' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
-                    botonesDer(s)])
+                el('div', { class: 'blk-i' }, [
+                    el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]),
+                    // Fila 2: código, hora (o fecha) de la visita y quién la recibe. Fila 3: zonas. Mismo orden en todas las solicitudes.
+                    el('div', { class: 'blk-f2' }, [el('span', { class: 'field-h', text: s.codigo }),
+                        el('span', { class: 'blk-hora', text: soloLectura ? 'Visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'Hora prevista ' + s.hora }),
+                        s.atiende ? el('span', { class: 'atiende' }, [el('span', { class: 'atiende-l', text: 'Lo recibe' }), el('strong', { text: s.atiende }), s.atiendeFicha ? el('span', { class: 'field-h', text: s.atiendeFicha }) : null]) : null]),
+                    el('div', { class: 'blk-zonas' }, [el('span', { class: 'blk-zonas-l', text: 'Zonas' }), el('strong', { text: s.zonas || 'No indicadas' })])
+                ]),
+                el('div', { class: 'vrow-e vrow-der' }, [exige ? chip('Exige ' + exige, 'c-obs') : null, botonesDer(s)])
             ]);
             var blk = el('section', { class: 'card blk' }, [cab]);
             l.forEach(function (p) { blk.appendChild(fila(p, soloLectura)); });
