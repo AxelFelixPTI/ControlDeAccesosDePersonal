@@ -55,12 +55,29 @@
 
     function pintarModos() {
         modos.textContent = '';
-        [['HOY', 'Hoy'], ['APROBADAS', 'Aprobadas (todas las fechas)']].forEach(function (m) {
+        [['HOY', 'Hoy'], ['APROBADAS', 'Todas las solicitudes (aprobadas)']].forEach(function (m) {
             modos.appendChild(el('button', { type: 'button', class: m[0] === modo ? 'on' : '', text: m[1], onclick: function () { cambiarModo(m[0]); } }));
         });
+        if (d.urlItemsFormato) modos.appendChild(el('button', { type: 'button', class: 'btn btn-sm btn-info seg-der', text: 'Formatos del día (reportes)', title: 'Consolidado de equipos y herramientas de un día', onclick: formatosDia }));
         var apr = modo === 'APROBADAS';
         document.getElementById('v-desde-c').hidden = !apr; document.getElementById('v-hasta-c').hidden = !apr;
         document.getElementById('v-aviso-apr').hidden = !apr;
+    }
+
+    // Formatos del día (G-FSCA-009 equipos y G-FSCA-010 herramientas): consolidado de TODO lo que ingresó o salió ese día,
+    // sin importar la búsqueda ni los filtros de la lista. Abren la vista imprimible en otra pestaña.
+    function formatosDia() {
+        var f = el('input', { type: 'date', 'aria-label': 'Día de los formatos' }); f.value = SOL.hoy();
+        function abrir(clase) { if (f.value) window.open(d.urlItemsFormato + '?clase=' + clase + '&solicitudId=0&fecha=' + f.value, '_blank', 'noopener'); }
+        var cuerpo = el('div', { class: 'stack' }, [
+            el('p', { class: 'field-h', text: 'Reúne todo lo que ingresó o salió en el día elegido, sin importar la búsqueda ni los filtros de la lista. Se imprime o se exporta a PDF desde la ventana que se abre.' }),
+            el('label', { class: 'field' }, [el('span', { class: 'field-l', text: 'Día' }), f]),
+            el('div', { class: 'row-end' }, [
+                CAF.btn({ texto: 'Equipos del día (G-FSCA-009)', modo: 'texto', clase: 'btn-azul', onclick: function () { abrir('EQUIPO'); } }),
+                CAF.btn({ texto: 'Herramientas del día (G-FSCA-010)', modo: 'texto', clase: 'btn-azul', onclick: function () { abrir('HERRAMIENTA'); } })
+            ])
+        ]);
+        CAF.modal('Formatos del día', cuerpo, [{ texto: 'Cerrar', onclick: function (c) { c(); } }], 'chico');
     }
 
     function cambiarModo(m) {
@@ -850,13 +867,4 @@
     cargar();
     // Refresco automático cada 10 s (sin ventanas abiertas y sin pisar lo que se está escribiendo en el buscador).
     CAF.autoRefrescar(function () { if (document.activeElement !== cajaTexto) cargar(true); }, 10);
-    // Formatos del día (G-FSCA-009 equipos y G-FSCA-010 herramientas): abren la vista imprimible en otra pestaña.
-    var fdia = document.getElementById('v-fdia');
-    if (fdia) {
-        var hoyF = new Date(); fdia.value = hoyF.getFullYear() + '-' + ('0' + (hoyF.getMonth() + 1)).slice(-2) + '-' + ('0' + hoyF.getDate()).slice(-2);
-        [['v-fdia-eq', 'EQUIPO'], ['v-fdia-he', 'HERRAMIENTA']].forEach(function (b) {
-            var bt = document.getElementById(b[0]);
-            if (bt) bt.addEventListener('click', function () { if (fdia.value) window.open(d.urlItemsFormato + '?clase=' + b[1] + '&solicitudId=0&fecha=' + fdia.value, '_blank', 'noopener'); });
-        });
-    }
 })();

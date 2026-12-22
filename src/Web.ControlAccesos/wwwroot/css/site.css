@@ -440,3 +440,6 @@ button.avatar:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .atiende-l{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-right:6px}
 .atiende strong{font-size:16px;font-weight:700;color:var(--ink);margin-right:6px}
 :root[data-theme="dark"] .atiende,:root[data-theme="dark"] .atiende strong,:root[data-theme="dark"] .atiende-l{background:none;border:0;color:inherit}
+
+.seg{align-items:center}.seg .seg-der{margin-left:auto}
+.seg button.seg-der{border:1px solid var(--info-ink);background:var(--info-bg);color:var(--info-ink);border-radius:8px;padding:6px 14px;min-height:34px;margin:0 0 6px auto;font-size:13px}
