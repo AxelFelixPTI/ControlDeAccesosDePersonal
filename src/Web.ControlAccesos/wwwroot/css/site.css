@@ -407,3 +407,19 @@ hr.sep{border:0;border-top:1px solid var(--line2);margin:8px 0}
 .tile.t-DENTRO{background:#E6F4F1;color:#0B5E54}
 .tile.t-DENEGADOS_NO_VINIERON{background:#FDEFD6;color:#7A4B00}
 .tile.on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-soft)}
+
+/* Filas de Control de accesos: estados en color, avatar con iniciales, quien recibe resaltado */
+.c-st-esp{background:#E3ECFD;color:#14386F}
+.c-st-dentro{background:#0B7A6E;color:#fff}
+.c-st-salio{background:#D5DAE1;color:#2C3441}
+.c-st-reing{background:#FDEFD6;color:#7A4B00;border:1px solid #D97706}
+.c-eq{background:#E3ECFD;color:#14386F}.c-he{background:#FDEFD6;color:#7A4B00}.c-fr{background:#EDE7F6;color:#5B3FA0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:700;background:#E3ECFD;color:#14386F}
+.av.av-DENTRO{background:#0B7A6E;color:#fff}.av.av-SALIO{background:#D5DAE1;color:#2C3441}.av.av-REING{background:#FDEFD6;color:#7A4B00}
+.av.av-DENEGADA{background:var(--dang-bg);color:var(--dang-ink)}.av.av-NO_SE_PRESENTO{background:#EEF0F3;color:#6B7686}
+.atiende{display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:2px 10px;border-radius:999px;background:#EFE7FD;border:1px solid #7C3AED}
+.atiende-l{font-size:11px;font-weight:600;color:#4C1D95;text-transform:uppercase;letter-spacing:.04em}
+.atiende strong{font-size:14px;color:#3B1F7A}
+:root[data-theme="dark"] .atiende{background:#2A1F4A;border-color:#C4B0F5}:root[data-theme="dark"] .atiende strong,:root[data-theme="dark"] .atiende-l{color:#E4D9FB}
+:root[data-theme="dark"] .c-st-esp,:root[data-theme="dark"] .c-eq{background:#16305A;color:#CFE0FF}
+:root[data-theme="dark"] .c-st-salio{background:#3A4352;color:#E5E7EB}

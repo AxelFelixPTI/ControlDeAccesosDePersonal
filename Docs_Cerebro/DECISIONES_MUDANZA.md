@@ -55,3 +55,4 @@ Decisiones de la mudanza a «solo personas» (rama `mudanza`). La numeración em
 - `DEMO_SOLICITUDES_2.sql` (marca `[DEMO2]`, manual, una sola vez por base): 24 solicitudes de los 4 tipos en todos los estados, con equipos, herramientas, guías electrónicas/manuales, conformidad, cotejo, firmas, salida normal y salida definitiva. Independiente de `DEMO_SOLICITUDES.sql`. Las horas «de hoy» se adelantan si ya pasaron.
 
 - Control de accesos (propuesta A): buscador destacado, filtros rapidos «Con equipos» / «Con herramientas o guia» y contadores por estado como tarjetas. Solo web (vista, JS, CSS); la verificacion en grupo no cambia.
+- Filas de Control de accesos: avatar con iniciales, estados en color (Dentro verde solido, Salio gris, Por ingresar azul, Puede reingresar ambar), chips de equipos/herramientas/franja de color, «Registrar salida» azul y «Lo recibe» resaltado en violeta. Solo web.

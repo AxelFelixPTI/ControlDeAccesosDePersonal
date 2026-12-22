@@ -14,7 +14,7 @@
 
     var GRUPOS = [['TODOS', 'Todos'], ['POR_INGRESAR', 'Por ingresar'], ['DENTRO', 'Dentro'], ['SALIERON', 'Salieron'], ['DENEGADOS_NO_VINIERON', 'Denegados o no vinieron']];
     var ESTADO = {
-        ESPERADA: ['Por ingresar', 'c-pend'], DENTRO: ['Dentro', 'c-ok'], SALIO: ['Salió', 'c-line'],
+        ESPERADA: ['Por ingresar', 'c-st-esp'], DENTRO: ['Dentro', 'c-st-dentro'], SALIO: ['Salió', 'c-st-salio'],
         DENEGADA: ['Ingreso denegado', 'c-rec'], NO_SE_PRESENTO: ['No se presentó', 'c-can']
     };
     var RESULTADO = {
@@ -23,6 +23,7 @@
     };
 
     function chip(texto, clase) { return el('span', { class: 'chip ' + clase, text: texto }); }
+    function iniciales(n) { var w = String(n || '').trim().split(/\s+/); return ((w[0] || '').charAt(0) + (w.length > 1 ? w[1].charAt(0) : '')).toUpperCase(); }
     function docTexto(p) { return (p.tipoDoc ? p.tipoDoc + ' ' : '') + (p.doc || ''); }
 
     // ── Lista ────────────────────────────────────────────────────────────────────────────────
@@ -126,7 +127,8 @@
             var l = por[sid], s = l[0];
             var exige = [s.exigeSctr ? 'SCTR' : null, s.exigeEpp ? 'EPP' : null].filter(Boolean).join(' y ');
             var cab = el('div', { class: 'blk-h' }, [
-                el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h', text: s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora) + (s.atiende ? ' · atiende ' + s.atiende + (s.atiendeFicha ? ' (' + s.atiendeFicha + ')' : '') : '') })]),
+                el('div', {}, [el('div', { class: 'blk-t' }, [el('strong', { text: s.empresa || '(sin empresa)' }), SOL.chipTipo(s.tipoCodigo, s.tipo)]), el('div', { class: 'field-h' }, [document.createTextNode(s.codigo + ' · ' + (soloLectura ? 'visita ' + SOL.fechaLarga(s.fecha) + ' ' + s.hora : 'hora prevista ' + s.hora)),
+                    s.atiende ? el('span', { class: 'atiende' }, [el('span', { class: 'atiende-l', text: 'Lo recibe' }), el('strong', { text: s.atiende }), s.atiendeFicha ? el('span', { class: 'field-h', text: s.atiendeFicha }) : null]) : null])]),
                 el('div', { class: 'vrow-e vrow-der' }, [s.zonas ? el('span', { class: 'field-h', text: 'Zonas: ' + s.zonas }) : null, exige ? chip('Exige ' + exige, 'c-obs') : null,
                     botonesDer(s)])
             ]);
@@ -178,13 +180,13 @@
 
     function fila(p, soloLectura) {
         var e = ESTADO[p.estado] || [p.estado, 'c-pend'];
-        if (p.estado === 'ESPERADA' && p.salioHoy) e = ['Salió · puede reingresar', 'c-obs'];   // franja de días: salida normal de hoy
+        if (p.estado === 'ESPERADA' && p.salioHoy) e = ['Salió · puede reingresar', 'c-st-reing'];   // franja de días: salida normal de hoy
         var tiempos = [];
         if (p.ingreso) tiempos.push('Ingresó ' + p.ingreso);
         if (p.salida) tiempos.push('Salió ' + p.salida);
         var botones = [], extra = null, selector = null;
         if (puede && !soloLectura && p.estado === 'ESPERADA') botones.push(CAF.btn({ icono: 'ingreso', texto: 'Validar ingreso', modo: 'texto', clase: 'btn-sm btn-primary', onclick: function () { movimiento(p, 'INGRESO'); } }));
-        if (puede && !soloLectura && p.estado === 'DENTRO') botones.push(CAF.btn({ icono: 'salida', texto: p.estadoOp === 'CIERRE_FORZADO' ? 'Registrar salida (tardía)' : 'Registrar salida', modo: 'texto', clase: 'btn-sm ' + (p.estadoOp === 'CIERRE_FORZADO' ? 'btn-warn' : 'btn-primary'), onclick: function () { movimiento(p, 'SALIDA'); } }));
+        if (puede && !soloLectura && p.estado === 'DENTRO') botones.push(CAF.btn({ icono: 'salida', texto: p.estadoOp === 'CIERRE_FORZADO' ? 'Registrar salida (tardía)' : 'Registrar salida', modo: 'texto', clase: 'btn-sm ' + (p.estadoOp === 'CIERRE_FORZADO' ? 'btn-warn' : 'btn-azul'), onclick: function () { movimiento(p, 'SALIDA'); } }));
         if (puedeInc && !soloLectura && (p.estado === 'DENTRO' || (p.estado === 'SALIO' && incPostSalida))) botones.push(CAF.btn({ icono: 'incidencia', texto: 'Registrar incidencia', modo: 'texto', clase: 'btn-sm btn-danger', onclick: function () {
             // El Coordinador registra en la pantalla única de Incidencias, con la persona ya elegida (queda confirmada directamente).
             if (d.esCoordinador === 'Y') { window.location.href = d.urlIncidencias + '?persona=' + encodeURIComponent(p.id) + '&nombre=' + encodeURIComponent(p.nombre); return; }
@@ -192,11 +194,11 @@
         } }));
         if (p.estado !== 'ESPERADA') botones.push(CAF.btn({ icono: 'ver', texto: 'Detalle', titulo: 'Ver detalle', clase: 'btn-sm', onclick: function () { detalle(p); } }));
         return el('div', { class: 'vrow' }, [
-            el('div', { class: 'vrow-n' + (selector ? ' con-sel' : '') }, [selector, el('div', { class: 'vrow-t' }, [el('strong', { text: p.nombre }), el('span', { class: 'field-h', text: docTexto(p) + (p.detalle ? ' · ' + p.detalle : '') + (p.subtipo ? ' · ' + p.subtipo : '') })])]),
-            el('div', { class: 'vrow-e' }, [chip(e[0], e[1]), p.franja && p.franja !== 'NA' ? chip(p.franja === 'FUERA' ? 'Fuera de franja' : 'Franja de días', p.franja === 'FUERA' ? 'c-obs' : 'c-line') : null,
+            el('div', { class: 'vrow-n con-sel' }, [selector, el('span', { class: 'av av-' + (p.estado === 'ESPERADA' && p.salioHoy ? 'REING' : p.estado) , text: iniciales(p.nombre), 'aria-hidden': 'true' }), el('div', { class: 'vrow-t' }, [el('strong', { text: p.nombre }), el('span', { class: 'field-h', text: docTexto(p) + (p.detalle ? ' · ' + p.detalle : '') + (p.subtipo ? ' · ' + p.subtipo : '') })])]),
+            el('div', { class: 'vrow-e' }, [chip(e[0], e[1]), p.franja && p.franja !== 'NA' ? chip(p.franja === 'FUERA' ? 'Fuera de franja' : 'Franja de días', p.franja === 'FUERA' ? 'c-obs' : 'c-fr') : null,
                 extra,
                 p.restringido ? chip('Restringido a zona administrativa', 'c-obs') : null,
-                p.traeEquipos ? chip('Equipos', 'c-line') : null, p.traeHerramientas ? chip('Herramientas', 'c-line') : null,
+                p.traeEquipos ? chip('Equipos', 'c-eq') : null, p.traeHerramientas ? chip('Herramientas', 'c-he') : null,
                 tiempos.length ? el('span', { class: 'field-h', text: tiempos.join(' · ') }) : null]),
             el('div', { class: 'vrow-e' }, botones)
         ]);
