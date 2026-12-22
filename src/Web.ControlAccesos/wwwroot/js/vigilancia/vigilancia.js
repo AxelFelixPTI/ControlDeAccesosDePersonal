@@ -28,7 +28,29 @@
     // ── Lista ────────────────────────────────────────────────────────────────────────────────
     // Filtro por tipo de solicitud (solo en pantalla): `brutas` es lo que llegó, `todas` lo que pasa el filtro.
     var ftipos = SOL.filtroTipos('vigilancia', cajaTexto.closest('section') || cajaTexto.parentNode, function () { aplicarTipos(); });
-    function aplicarTipos() { todas = brutas.filter(function (p) { return ftipos.pasa(p.tipo); }); pintar(); }
+    // Filtro rápido «con equipos / con herramientas»: lo dice el servidor por solicitud (Items/Resumen), así que se pide antes de filtrar.
+    var fItems = '';
+    function itemsPasa(p) {
+        if (!fItems) return true;
+        var r = resumenItems[p.solicitudId];
+        return !!r && (fItems === 'EQ' ? r.equipos > 0 : r.herramientas > 0);
+    }
+    function aplicarTipos() {
+        var ids = []; brutas.forEach(function (p) { if (ids.indexOf(p.solicitudId) < 0) ids.push(p.solicitudId); });
+        var mi = secuencia;
+        (fItems ? resumenDe(ids) : Promise.resolve()).then(function () {
+            if (mi !== secuencia) return;
+            todas = brutas.filter(function (p) { return ftipos.pasa(p.tipo) && itemsPasa(p); });
+            pintarChips(); pintar();
+        });
+    }
+    function pintarChips() {
+        var host = document.getElementById('v-chips'); if (!host) return;
+        host.textContent = '';
+        [['', 'Todas'], ['EQ', 'Con equipos'], ['HE', 'Con herramientas o guía']].forEach(function (c) {
+            host.appendChild(el('button', { type: 'button', class: 'chip-f' + (fItems === c[0] ? ' on' : ''), text: c[1], onclick: function () { fItems = c[0]; aplicarTipos(); } }));
+        });
+    }
 
     function pintarModos() {
         modos.textContent = '';
@@ -89,7 +111,7 @@
         var soloLectura = modo === 'APROBADAS';
         pills.hidden = soloLectura;
         if (!soloLectura) GRUPOS.forEach(function (g) {
-            pills.appendChild(el('button', { type: 'button', class: 'pill' + (grupo === g[0] ? ' on' : ''), text: g[1] + ' (' + cuenta(g[0]) + ')', onclick: function () { grupo = g[0]; pintar(); } }));
+            pills.appendChild(el('button', { type: 'button', class: 'tile t-' + g[0] + (grupo === g[0] ? ' on' : ''), onclick: function () { grupo = g[0]; pintar(); } }, [el('b', { text: String(cuenta(g[0])) }), el('span', { text: g[1] })]));
         });
         bloques.textContent = '';
         var visibles = soloLectura ? todas : todas.filter(function (p) { return grupo === 'TODOS' || grupoDe(p) === grupo; });

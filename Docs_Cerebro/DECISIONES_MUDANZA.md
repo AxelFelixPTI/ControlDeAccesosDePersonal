@@ -53,3 +53,5 @@ Decisiones de la mudanza a «solo personas» (rama `mudanza`). La numeración em
 ## D-047 · Distintivo del rol en la cabecera y segundo seed de demostración
 - La cabecera muestra una franja superior de 5 px y una etiqueta con el rol activo (o «Todos mis roles»), y el avatar toma el color del rol: Solicitante azul, Coordinador verde azulado, Vigilancia ámbar, Administración violeta, Personalización rosa. Solo CSS y `_Layout.cshtml`; no cambia la seguridad (sigue por permisos).
 - `DEMO_SOLICITUDES_2.sql` (marca `[DEMO2]`, manual, una sola vez por base): 24 solicitudes de los 4 tipos en todos los estados, con equipos, herramientas, guías electrónicas/manuales, conformidad, cotejo, firmas, salida normal y salida definitiva. Independiente de `DEMO_SOLICITUDES.sql`. Las horas «de hoy» se adelantan si ya pasaron.
+
+- Control de accesos (propuesta A): buscador destacado, filtros rapidos «Con equipos» / «Con herramientas o guia» y contadores por estado como tarjetas. Solo web (vista, JS, CSS); la verificacion en grupo no cambia.
